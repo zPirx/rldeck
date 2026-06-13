@@ -127,3 +127,4 @@ data/user_config/sounds/
 apps/rldeck/ui/assets/
 *.bak_*
 workspace/
+legacy/
