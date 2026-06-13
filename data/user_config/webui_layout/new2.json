@@ -1,0 +1,107 @@
+{
+  "presetWidth": 280,
+  "autopilotWidth": 382,
+  "autopilotExpanded": false,
+  "galleryHeight": 303,
+  "visibleCols": [
+    "algo",
+    "grid",
+    "spark"
+  ],
+  "logPosition": "right",
+  "logCollapsed": false,
+  "colWidths": {},
+  "selectedPreset": "",
+  "selectedRunId": "",
+  "qpHeight": 315,
+  "tuningPanelHeight": 300,
+  "quickParamGroups": [
+    {
+      "id": "g_train",
+      "name": "Training",
+      "isOpen": true,
+      "paths": [
+        "agent.algorithm",
+        "training.num_episodes",
+        "training.train_frequency_steps",
+        "training.curriculum.enabled",
+        "__perception_type__",
+        "__extractor_CoreGrid-v1__",
+        "__extractor_SnakeBody-v1__",
+        "__extractor_Objective-v1__",
+        "use_pathfinding_to_tail_exists",
+        "use_fading_body",
+        "use_coord_conv",
+        "agent.hyperparameters.num_atoms",
+        "agent.hyperparameters.v_min",
+        "agent.hyperparameters.v_max",
+        "agent.hyperparameters.noisy_layers",
+        "agent.hyperparameters.epsilon_end",
+        "agent.hyperparameters.epsilon_decay_rate",
+        "agent.hyperparameters.target_network_update_tau",
+        "training.min_buffer_for_training",
+        "training.replay_buffer.type"
+      ]
+    },
+    {
+      "id": "g_perf",
+      "name": "Performance",
+      "isOpen": true,
+      "paths": [
+        "training.device",
+        "training.mixed_precision",
+        "training.batch_size",
+        "training.replay_buffer.size"
+      ]
+    },
+    {
+      "id": "g_agent",
+      "name": "Agent",
+      "isOpen": true,
+      "paths": [
+        "agent.hyperparameters.learning_rate",
+        "agent.hyperparameters.gamma",
+        "agent.hyperparameters.n_step",
+        "agent.hyperparameters.epsilon_start"
+      ]
+    },
+    {
+      "id": "g_game",
+      "name": "Game & Rewards",
+      "isOpen": true,
+      "paths": [
+        "game_setup.grid_size",
+        "game_setup.ruleset_settings.terminal_rewards_only",
+        "game_setup.ruleset_settings.reward_survival_scaling"
+      ]
+    },
+    {
+      "id": "g_1778534423584_0.3994583231400215",
+      "name": "Budget",
+      "isOpen": true,
+      "paths": [
+        "training.parallelism.enabled",
+        "training.parallelism.num_envs"
+      ]
+    }
+  ],
+  "tuningPinnedPaths": [
+    "training.num_episodes",
+    "game_setup.ruleset_settings.reward_food",
+    "game_setup.ruleset_settings.reward_death",
+    "game_setup.ruleset_settings.reward_step",
+    "game_setup.ruleset_settings.max_steps_food_factor",
+    "game_setup.ruleset_settings.reward_closer",
+    "game_setup.ruleset_settings.reward_further",
+    "game_setup.ruleset_settings.terminal_rewards_only",
+    "game_setup.ruleset_settings.reward_survival_scaling",
+    "curriculum_stage",
+    "agent.hyperparameters.noisy_layers",
+    "agent.hyperparameters.epsilon_end",
+    "agent.hyperparameters.epsilon_decay_rate",
+    "agent.hyperparameters.learning_rate",
+    "agent.hyperparameters.gamma",
+    "agent.hyperparameters.n_step",
+    "training.train_frequency_steps"
+  ]
+}

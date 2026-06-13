@@ -1,0 +1,101 @@
+metadata:
+  game_name: snake
+  user_description: MADDPG team for 16x16 Snake using Fast Rust Engine + VecEnv
+  status: exp
+  feature_tags:
+  - grid_16x16
+  - algo_maddpg
+  - no_noisy_nets
+  - n_step_1
+  - vec_env_16
+  - handcrafted_features
+  tags:
+  - 16x16
+  - maddpg
+  - multi
+  - snake
+  - rust
+  - vec_env
+  performance:
+    last_updated: null
+    best_score: null
+    best_run_id: null
+    runs_recorded: 0
+    notes: ''
+    promotion_override: null
+  random_seed: 123
+game_setup:
+  ruleset: snake_v1
+  grid_size: 16x16
+  ruleset_params:
+    ruleset_id: rust_snake_v1
+    reward_food: 10.0
+    reward_shared_food: 0.0
+    reward_win: 10.0
+    reward_lose: -10.0
+    reward_death: -1.0
+    reward_draw: -0.5
+    reward_early_head_on_penalty: -2.0
+    early_collision_threshold_steps: 15
+    reward_step: -0.01
+    asymmetric_start: true
+    max_steps_food_factor: 3.0
+agent:
+  type: multi
+  algorithm: maddpg
+  network: marl_actor_mlp_arch
+  hyperparameters:
+    actor_learning_rate: 0.0001
+    critic_learning_rate: 0.001
+    gamma: 0.99
+    tau: 0.005
+    gumbel_temp_start: 1.0
+    gumbel_temp_end: 0.1
+    gumbel_temp_decay_steps: 50000
+    actor_network: marl_actor_mlp_arch
+    critic_network: marl_critic_mlp_arch
+  perception:
+  - type: CoreGrid-v1
+    params: {}
+  - type: Objective-v1
+    params: {}
+  - type: SnakeBody-v1
+    params: {}
+  - type: MultiAgent-v1
+    params: {}
+networks:
+  marl_actor_mlp_arch:
+    layers:
+    - units: 256
+      activation: relu
+    - units: 128
+      activation: relu
+    builder: marl_actor
+  marl_critic_mlp_arch:
+    builder: marl_critic
+    state_processing_mlp_config:
+      layers:
+      - units: 128
+        activation: relu
+    action_processing_mlp_config:
+      layers:
+      - units: 128
+        activation: relu
+    merged_mlp_config:
+      layers:
+      - units: 256
+        activation: relu
+      - units: 128
+        activation: relu
+training:
+  num_episodes: 25000
+  replay_buffer:
+    type: uniform
+    size: 1000000
+  batch_size: 1024
+  train_frequency_steps: 4
+  min_buffer_for_training: 15000
+  parallelism:
+    enabled: true
+    num_envs: 16
+    steps_per_collect: 256

@@ -1,0 +1,216 @@
+# apps/tui/theme/_arena.tcss
+
+/* --- Styles for Arena Tab --- */
+#arena-main-container {
+layout: vertical;
+height: 1fr;
+grid-size: 2;
+grid-rows: auto 1fr;
+grid-gutter: 1;
+}
+
+MatchSetup,
+LiveView,
+MatchDashboard {
+border: round $primary;
+border-title-style: bold;
+border-title-align: left;
+}
+
+MatchSetup {
+width: 100%;
+height: 22;
+padding: 0;
+}
+
+#arena-player-setups {
+layout: horizontal;
+height: 1fr;
+align: center top;
+}
+
+PlayerSetupWidget {
+width: 1fr;
+height: 100%;
+padding: 0 1;
+border: round $secondary;
+margin: 0 1;
+layout: vertical;
+}
+
+PlayerSetupWidget > Label {
+text-align: center;
+text-style: bold;
+height: 1;
+margin-bottom: 1;
+}
+
+PlayerSetupWidget > CheckpointSelector {
+height: 1fr;
+padding: 0;
+margin: 0;
+}
+
+CheckpointSelector > #checkpoint_table {
+height: 1fr;
+}
+
+PlayerSetupWidget > PlayerTypeSelector {
+height: 1;
+margin-top: 1;
+}
+
+#player-type-table {
+height: 1;
+border: none;
+}
+
+#player-type-table .datatable--header {
+background: $surface;
+text-style: none;
+}
+
+#player-type-table .datatable--header-cell {
+background: $surface;
+border-right: tall $background-lighten-2;
+}
+
+#player-type-table .datatable--header-cell:last-of-type {
+border-right: none;
+}
+
+#player-type-table .datatable--header-cell.--hover {
+background: $primary-darken-1;
+}
+
+#player-type-table .datatable--header-cell.--selected {
+background: $primary;
+color: $text;
+text-style: bold;
+}
+
+.quick-settings-bar {
+height: auto;
+align: center middle;
+padding-top: 1;
+}
+
+.quick-settings-bar > Label {
+width: auto;
+margin-left: 2;
+}
+
+.quick-settings-bar > Input {
+    width: 6;
+    height: 1;
+    border: none;
+    padding: 0 1;
+}
+
+.quick-settings-bar > Select {
+    width: 10;
+    height: 1;
+    border: none;
+    padding: 0;
+    background: $surface-darken-1;
+}
+#arena_res_select {
+    width: 12;
+}
+#arena_fps_select {
+    width: 10;
+}
+
+.quick-settings-bar > Select > SelectCurrent {
+height: 1;
+padding: 0 1;
+border: none;
+}
+
+LiveView {
+display: none;
+width: 1fr;
+height: 2fr;
+row-span: 2;
+}
+
+MatchDashboard {
+height: 1fr;
+padding: 0 1 1 1;
+}
+
+#game-renderer-container {
+height: 1fr;
+layout: vertical;
+overflow: hidden;
+}
+
+ImageViewWidget, VideoPlaybackWidget, AsciiGameRendererWidget {
+width: 100%;
+height: 100%;
+align: center middle;
+content-align: center middle;
+border: solid $background-darken-2;
+}
+
+#live-training-kpi-bar {
+display: none;
+layout: horizontal;
+height: 3;
+width: 100%;
+border: round $secondary;
+align: center middle;
+padding: 0 1;
+margin-top: 1;
+border-title-style: bold;
+border-title-align: left;
+}
+
+#live-training-kpi-bar > Static {
+width: 1fr;
+height: 100%;
+content-align: center middle;
+}
+
+MatchDashboard.full-width {
+width: 100%;
+}
+
+#arena-dashboard-content {
+height: 1fr;
+}
+
+#arena-results-area {
+width: 45%;
+height: 100%;
+padding-right: 1;
+}
+
+#results_table {
+height: 1fr;
+}
+
+#arena-log-area {
+width: 1fr;
+height: 100%;
+}
+
+#match_log {
+height: 1fr;
+border: round $secondary;
+}
+
+#arena-controls-bar {
+height: 3;
+margin-top: 1;
+align: center middle;
+}
+
+#arena-controls-bar > Button {
+width: 30%;
+margin: 0 1;
+}
+
+#arena_grid_size_select { width: 12; }
+#arena_depth_input { width: 8; }
+#arena_human_dir_select { width: 8; }

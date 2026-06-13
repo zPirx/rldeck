@@ -1,0 +1,69 @@
+/* --- Model Server Tab Styles --- */
+
+ServerTab {
+    height: 100%;
+    padding: 1;
+    layout: vertical;
+}
+
+#server-top-panel {
+    height: 3;
+    layout: horizontal; /* Explicitly force horizontal layout */
+    align: left middle;
+    margin-bottom: 1;
+    width: 100%;
+}
+
+#active_label {
+    width: auto;
+    margin-right: 2;
+    content-align: left middle;
+}
+
+#model_select {
+    width: 1fr;      /* This will now fill only the remaining space */
+    min-width: 20;   /* Prevent it from disappearing */
+}
+
+/*
+   FIX: We must use more specific targeting to override
+   the 'width: 100%' defined in _base.tcss
+*/
+ServerTab .top-bar-btn {
+    width: 12;       /* Fixed width stops the 'very wide' bug */
+    min-width: 12;
+    margin-left: 1;
+}
+
+#command_preview_log {
+    height: 7;
+    border: round $primary;
+    background: $surface;
+    margin-bottom: 1;
+}
+
+#server-main-content {
+    layout: horizontal;
+    height: 1fr;
+    margin-bottom: 1;
+}
+
+#server_params_table {
+    width: 1fr;
+    height: 100%;
+    border: round $primary;
+}
+
+#server-editor-panel {
+    width: 40;
+    margin-left: 1;
+    border: round $secondary;
+    padding: 1;
+}
+
+#server_log {
+    height: 1fr;
+    min-height: 8;
+    border: round $primary;
+    text-wrap: wrap;
+}

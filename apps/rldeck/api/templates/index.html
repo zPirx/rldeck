@@ -1,0 +1,158 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>rldeck | Control Deck</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #0b0f1a; color: #e2e8f0; height: 100vh; overflow: hidden; font-family: ui-sans-serif, system-ui; }
+        .sidebar { background-color: #161b22; border-right: 1px solid #30363d; }
+        .editor-bg { background-color: #0d1117; }
+        .terminal { background-color: #010409; font-family: 'Fira Code', 'Courier New', monospace; border-top: 1px solid #30363d; }
+        .btn-primary { background-color: #238636; }
+        .btn-stop { background-color: #da3633; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+        .video-container { background: black; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        video { max-width: 100%; max-height: 100%; image-rendering: pixelated; }
+    </style>
+</head>
+<body class="flex flex-col">
+    <header class="h-14 border-b border-slate-800 flex items-center justify-between px-6 sidebar">
+        <div class="flex items-center gap-4">
+            <h1 class="text-2xl font-bold tracking-tighter text-emerald-500 italic text-shadow-glow">rl<span class="text-white">deck</span></h1>
+            <div class="flex items-center gap-2 px-3 py-1 rounded-md text-[10px] font-mono bg-slate-900 border border-slate-700">
+                <div id="status-dot" class="w-2 h-2 rounded-full bg-slate-600"></div>
+                <span id="status-text" class="text-slate-400">IDLE</span>
+            </div>
+        </div>
+        <div class="flex gap-2">
+            <button id="launch-btn" class="px-4 py-1.5 rounded text-xs font-bold btn-primary hover:brightness-110">START RUN</button>
+            <button id="stop-btn" class="px-4 py-1.5 rounded text-xs font-bold btn-stop hidden hover:brightness-110">ABORT</button>
+        </div>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden">
+        <!-- Sidebar -->
+        <aside class="w-64 flex flex-col sidebar">
+            <div class="p-3 border-b border-slate-800 text-[10px] text-slate-500 font-bold uppercase tracking-widest">Presets Explorer</div>
+            <div id="preset-list" class="flex-1 overflow-y-auto p-2 flex flex-col gap-0.5"></div>
+        </aside>
+
+        <!-- Center Workspace -->
+        <div class="flex-1 flex flex-col editor-bg border-r border-slate-800">
+            <div class="flex-1 flex flex-col min-h-0">
+                <div class="p-2 border-b border-slate-800 flex justify-between bg-slate-900/30">
+                    <span id="editing-filename" class="text-[10px] font-mono text-emerald-500 italic">no_file_selected</span>
+                </div>
+                <!-- Video Live View Top -->
+                <div class="h-64 video-container border-b border-slate-800 relative">
+                    <div class="absolute top-2 left-2 z-10 bg-black/60 px-2 py-0.5 rounded text-[9px] font-mono text-emerald-400 border border-emerald-500/30">LIVE_AGENT_REPLAY</div>
+                    <video id="agent-video" autoplay loop muted playsinline>
+                        <source id="video-source" src="" type="video/mp4">
+                    </video>
+                </div>
+                <!-- Mini Editor Middle -->
+                <textarea id="config-editor" class="flex-1 p-4 bg-transparent text-emerald-100 font-mono text-sm outline-none resize-none" spellcheck="false" placeholder="# Select a preset..."></textarea>
+            </div>
+
+            <!-- Logs Bottom -->
+            <div class="h-40 terminal flex flex-col">
+                <div id="log-output" class="flex-1 overflow-y-auto p-3 text-[11px] text-slate-400 font-mono"></div>
+            </div>
+        </div>
+
+        <!-- Right Panel: TensorBoard -->
+        <section class="w-1/2 flex flex-col sidebar">
+            <iframe id="tb-frame" src="http://localhost:6006" class="flex-1 w-full bg-black/20"></iframe>
+        </section>
+    </div>
+
+    <script>
+        const logOutput = document.getElementById('log-output');
+        const agentVideo = document.getElementById('agent-video');
+        const videoSource = document.getElementById('video-source');
+
+        function appendLog(msg) {
+            const div = document.createElement('div');
+            div.className = 'mb-1 ' + (msg.includes('ERROR') ? 'text-red-400' : 'text-slate-400');
+            div.innerHTML = `<span class="text-slate-600 mr-2">[${new Date().toLocaleTimeString()}]</span> ${msg}`;
+            logOutput.appendChild(div);
+            logOutput.scrollTop = logOutput.scrollHeight;
+
+            // AUTO-RELOAD VIDEO LOGIC
+            // When we see "Video saved to live_view_X.mp4", tell the video player to load it
+            if (msg.includes('Video saved to')) {
+                const filename = msg.split('to ')[1].trim();
+                console.log("New video detected:", filename);
+                videoSource.src = `/live/${filename}?t=${new Date().getTime()}`; // cache bust
+                agentVideo.load();
+                agentVideo.play();
+            }
+        }
+
+        async function updateLogs() {
+            try {
+                const res = await fetch('/api/train/logs');
+                const data = await res.json();
+                data.logs.forEach(line => appendLog(line));
+            } catch(e) {}
+        }
+
+        async function fetchStatus() {
+            try {
+                const res = await fetch('/api/train/status');
+                const data = await res.json();
+                updateLogs();
+                const btnLaunch = document.getElementById('launch-btn');
+                const btnStop = document.getElementById('stop-btn');
+
+                if (data.status === 'running') {
+                    document.getElementById('status-text').innerText = 'TRAINING';
+                    document.getElementById('status-dot').className = 'w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]';
+                    btnLaunch.classList.add('hidden');
+                    btnStop.classList.remove('hidden');
+                } else {
+                    document.getElementById('status-text').innerText = 'IDLE';
+                    document.getElementById('status-dot').className = 'w-2 h-2 rounded-full bg-slate-600';
+                    btnLaunch.classList.remove('hidden');
+                    btnStop.classList.add('hidden');
+                }
+            } catch(e) {}
+        }
+
+        async function loadPresets() {
+            const res = await fetch('/api/train/presets');
+            const presets = await res.json();
+            const list = document.getElementById('preset-list');
+            list.innerHTML = '';
+            presets.forEach(p => {
+                const btn = document.createElement('button');
+                btn.className = 'text-left px-3 py-1.5 rounded text-[11px] font-mono hover:bg-slate-800 truncate border border-transparent';
+                btn.innerText = p.name;
+                btn.onclick = () => {
+                    window.selectedPreset = p.name;
+                    document.getElementById('editing-filename').innerText = p.name + ".yaml";
+                    document.querySelectorAll('#preset-list button').forEach(b => b.classList.remove('text-emerald-400', 'bg-emerald-500/5', 'border-emerald-500/20'));
+                    btn.classList.add('text-emerald-400', 'bg-emerald-500/5', 'border-emerald-500/20');
+                };
+                list.appendChild(btn);
+            });
+        }
+
+        document.getElementById('launch-btn').onclick = async () => {
+            if (!window.selectedPreset) return alert('Select a preset!');
+            await fetch(`/api/train/start?preset_name=${window.selectedPreset}`, { method: 'POST' });
+        };
+
+        document.getElementById('stop-btn').onclick = async () => {
+            await fetch('/api/train/stop', { method: 'POST' });
+        };
+
+        loadPresets();
+        setInterval(fetchStatus, 1500);
+    </script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+metadata:
+  game_name: snake
+  run_name_prefix: null
+  user_description: Optimized DQN V8 - Fast Epsilon Decay & Spatial Vision
+  tags:
+  - 10x10
+  - dqn
+  - single
+  - optimized
+  - v8
+  random_seed: 42
+  continuation_mode: null
+game_setup:
+  grid_size: 10x10
+  ruleset_settings:
+    ruleset_id: snake_v1
+    reward_food: 10.0
+    reward_death: -10.0
+    reward_step: -0.02
+    max_steps_food_factor: 2.5
+    use_pbrs: false
+    reward_closer: 0.1
+    reward_further: -0.1
+    clip_rewards_for_rainbow: false
+  renderer_settings:
+    style_name: jungle
+    pulse_effect_name: none
+    particle_effect_name: simple_particles
+agent:
+  type: single
+  algorithm: ddqn_per
+  model_architecture_id: optimized_capacity_arch
+  hyperparameters:
+    algorithm_name: ddqn_per
+    learning_rate: 0.0003
+    gamma: 0.99
+    n_step: 3
+    target_update_freq_steps: 1
+    target_network_update_tau: 0.005
+    epsilon_start: 1.0
+    epsilon_end: 0.01
+    epsilon_decay_rate: 0.998
+    per_alpha: 0.6
+    per_beta_start: 0.4
+    per_beta_decay_steps: 150000
+    clip_rewards_to_one: false
+  perception:
+  - type: FeatureScalingWrapper-v1
+    params:
+      body_weight: 1.5
+      objective_weight: 1.0
+      extractors:
+      - type: Objective-v1
+        params:
+          use_objective_relative_pos_normalized: true
+          use_objective_angle_sin_cos: true
+          use_pathfinding_to_objective_exists: true
+      - type: SnakeBody-v1
+        params:
+          use_tail_distance_normalized: true
+          use_body_awareness_immediate: true
+          use_snake_length_normalized: true
+          use_steps_since_food_normalized: true
+          use_body_raycast_8_way_normalized: false
+          use_available_space_norm: true
+          use_pathfinding_to_tail_exists: true
+training:
+  num_episodes: 3000
+  max_steps_per_episode: 1500
+  train_frequency_steps: 4
+  batch_size: 256
+  min_buffer_for_training: 15000
+  metric_moving_avg_window: 100
+  summary_log_interval_episodes: 500
+  replay_buffer:
+    type: per
+    size: 200000
+  checkpointing:
+    checkpoint_mode: Keep All (Numbered Folders)
+    save_final_checkpoint: true
+    save_interim_checkpoints: true
+    checkpoint_interval_episodes: 500
+  output:
+    save_final_outputs: true
+    save_interim_outputs: true
+    video_saving_params:
+      snapshot_interval_episodes: 500
+      output_resolution_str: 320x320
+      live_view_resolution: 320x320
+    base_dir: output
+  ipc_port: null
+  device: auto
+  mixed_precision: false
+model_architectures:
+  optimized_capacity_arch:
+    architecture_id: standard_mlp
+    shared_body_config:
+      layer_configs:
+      - units: 512
+        activation: relu
+      - units: 512
+        activation: relu
+      - units: 256
+        activation: relu
+      - units: 128
+        activation: relu
+    q_head_config:
+      layer_configs:
+      - units: 128
+        activation: relu
+      - units: 64
+        activation: relu

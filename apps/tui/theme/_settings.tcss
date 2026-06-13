@@ -1,0 +1,112 @@
+/* tui_app/theme/_settings.tcss */
+SettingsTab {
+    height: 100%;
+    padding: 0;
+    layout: vertical;
+}
+
+#settings_sub_tabs {
+    height: 1fr;
+}
+
+/* FIX: Force the internal switcher to expand so nested tabs become visible */
+#settings_sub_tabs > ContentSwitcher {
+    height: 1fr;
+}
+
+#settings_sub_tabs > TabPane {
+    height: 100%;
+    padding: 0 1;
+    /* FIX: Allow scrolling so groups with fixed heights don't get cut off */
+    overflow-y: auto;
+}
+
+GeneralSettingsTab, OutputSettingsTab, DebugTab, TestTab {
+    height: 1fr;
+}
+
+.settings-group {
+    height: auto;
+    border: round $primary;
+    padding: 1 1;
+    margin-top: 1;
+    border-title-style: bold;
+    border-title-align: left;
+}
+
+/* Apply specific, fixed heights to each settings panel by ID */
+#general_settings_group { height: 13; }
+#appearance_settings_group { height: 7; }
+#video_saving_group { height: 15; }
+#checkpoint_saving_group { height: 11; }
+#run_management_group { height: 10; }
+#visual_effects_group { height: 11; }
+#summary_log_group { height: 7; }
+#logging_settings_group { height: 13; }
+#debug_utils_group { height: 8; }
+
+/* Add heights for new Arena panels */
+#arena_backend_group { height: 10; }
+#arena_resolution_group { height: 7; }
+#arena_behavior_group { height: 7; }
+
+/* A simple 2-column grid for labeled inputs */
+.settings-grid {
+    grid-size: 2;
+    grid-columns: 1fr 2fr;
+    grid-gutter: 1 2;
+    height: auto;
+    align-vertical: middle;
+}
+
+/* A more complex 2-column grid for side-by-side controls */
+.settings-grid-complex {
+    grid-size: 2;
+    grid-columns: 1fr 1fr;
+    grid-gutter: 1 2;
+    height: auto;
+    align-vertical: middle;
+}
+
+/* --- Styling for widgets within the complex grid --- */
+
+/* The Select widget in Video Saving should span both columns */
+#video_resolution_select {
+    column-span: 2;
+}
+
+/* The final checkbox in Checkpoint Saving should span both columns */
+#save_final_checkpoint_chk {
+    column-span: 2;
+}
+
+.checkbox-container {
+    padding-left: 0;
+    margin-top: 0;
+}
+
+.checkbox-container > Checkbox {
+    margin-top: 0;
+}
+
+/* Style for disabled number inputs */
+#video_interval_input:disabled,
+#checkpoint_interval_input:disabled,
+#summary_interval_input:disabled {
+    opacity: 0.5;
+}
+
+#save_settings_button {
+    height: 3;
+    margin: 1 1 0 1;
+}
+
+/* Label styling for Output tab */
+.label-full-width {
+    width: 100%;
+}
+
+/* Ensure Select widgets in grids span correctly if needed */
+#video_resolution_select {
+    /* width: 100%; */
+}

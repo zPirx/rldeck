@@ -1,0 +1,797 @@
+EXPORT ID: 5
+
+FILE: .dev_center/context/Backend_FastAPI/API_Setup.json
+================================================================================
+{
+  "name": "API Setup",
+  "patterns": [
+    "apps/rldeck/api/*.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Backend_FastAPI/CLI.json
+================================================================================
+{
+  "name": "CLI",
+  "patterns": [
+    "apps/cli/**/*.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Backend_FastAPI/Routers.json
+================================================================================
+{
+  "name": "Routers",
+  "patterns": [
+    "apps/rldeck/api/routers/**/*.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Backend_FastAPI/Services.json
+================================================================================
+{
+  "name": "Services",
+  "patterns": [
+    "apps/rldeck/api/services/**/*.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Backend_FastAPI/Templates_and_UI.json
+================================================================================
+{
+  "name": "Templates and UI",
+  "patterns": [
+    "apps/rldeck/api/templates/**/*.html",
+    "apps/rldeck/ui/**/*.html"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Backend_FastAPI/WebSockets.json
+================================================================================
+{
+  "name": "WebSockets",
+  "patterns": [
+    "apps/rldeck/api/websockets/**/*.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Config_and_Presets/Presets_Yaml.json
+================================================================================
+{
+  "name": "Presets Yaml",
+  "patterns": [
+    "presets/**/*.yaml"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Config_and_Presets/Run_Schema_and_Config.json
+================================================================================
+{
+  "name": "Run Schema and Config",
+  "patterns": [
+    "src/config/**/*.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Config_and_Presets/User_Configs.json
+================================================================================
+{
+  "name": "User Configs",
+  "patterns": [
+    "data/user_config/*.json",
+    "data/user_config/webui_layout/*.json"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Core_Architecture/Base_Protocols_and_Types.json
+================================================================================
+{
+  "name": "Base Protocols and Types",
+  "patterns": [
+    "src/core/**/*.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Core_Architecture/test.json
+================================================================================
+{
+  "name": "test",
+  "patterns": [],
+  "files": []
+}
+
+
+
+FILE: .dev_center/context/Frontend_React/App_and_Config.json
+================================================================================
+{
+  "name": "App and Config",
+  "patterns": [
+    "frontend/src/*.tsx",
+    "frontend/src/*.ts",
+    "frontend/src/*.css",
+    "frontend/*.html",
+    "frontend/*.json",
+    "frontend/*.js"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Frontend_React/Hooks.json
+================================================================================
+{
+  "name": "Hooks",
+  "patterns": [
+    "frontend/src/hooks/**/*.ts"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Frontend_React/Lib_and_Schema.json
+================================================================================
+{
+  "name": "Lib and Schema",
+  "patterns": [
+    "frontend/src/lib/**/*.ts",
+    "frontend/src/lib/**/*.json",
+    "frontend/src/types/**/*.ts"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Frontend_React/Shared_Components.json
+================================================================================
+{
+  "name": "Shared Components",
+  "patterns": [
+    "frontend/src/components/*.tsx"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Frontend_React/Studio_Component.json
+================================================================================
+{
+  "name": "Studio Component",
+  "patterns": [
+    "frontend/src/components/studio/**/*.tsx",
+    "frontend/src/components/studio/**/*.ts"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Frontend_React/Workshop_Component.json
+================================================================================
+{
+  "name": "Workshop Component",
+  "patterns": [
+    "frontend/src/components/workshop/**/*.tsx"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/LLM_Autopilot/Agent_Loop_and_Tools.json
+================================================================================
+{
+  "name": "Agent Loop and Tools",
+  "patterns": [
+    "apps/rldeck/api/services/autopilot_manager.py",
+    "apps/rldeck/api/routers/autopilot.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/LLM_Autopilot/Autopilot_UI.json
+================================================================================
+{
+  "name": "Autopilot UI",
+  "patterns": [
+    "frontend/src/components/workshop/AutopilotPanel.tsx"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/LLM_Autopilot/Knowledge_Base.json
+================================================================================
+{
+  "name": "Knowledge Base",
+  "patterns": [
+    "workspace/knowledge/**/*.md",
+    "workspace/knowledge/**/*.json"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/LLM_Autopilot/LLM_Connectors.json
+================================================================================
+{
+  "name": "LLM Connectors",
+  "patterns": [
+    "src/services/llm/**/*.py",
+    "apps/rldeck/api/routers/llm.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/RL_Engine_Rust/Core_and_Features.json
+================================================================================
+{
+  "name": "Core and Features",
+  "patterns": [
+    "rldeck_engine/src/core/**/*.rs",
+    "rldeck_engine/src/features/**/*.rs"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/RL_Engine_Rust/Games.json
+================================================================================
+{
+  "name": "Games",
+  "patterns": [
+    "rldeck_engine/src/games/**/*.rs"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/RL_Engine_Rust/Python_Bindings.json
+================================================================================
+{
+  "name": "Python Bindings",
+  "patterns": [
+    "rldeck_engine/src/python_bindings/**/*.rs",
+    "rldeck_engine/src/lib.rs",
+    "rldeck_engine/src/python_env.rs",
+    "rldeck_engine/Cargo.toml"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/RL_Engine_Rust/Vec_Env.json
+================================================================================
+{
+  "name": "Vec Env",
+  "patterns": [
+    "rldeck_engine/src/vec_env/**/*.rs"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/RL_Logic_Agents/Agent_Base_and_Factory.json
+================================================================================
+{
+  "name": "Agent Base and Factory",
+  "patterns": [
+    "src/agents/*.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/RL_Logic_Agents/DQN_and_Rainbow.json
+================================================================================
+{
+  "name": "DQN and Rainbow",
+  "patterns": [
+    "src/agents/dqn/**/*.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/RL_Logic_Agents/MARL_and_QMIX.json
+================================================================================
+{
+  "name": "MARL and QMIX",
+  "patterns": [
+    "src/agents/marl/**/*.py",
+    "src/agents/qmix/**/*.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/RL_Logic_Agents/Models.json
+================================================================================
+{
+  "name": "Models",
+  "patterns": [
+    "src/models/**/*.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/RL_Logic_Agents/PPO.json
+================================================================================
+{
+  "name": "PPO",
+  "patterns": [
+    "src/agents/ppo/**/*.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Simulation_Engine/Core_Engine.json
+================================================================================
+{
+  "name": "Core Engine",
+  "patterns": [
+    "src/engine/*.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Simulation_Engine/Environments.json
+================================================================================
+{
+  "name": "Environments",
+  "patterns": [
+    "src/engine/environments/**/*.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Simulation_Engine/Feature_Extractors.json
+================================================================================
+{
+  "name": "Feature Extractors",
+  "patterns": [
+    "src/engine/features/**/*.py",
+    "src/engine/rust_bridge.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Simulation_Engine/Players.json
+================================================================================
+{
+  "name": "Players",
+  "patterns": [
+    "src/players/**/*.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Simulation_Engine/Rulesets_and_Rules.json
+================================================================================
+{
+  "name": "Rulesets and Rules",
+  "patterns": [
+    "src/engine/rulesets/**/*.py",
+    "src/engine/rules/**/*.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Training_Loop/Core_Training.json
+================================================================================
+{
+  "name": "Core Training",
+  "patterns": [
+    "src/training/*.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Training_Loop/Evaluation.json
+================================================================================
+{
+  "name": "Evaluation",
+  "patterns": [
+    "src/evaluation/**/*.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Training_Loop/Hyperparam_Tuning.json
+================================================================================
+{
+  "name": "Hyperparam Tuning",
+  "patterns": [
+    "src/training/hyperparam_tuning/**/*.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Training_Loop/Managers_and_Events.json
+================================================================================
+{
+  "name": "Managers and Events",
+  "patterns": [
+    "src/training/*_manager.py",
+    "src/training/events.py",
+    "src/training/frame_broadcaster.py",
+    "src/training/marl_replay_buffer.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Training_Loop/Vec_Env.json
+================================================================================
+{
+  "name": "Vec Env",
+  "patterns": [
+    "src/training/vec_env/**/*.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Utilities_and_Tools/Helpers_and_Utils.json
+================================================================================
+{
+  "name": "Helpers and Utils",
+  "patterns": [
+    "src/utils/**/*.py"
+  ],
+  "files": []
+}
+
+
+
+FILE: .dev_center/context/Utilities_and_Tools/Root_Scripts.json
+================================================================================
+{
+  "name": "Root Scripts",
+  "patterns": [
+    "*.py",
+    "*.sh",
+    "*.txt",
+    "*.toml",
+    "*.yaml",
+    "*.ini"
+  ],
+  "files": []
+}
+
+
+
+FILE: .dev_center/context/Utilities_and_Tools/Tools.json
+================================================================================
+{
+  "name": "Tools",
+  "patterns": [
+    "tools/**/*.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Workflows/Analyzer.json
+================================================================================
+{
+  "name": "Analyzer",
+  "patterns": [],
+  "files": [
+    "src/training/output_manager.py",
+    "src/training/metrics_manager.py",
+    "src/training/checkpoint_manager.py",
+    "src/utils/metadata_manager.py",
+    "src/utils/json_utils.py",
+    "src/utils/conflict_evaluator.py",
+    "src/agents/dqn/dqn_agent.py",
+    "src/agents/ppo/ppo_agent.py",
+    "src/agents/agent_factory.py",
+    "src/core/base_agent.py",
+    "src/config/schema.py",
+    "apps/rldeck/api/routers/runs.py",
+    "apps/rldeck/api/routers/training.py",
+    "apps/rldeck/api/services/training_manager.py",
+    "frontend/src/components/workshop/RunGallery.tsx",
+    "frontend/src/components/workshop/MetricsPanel.tsx",
+    "frontend/src/types/index.ts",
+    "data/conflict_rules.json"
+  ]
+}
+
+
+FILE: .dev_center/context/Workflows/Autopilot_Pipeline.json
+================================================================================
+{
+  "name": "Autopilot Pipeline",
+  "patterns": [],
+  "files": [
+    "apps/tui/services/autopilot_service.py",
+    "src/services/llm/llm_connector.py",
+    "apps/tui/tabs/llm_autopilot_tab.py",
+    "apps/rldeck/api/services/autopilot_manager.py",
+    "apps/tui/theme/_autopilot.tcss",
+    "apps/rldeck/api/routers/llm.py",
+    "src/services/llm/adapters/llama_cpp_adapter.py",
+    "apps/rldeck/api/routers/autopilot.py",
+    "src/services/llm/adapters/__init__.py",
+    "src/services/llm/adapters/base_adapter.py"
+  ]
+}
+
+
+FILE: .dev_center/context/Workflows/Calibration.json
+================================================================================
+{
+  "name": "Calibration",
+  "patterns": [],
+  "files": [
+    "src/config/schema.py",
+    "src/training/session_builder.py",
+    "src/training/output_manager.py",
+    "src/training/metrics_manager.py",
+    "src/utils/metadata_manager.py",
+    "src/utils/conflict_evaluator.py",
+    "apps/rldeck/api/services/training_manager.py",
+    "apps/rldeck/api/routers/training.py",
+    "apps/rldeck/api/routers/runs.py",
+    "apps/rldeck/api/routers/presets.py",
+    "frontend/src/components/workshop/RunGallery.tsx",
+    "frontend/src/components/workshop/PresetManager.tsx",
+    "frontend/src/components/workshop/MetricsPanel.tsx",
+    "frontend/src/components/workshop/WorkshopTab.tsx",
+    "frontend/src/components/YamlEditor.tsx",
+    "frontend/src/types/index.ts",
+    "data/conflict_rules.json"
+  ]
+}
+
+
+FILE: .dev_center/context/Workflows/Dev_Center_Source.json
+================================================================================
+{
+  "name": "Dev Center Source Code",
+  "patterns": [
+    "dev_center/**/*.py",
+    "dev_center/main.py"
+  ],
+  "files": []
+}
+
+
+FILE: .dev_center/context/Workflows/Rust_Engine_Core.json
+================================================================================
+{
+  "name": "Rust Engine Core",
+  "patterns": [
+    "rldeck_engine/src/**/*.rs"
+  ],
+  "files": [
+    "rldeck_engine/Cargo.toml"
+  ]
+}
+
+
+FILE: .dev_center/context/Workflows/Summary_System.json
+================================================================================
+{
+  "name": "Summary_System",
+  "patterns": [],
+  "files": [
+    "src/training/metrics_manager.py",
+    "src/training/output_manager.py",
+    "src/training/events.py",
+    "src/training/checkpoint_manager.py",
+    "src/training/base_trainer.py",
+    "src/training/off_policy_trainer.py",
+    "src/training/on_policy_trainer.py",
+    "src/training/curriculum_manager.py",
+    "src/core/replay_buffer.py",
+    "src/core/n_step_transformer.py",
+    "src/agents/dqn/dqn_agent.py",
+    "src/agents/ppo/ppo_agent.py",
+    "src/utils/json_utils.py",
+    "src/utils/metadata_manager.py",
+    "src/utils/conflict_evaluator.py",
+    "src/utils/general_utils.py",
+    "apps/rldeck/api/routers/runs.py",
+    "apps/rldeck/api/routers/training.py",
+    "apps/rldeck/api/services/training_manager.py",
+    "apps/rldeck/api/websockets/metrics_ws.py",
+    "frontend/src/components/workshop/RunGallery.tsx",
+    "frontend/src/components/workshop/MetricsPanel.tsx",
+    "frontend/src/components/workshop/KpiStrip.tsx",
+    "frontend/src/components/workshop/WorkshopTab.tsx",
+    "frontend/src/components/YamlEditor.tsx",
+    "frontend/src/components/workshop/YamlEditor.tsx",
+    "frontend/src/hooks/useMetricsSocket.ts",
+    "frontend/src/hooks/useLayout.ts",
+    "frontend/src/hooks/usePersistentState.ts",
+    "frontend/src/types/index.ts",
+    "frontend/src/lib/utils.ts",
+    "data/conflict_rules.json"
+  ]
+}
+
+
+FILE: .dev_center/context/Workflows/UI_Polish.json
+================================================================================
+{
+  "name": "UI_Polish",
+  "patterns": [],
+  "files": [
+    "frontend/src/components/workshop/PresetManager.tsx",
+    "frontend/src/components/workshop/RunGallery.tsx",
+    "frontend/src/components/workshop/WorkshopTab.tsx",
+    "frontend/src/components/workshop/MetricsPanel.tsx",
+    "frontend/src/components/workshop/KpiStrip.tsx",
+    "frontend/src/components/workshop/LogTerminal.tsx",
+    "frontend/src/components/studio/ConflictBadge.tsx",
+    "frontend/src/components/LoadLayoutDialog.tsx",
+    "frontend/src/components/SettingsTab.tsx",
+    "frontend/src/lib/compatibility.ts",
+    "frontend/src/lib/utils.ts",
+    "frontend/src/hooks/useMetricsSocket.ts",
+    "frontend/src/hooks/useLayout.ts",
+    "frontend/src/hooks/usePersistentState.ts",
+    "frontend/src/types/index.ts",
+    "frontend/src/App.tsx",
+    "frontend/src/index.css",
+    "apps/rldeck/api/routers/presets.py",
+    "apps/rldeck/api/routers/runs.py",
+    "apps/rldeck/api/routers/layouts.py",
+    "apps/rldeck/api/services/training_manager.py",
+    "apps/rldeck/api/websockets/metrics_ws.py",
+    "src/training/metrics_manager.py",
+    "src/training/output_manager.py",
+    "src/utils/metadata_manager.py"
+  ]
+}
+
+
+FILE: .dev_center/context/Workflows/dev-exp.json
+================================================================================
+{
+  "name": "dev-exp",
+  "patterns": [],
+  "files": [
+    "dev_center/ui/ai_panel/chat_theme.py",
+    "dev_center/user/context/Simulation_Engine/Core_Engine.json",
+    "dev_center/core/scanner.py",
+    "dev_center/ui/tree_view/server_manager.py",
+    "dev_center/core/command_screener.py",
+    "dev_center/user/context/Simulation_Engine/Feature_Extractors.json",
+    "dev_center/utils/helpers.py",
+    "dev_center/user/models/Qwen3.6_27B_80k_Cuda12_Conda.yaml",
+    "dev_center/user/context/RL_Engine_Rust/Games.json",
+    "dev_center/user/context/Backend_FastAPI/CLI.json",
+    "dev_center/ui/tree_view/ui_options.py",
+    "dev_center/user/context/RL_Logic_Agents/PPO.json",
+    "dev_center/user/knowledge/README_agents.md",
+    "dev_center/core/file_tools.py",
+    "dev_center/user/knowledge/README_training.md",
+    "dev_center/ui/tree_view/export_panel.py",
+    "dev_center/ui/ai_panel/__init__.py",
+    "dev_center/user/models/Qwen3.6_27B_80k_MTP.yaml",
+    "dev_center/user/rldeck_settings.json",
+    "dev_center/user/context/Training_Loop/Core_Training.json",
+    "dev_center/ui/tree_view/__init__.py",
+    "dev_center/user/knowledge/FILE_REGISTER.md",
+    "dev_center/user/context/LLM_Autopilot/Autopilot_UI.json",
+    "dev_center/ui/ai_panel/confirmation.py",
+    "dev_center/user/context/Workflows/Summary_System.json",
+    "dev_center/ui/workspace.py",
+    "dev_center/core/__init__.py",
+    "dev_center/core/logger.py",
+    "dev_center/user/context/Frontend_React/Shared_Components.json",
+    "dev_center/user/context/Training_Loop/Vec_Env.json",
+    "dev_center/core/hooks.py",
+    "dev_center/ui/tree_view/file_explorer.py",
+    "dev_center/ui/settings_tab.py",
+    "dev_center/ui/ai_panel/chat_renderer.py",
+    "dev_center/ui/app.py",
+    "dev_center/core/ai_client.py",
+    "dev_center/user/context/Training_Loop/Managers_and_Events.json",
+    "dev_center/user/context/Core_Architecture/test.json",
+    "dev_center/core/config.py",
+    "dev_center/ui/tree_view/tooltips.py",
+    "dev_center/user/context/Frontend_React/Studio_Component.json",
+    "dev_center/user/context/Backend_FastAPI/Services.json",
+    "dev_center/user/context/RL_Logic_Agents/Agent_Base_and_Factory.json",
+    "dev_center/user/markdown_demo.md",
+    "dev_center/user/context/Utilities_and_Tools/Tools.json",
+    "dev_center/user/context/Frontend_React/Workshop_Component.json",
+    "dev_center/user/context/RL_Engine_Rust/Vec_Env.json",
+    "dev_center/user/context/Workflows/Analyzer.json",
+    "dev_center/user/context/RL_Logic_Agents/DQN_and_Rainbow.json",
+    "dev_center/core/compaction.py",
+    "dev_center/user/context/Config_and_Presets/User_Configs.json",
+    "dev_center/ui/ai_panel/event_handler.py",
+    "dev_center/user/context/RL_Logic_Agents/Models.json",
+    "dev_center/core/processes.py",
+    "dev_center/user/excludes.txt",
+    "dev_center/user/context/Utilities_and_Tools/Root_Scripts.json",
+    "dev_center/__init__.py",
+    "dev_center/ui/tree_view/approval_queue.py",
+    "dev_center/user/context/RL_Engine_Rust/Python_Bindings.json",
+    "dev_center/user/context/Simulation_Engine/Players.json",
+    "dev_center/user/context/Frontend_React/Lib_and_Schema.json",
+    "dev_center/user/context/LLM_Autopilot/Knowledge_Base.json",
+    "dev_center/user/context/Frontend_React/App_and_Config.json",
+    "dev_center/ui/tree_view/preset_explorer.py",
+    "dev_center/user/models/Qwen3.6_27B_80k_non_MTP.yaml",
+    "dev_center/user/context/RL_Engine_Rust/Core_and_Features.json",
+    "dev_center/ui/tree_view/context_menus.py",
+    "dev_center/user/context/Training_Loop/Hyperparam_Tuning.json",
+    "dev_center/user/context/Core_Architecture/Base_Protocols_and_Types.json",
+    "dev_center/ui/terminals.py",
+    "dev_center/user/context/Workflows/Autopilot_Pipeline.json",
+    "dev_center/utils/theme.py",
+    "dev_center/user/architect_instructions.md",
+    "dev_center/user/context/Workflows/Rust_Engine_Core.json",
+    "dev_center/user/context/Backend_FastAPI/WebSockets.json",
+    "dev_center/user/context/Simulation_Engine/Rulesets_and_Rules.json",
+    "dev_center/core/backup.py",
+    "dev_center/ui/ai_panel/panel.py",
+    "dev_center/user/context/LLM_Autopilot/LLM_Connectors.json",
+    "dev_center/user/knowledge/README_architecture.md",
+    "dev_center/user/context/RL_Logic_Agents/MARL_and_QMIX.json",
+    "dev_center/user/context/Utilities_and_Tools/Helpers_and_Utils.json",
+    "dev_center/core/project_context.py",
+    "dev_center/utils/__init__.py",
+    "dev_center/core/agent_types.py",
+    "dev_center/user/knowledge/SHOWCASE_markdown_capabilities.md",
+    "dev_center/user/context/Training_Loop/Evaluation.json",
+    "dev_center/core/architect_service.py",
+    "dev_center/ui/__init__.py",
+    "dev_center/ui/ai_panel/chat_view.py",
+    "dev_center/ui/tree_view/tree_view.py",
+    "dev_center/user/context/Backend_FastAPI/Routers.json",
+    "dev_center/user/context/Backend_FastAPI/API_Setup.json",
+    "dev_center/core/builtin_hooks.py",
+    "dev_center/main.py",
+    "dev_center/user/context/Backend_FastAPI/Templates_and_UI.json",
+    "dev_center/ui/ai_panel/status_bar.py",
+    "dev_center/user/context/Workflows/Dev_Center_Source.json",
+    "dev_center/user/context/Workflows/UI_Polish.json",
+    "dev_center/ui/tree_view/font_manager.py",
+    "dev_center/user/context/Simulation_Engine/Environments.json",
+    "dev_center/user/context/Config_and_Presets/Run_Schema_and_Config.json",
+    "dev_center/core/hook_loader.py",
+    "dev_center/user/context/Workflows/Calibration.json",
+    "dev_center/user/context/Frontend_React/Hooks.json",
+    "dev_center/user/context/Config_and_Presets/Presets_Yaml.json",
+    "dev_center/core/tool_registry.py",
+    "dev_center/user/context/LLM_Autopilot/Agent_Loop_and_Tools.json"
+  ]
+}

@@ -1,0 +1,48 @@
+# pyproject.toml
+# pyproject.toml ===
+[project]
+name = "grid_world_v1"
+version = "1.0.0"
+# Core dependencies required for the application to run (CPU by default).
+dependencies = [
+    "tensorflow",
+    "tensorflow-probability",
+    "pydantic",
+    "textual",
+    "textual-plotext",
+    # Use the correct, modern library for image display.
+    "textual-image",
+    "textual-spinbox",
+    "pyyaml",
+    "numpy",
+    "pygame",
+    "absl-py",
+    "imageio[ffmpeg]",
+    "tqdm",
+    "httpx"
+]
+
+# Configuration for Black (code formatter)
+[tool.black]
+line-length = 120
+
+# Configuration for Ruff (linter)
+[tool.ruff]
+line-length = 120
+select = ["E", "W", "F", "I", "C", "B"]
+ignore = ["E501"]
+
+# Configuration for Pytest (testing framework)
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+asyncio_mode = "auto"
+addopts = "-p no:warnings --strict-markers"
+
+[build-system]
+requires = ["maturin>=1.4,<2.0"]
+build-backend = "maturin"
+
+[tool.maturin]
+manifest-path = "rldeck_engine/Cargo.toml"
+features = ["pyo3/extension-module"]

@@ -1,0 +1,129 @@
+# .gitignore for rldeck V1
+
+# -----------------------------------------------------------------------------
+# 1. Standard Python & Virtual Environments
+# -----------------------------------------------------------------------------
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+.venv
+venv/
+env/
+ENV/
+*.bak
+*.tmp
+
+# -----------------------------------------------------------------------------
+# 2. Node.js / Frontend (for tools/codedrop_new)
+# -----------------------------------------------------------------------------
+node_modules/
+.vite/
+.vite-temp/
+dist/
+dist-ssr/
+*.local
+.eslintcache
+
+# -----------------------------------------------------------------------------
+# 3. Testing, Coverage & Linting
+# -----------------------------------------------------------------------------
+.pytest_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+.ruff_cache/
+.mypy_cache/
+
+# -----------------------------------------------------------------------------
+# 4. Training Outputs & Model Data (IMPORTANT)
+# -----------------------------------------------------------------------------
+# Ignore all training results
+/output/
+
+# Ignore heavy data artifacts
+/data/checkpoints/
+/data/logs/
+/data/temp/
+/data/benchmarks/*.json
+/data/sessions/*.json
+
+# Ignore SQLite databases (Database state)
+/data/db/*.db
+
+# Ignore personal high scores and UI state
+/data/user_config/*.json
+/data/user_config/logs/
+
+# -----------------------------------------------------------------------------
+# 5. Configuration & Presets
+# -----------------------------------------------------------------------------
+# We ALWAYS track the base definitions
+!/configs/definitions/
+
+# We track the preset folder structure
+!/configs/presets/**/
+
+# We ignore "Personal" or "Temporary" presets
+# Files containing 'user', 'test', or 'temp' in the filename are ignored
+/configs/presets/**/*_user*
+/configs/presets/**/test_*
+/configs/presets/**/temp_*
+/configs/presets/_temp/
+
+# Ignore specific "dirty" config files created during training
+/configs/presets/**/run_config_resolved.json
+
+# -----------------------------------------------------------------------------
+# 6. IDE, OS, & Editor Files
+# -----------------------------------------------------------------------------
+.vscode/
+.idea/
+.project
+.pydevproject
+.settings/
+*.DS_Store
+Thumbs.db
+*.swp
+.*.swp
+*~
+
+# -----------------------------------------------------------------------------
+# 7. Project-Specific Temporary / Generated Files
+# -----------------------------------------------------------------------------
+_combined_codebase.txt
+_commands.txt
+cleaned__combined_codebase.txt
+project_structure.txt
+fix.py
+
+# Legacy codedrop artifacts
+/tools/codedrop/codedrop_backups/
+/tools/codedrop/codedrop.css
+/tools/codedrop/codedrop_history.db
+
+# -----------------------------------------------------------------------------
+# 8. Build & Distribution
+# -----------------------------------------------------------------------------
+build/
+develop-eggs/
+downloads/
+eggs/
+.eggs/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.dev_center/
+rldeck_engine/target/
+RLDECK_RECON.txt
+scan_rldeck_recon.sh
+*.backup_*
+*.bak_fe
+data/user_config/sounds/
+apps/rldeck/ui/assets/
+*.bak_*
+workspace/

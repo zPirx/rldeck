@@ -1,0 +1,121 @@
+# configs/presets/snake/single/ddqn_per_v7.yaml
+metadata:
+  game_name: "snake"
+  run_name_prefix: "ddqn-per-v7"
+  user_description: >
+    V7: Fixes the actual causes of the ep~3000 plateau and crash pattern.
+    1. Buffer type corrected to PER (was accidentally uniform in v5/v6).
+    2. Soft target updates (tau=0.01, freq=1) replace hard updates — eliminates
+       catastrophic forgetting crashes.
+    3. Curriculum enabled — forces practice at body lengths 8/15/22/30.
+    4. reward_step tightened to -0.04 to penalise timeout loops.
+    5. reward_closer/further removed (Manhattan distance misleads at high body
+       lengths — let PER + curriculum do the work instead).
+  tags: ["10x10", "dueling", "ddqn", "per", "v7", "curriculum"]
+  random_seed: 42
+
+game_setup:
+  grid_size: "10x10"
+  ruleset_settings:
+    ruleset_id: "snake_v1"
+    reward_food: 15.0
+    reward_death: -15.0
+    reward_step: -0.04          # tightened: penalises timeout loops meaningfully
+    reward_closer: 0.0          # disabled: Manhattan distance is deceptive at high body lengths
+    reward_further: 0.0         # disabled: same reason
+    max_steps_food_factor: 2.0
+    use_pbrs: false
+    use_terminal_shaping_only: true
+    reward_survival_scaling: 0.0
+
+agent:
+  type: "single"
+  algorithm: "ddqn_per"
+  model_architecture_id: "dueling_v7"
+  hyperparameters:
+    algorithm_name: "ddqn_per"
+    learning_rate: 0.00015
+    gamma: 0.99
+    n_step: 3
+    target_update_freq_steps: 1     # soft update every training step
+    target_network_update_tau: 0.01 # soft: eliminates hard-update forgetting crashes
+    epsilon_start: 1.0
+    epsilon_end: 0.05
+    epsilon_decay_rate: 0.9994
+    per_alpha: 0.6
+    per_beta_start: 0.4
+    per_beta_decay_steps: 800000
+    clip_rewards_to_one: false
+  perception:
+    - type: "FeatureScalingWrapper-v1"
+      params:
+        grid_weight: 0.8
+        objective_weight: 1.2
+        body_weight: 2.0
+        extractors:
+          - type: "CoreGrid-v1"
+          - type: "Objective-v1"
+          - type: "SnakeBody-v1"
+            params:
+              use_available_space_norm: true
+              use_body_awareness_immediate: true
+              use_body_raycast_8_way_normalized: true
+              use_pathfinding_to_tail_exists: true
+
+model_architectures:
+  dueling_v7:
+    architecture_id: "standard_mlp"
+    shared_body_config:
+      layer_configs:
+        - units: 256
+          activation: "relu"
+        - units: 256
+          activation: "relu"
+        - units: 128
+          activation: "relu"
+    dueling_head_config:
+      value_stream_config:
+        mlp_config:
+          layer_configs: [{units: 128, activation: "relu"}]
+      advantage_stream_config:
+        mlp_config:
+          layer_configs: [{units: 128, activation: "relu"}]
+
+training:
+  num_episodes: 10000
+  batch_size: 128
+  min_buffer_for_training: 10000
+  train_frequency_steps: 4
+  replay_buffer:
+    type: "per"             # THIS WAS THE BUG — was "uniform" in v5 and v6
+    size: 150000
+  curriculum:
+    enabled: false
+    rolling_window: 100
+    promotion_window: 50
+    demotion_enabled: false
+    stages:
+      - start_length: 3
+        promotion_threshold: 4.0
+        description: "Beginner: find food"
+      - start_length: 8
+        promotion_threshold: 10.0
+        description: "Novice: basic avoidance"
+      - start_length: 15
+        promotion_threshold: 18.0
+        description: "Intermediate: body management"
+      - start_length: 22
+        promotion_threshold: 28.0
+        description: "Advanced: tight spaces"
+      - start_length: 30
+        promotion_threshold: 999.0
+        description: "Expert: endgame survival"
+  checkpointing:
+    checkpoint_mode: "Overwrite Single Latest Checkpoint"
+    save_final_checkpoint: true
+    save_interim_checkpoints: true
+    checkpoint_interval_episodes: 1000
+  output:
+    save_interim_outputs: true
+    video_saving_params:
+      snapshot_interval_episodes: 1000

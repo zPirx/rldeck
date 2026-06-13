@@ -1,0 +1,1036 @@
+[
+  {
+    "path": "game_setup.grid_size",
+    "label": "Grid Size",
+    "category": "Game & Environment",
+    "section": "Grid Setup",
+    "games": [
+      "*"
+    ],
+    "type": "select",
+    "handler": "patchYaml",
+    "options": [
+      "8x8",
+      "10x10",
+      "15x15",
+      "20x20"
+    ],
+    "tooltip": "Width x height dimensions of the game board."
+  },
+  {
+    "path": "game_setup.ruleset_settings.reward_food",
+    "label": "Reward: Food",
+    "category": "Game & Environment",
+    "section": "Core Rewards",
+    "games": [
+      "snake"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 0.5,
+    "shiftStep": 5,
+    "decimals": 2,
+    "tooltip": "Positive reward given when the agent eats food.",
+    "tunable": true,
+    "ipcKey": "reward_food"
+  },
+  {
+    "path": "game_setup.ruleset_settings.reward_death",
+    "label": "Reward: Death",
+    "category": "Game & Environment",
+    "section": "Core Rewards",
+    "games": [
+      "snake"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 0.5,
+    "shiftStep": 5,
+    "decimals": 2,
+    "tooltip": "Negative penalty when the agent dies.",
+    "tunable": true,
+    "ipcKey": "reward_death"
+  },
+  {
+    "path": "game_setup.ruleset_settings.reward_step",
+    "label": "Reward: Step",
+    "category": "Game & Environment",
+    "section": "Core Rewards",
+    "games": [
+      "snake"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 0.01,
+    "shiftStep": 0.1,
+    "decimals": 3,
+    "tooltip": "Per-step reward (usually a small negative) to encourage finding food quickly.",
+    "tunable": true,
+    "ipcKey": "reward_step"
+  },
+  {
+    "path": "game_setup.ruleset_settings.max_steps_food_factor",
+    "label": "Max Steps Factor",
+    "category": "Game & Environment",
+    "section": "Core Rewards",
+    "games": [
+      "snake"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 0.5,
+    "shiftStep": 2,
+    "decimals": 1,
+    "tooltip": "Snake starves after (W x H x factor) steps without food.",
+    "tunable": true,
+    "ipcKey": "max_steps_food_factor"
+  },
+  {
+    "path": "game_setup.ruleset_settings.reward_closer",
+    "label": "Reward: Closer",
+    "category": "Game & Environment",
+    "section": "Heuristic Reward Shaping",
+    "games": [
+      "snake"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 0.005,
+    "decimals": 3,
+    "tooltip": "Small reward when the agent moves closer to food.",
+    "tunable": true,
+    "ipcKey": "reward_closer"
+  },
+  {
+    "path": "game_setup.ruleset_settings.reward_further",
+    "label": "Reward: Further",
+    "category": "Game & Environment",
+    "section": "Heuristic Reward Shaping",
+    "games": [
+      "snake"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 0.005,
+    "decimals": 3,
+    "tooltip": "Small penalty when the agent moves further from food.",
+    "tunable": true,
+    "ipcKey": "reward_further"
+  },
+  {
+    "path": "game_setup.ruleset_settings.terminal_rewards_only",
+    "label": "Terminal Rewards Only",
+    "category": "Game & Environment",
+    "section": "Heuristic Reward Shaping",
+    "games": [
+      "snake"
+    ],
+    "type": "boolean",
+    "handler": "patchYaml",
+    "tooltip": "Suppress closer/further rewards on the exact step the agent eats food.",
+    "tunable": true,
+    "ipcKey": "terminal_rewards_only"
+  },
+  {
+    "path": "game_setup.ruleset_settings.reward_survival_scaling",
+    "label": "Survival Bonus Scale",
+    "category": "Game & Environment",
+    "section": "Heuristic Reward Shaping",
+    "games": [
+      "snake"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 0.005,
+    "decimals": 4,
+    "min": 0,
+    "tooltip": "Survival bonus that scales with the snake's size relative to the grid. 0 = disabled.",
+    "tunable": true,
+    "ipcKey": "reward_survival_scaling"
+  },
+  {
+    "path": "game_setup.ruleset_settings.potential_based_shaping",
+    "label": "PBRS Shaping",
+    "category": "Game & Environment",
+    "section": "Potential-Based Reward Shaping",
+    "games": [
+      "snake"
+    ],
+    "type": "boolean",
+    "handler": "patchYaml",
+    "tooltip": "Enable Potential-Based Reward Shaping (PBRS). Guarantees optimal policies are preserved."
+  },
+  {
+    "path": "game_setup.ruleset_settings.pbrs_scale_factor",
+    "label": "PBRS Scale",
+    "category": "Game & Environment",
+    "section": "Potential-Based Reward Shaping",
+    "games": [
+      "snake"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 0.05,
+    "decimals": 2,
+    "min": 0,
+    "tooltip": "Scale factor for the PBRS difference calculation.",
+    "dependsOn": {
+      "path": "game_setup.ruleset_settings.potential_based_shaping",
+      "value": "true"
+    }
+  },
+  {
+    "path": "training.curriculum.enabled",
+    "label": "Curriculum Enabled",
+    "category": "Game & Environment",
+    "section": "Curriculum Learning",
+    "games": [
+      "*"
+    ],
+    "type": "boolean",
+    "handler": "patchYaml",
+    "tooltip": "Gradually increase difficulty as the agent improves."
+  },
+  {
+    "path": "training.curriculum.rolling_window",
+    "label": "Rolling Window",
+    "category": "Game & Environment",
+    "section": "Curriculum Learning",
+    "games": [
+      "*"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 10,
+    "decimals": 0,
+    "min": 1,
+    "tooltip": "Episodes to average when checking the promotion threshold.",
+    "dependsOn": {
+      "path": "training.curriculum.enabled",
+      "value": "true"
+    }
+  },
+  {
+    "path": "training.curriculum.promotion_window",
+    "label": "Promo Window",
+    "category": "Game & Environment",
+    "section": "Curriculum Learning",
+    "games": [
+      "*"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 10,
+    "decimals": 0,
+    "min": 1,
+    "tooltip": "Episodes the agent must stay above threshold before advancing.",
+    "dependsOn": {
+      "path": "training.curriculum.enabled",
+      "value": "true"
+    }
+  },
+  {
+    "path": "curriculum_stage",
+    "label": "Curriculum Stage",
+    "category": "Game & Environment",
+    "section": "Curriculum Learning",
+    "games": [
+      "*"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 1,
+    "decimals": 0,
+    "min": -1,
+    "tooltip": "Current curriculum stage. Live-tune to manually force difficulty.",
+    "tunable": true,
+    "ipcKey": "curriculum_stage",
+    "metricKey": "curriculum_stage"
+  },
+  {
+    "path": "__extractor_DangerSensor-v1__",
+    "label": "Danger & Direction",
+    "category": "Perception",
+    "section": "DangerSensor-v1",
+    "games": [
+      "snake"
+    ],
+    "type": "extractor",
+    "handler": "toggleExtractor",
+    "tooltip": "Wall raycasts (8), immediate danger flags (3), direction one-hot (4). 15 features total."
+  },
+  {
+    "path": "use_danger_features",
+    "label": "Danger Flags",
+    "category": "Perception",
+    "section": "DangerSensor-v1",
+    "games": [
+      "snake"
+    ],
+    "type": "boolean",
+    "handler": "patchPerceptionParam",
+    "tooltip": "3 binary flags: danger straight ahead, right, left.",
+    "dependsOn": {
+      "path": "__extractor_DangerSensor-v1__",
+      "value": "true"
+    }
+  },
+  {
+    "path": "use_direction_one_hot",
+    "label": "Direction One-Hot",
+    "category": "Perception",
+    "section": "DangerSensor-v1",
+    "games": [
+      "snake"
+    ],
+    "type": "boolean",
+    "handler": "patchPerceptionParam",
+    "tooltip": "4 binary flags encoding current movement direction (UP/DOWN/LEFT/RIGHT).",
+    "dependsOn": {
+      "path": "__extractor_DangerSensor-v1__",
+      "value": "true"
+    }
+  },
+  {
+    "path": "use_wall_raycast_8_way_normalized",
+    "label": "Wall Raycasts 8-Way",
+    "category": "Perception",
+    "section": "DangerSensor-v1",
+    "games": [
+      "snake"
+    ],
+    "type": "boolean",
+    "handler": "patchPerceptionParam",
+    "tooltip": "8 normalized distances to the nearest wall in each compass direction.",
+    "dependsOn": {
+      "path": "__extractor_DangerSensor-v1__",
+      "value": "true"
+    }
+  },
+  {
+    "path": "__extractor_FoodSensor-v1__",
+    "label": "Food Sensor",
+    "category": "Perception",
+    "section": "FoodSensor-v1",
+    "games": [
+      "snake"
+    ],
+    "type": "extractor",
+    "handler": "toggleExtractor",
+    "tooltip": "Food relative position (2), angle sin/cos (2), pathfinding to food (1). Up to 5 features."
+  },
+  {
+    "path": "use_objective_relative_pos_normalized",
+    "label": "Food Relative Position",
+    "category": "Perception",
+    "section": "FoodSensor-v1",
+    "games": [
+      "snake"
+    ],
+    "type": "boolean",
+    "handler": "patchPerceptionParam",
+    "tooltip": "Normalized X/Y offset from head to food.",
+    "dependsOn": {
+      "path": "__extractor_FoodSensor-v1__",
+      "value": "true"
+    }
+  },
+  {
+    "path": "use_objective_angle_sin_cos",
+    "label": "Food Angle Sin/Cos",
+    "category": "Perception",
+    "section": "FoodSensor-v1",
+    "games": [
+      "snake"
+    ],
+    "type": "boolean",
+    "handler": "patchPerceptionParam",
+    "tooltip": "Sine and cosine of the angle from head to food.",
+    "dependsOn": {
+      "path": "__extractor_FoodSensor-v1__",
+      "value": "true"
+    }
+  },
+  {
+    "path": "use_pathfinding_to_objective_exists",
+    "label": "Pathfinding to Food",
+    "category": "Perception",
+    "section": "FoodSensor-v1",
+    "games": [
+      "snake"
+    ],
+    "type": "boolean",
+    "handler": "patchPerceptionParam",
+    "tooltip": "BFS check: is there a clear path to the food? (1 feature, expensive)",
+    "dependsOn": {
+      "path": "__extractor_FoodSensor-v1__",
+      "value": "true"
+    }
+  },
+  {
+    "path": "__extractor_BodySensor-v1__",
+    "label": "Body Sensor",
+    "category": "Perception",
+    "section": "BodySensor-v1",
+    "games": [
+      "snake"
+    ],
+    "type": "extractor",
+    "handler": "toggleExtractor",
+    "tooltip": "Body-awareness features: tail distance, immediate body proximity, available space, raycasts. Up to 18 features."
+  },
+  {
+    "path": "use_tail_distance_normalized",
+    "label": "Tail Distance",
+    "category": "Perception",
+    "section": "BodySensor-v1",
+    "games": [
+      "snake"
+    ],
+    "type": "boolean",
+    "handler": "patchPerceptionParam",
+    "tooltip": "Normalized Manhattan distance from head to tail tip.",
+    "dependsOn": {
+      "path": "__extractor_BodySensor-v1__",
+      "value": "true"
+    }
+  },
+  {
+    "path": "use_body_awareness_immediate",
+    "label": "Immediate Body Proximity",
+    "category": "Perception",
+    "section": "BodySensor-v1",
+    "games": [
+      "snake"
+    ],
+    "type": "boolean",
+    "handler": "patchPerceptionParam",
+    "tooltip": "3 flags: is the adjacent cell (front/left/right) occupied by the snake's own body?",
+    "dependsOn": {
+      "path": "__extractor_BodySensor-v1__",
+      "value": "true"
+    }
+  },
+  {
+    "path": "use_available_space_norm",
+    "label": "Available Space BFS",
+    "category": "Perception",
+    "section": "BodySensor-v1",
+    "games": [
+      "snake"
+    ],
+    "type": "boolean",
+    "handler": "patchPerceptionParam",
+    "tooltip": "BFS flood fill for 3 possible moves — how much open space is reachable? (3 features, expensive)",
+    "dependsOn": {
+      "path": "__extractor_BodySensor-v1__",
+      "value": "true"
+    }
+  },
+  {
+    "path": "use_snake_length_normalized",
+    "label": "Snake Length",
+    "category": "Perception",
+    "section": "BodySensor-v1",
+    "games": [
+      "snake"
+    ],
+    "type": "boolean",
+    "handler": "patchPerceptionParam",
+    "tooltip": "Snake's current length as a fraction of total grid area.",
+    "dependsOn": {
+      "path": "__extractor_BodySensor-v1__",
+      "value": "true"
+    }
+  },
+  {
+    "path": "use_steps_since_food_normalized",
+    "label": "Steps Since Food",
+    "category": "Perception",
+    "section": "BodySensor-v1",
+    "games": [
+      "snake"
+    ],
+    "type": "boolean",
+    "handler": "patchPerceptionParam",
+    "tooltip": "Steps since last food as a fraction of the starvation limit.",
+    "dependsOn": {
+      "path": "__extractor_BodySensor-v1__",
+      "value": "true"
+    }
+  },
+  {
+    "path": "use_body_raycast_8_way_normalized",
+    "label": "Body Raycasts 8-Way",
+    "category": "Perception",
+    "section": "BodySensor-v1",
+    "games": [
+      "snake"
+    ],
+    "type": "boolean",
+    "handler": "patchPerceptionParam",
+    "tooltip": "8 normalized distances to the nearest body segment in each compass direction.",
+    "dependsOn": {
+      "path": "__extractor_BodySensor-v1__",
+      "value": "true"
+    }
+  },
+  {
+    "path": "use_pathfinding_to_tail_exists",
+    "label": "Tail Pathfinding",
+    "category": "Perception",
+    "section": "BodySensor-v1",
+    "games": [
+      "snake"
+    ],
+    "type": "boolean",
+    "handler": "patchPerceptionParam",
+    "tooltip": "BFS check: is there a clear path to the snake's tail? Critical for endgame survival. (1 feature, expensive)",
+    "dependsOn": {
+      "path": "__extractor_BodySensor-v1__",
+      "value": "true"
+    }
+  },
+  {
+    "path": "__extractor_GridImage-v1__",
+    "label": "Grid Image (CNN)",
+    "category": "Perception",
+    "section": "GridImage-v1",
+    "games": [
+      "snake"
+    ],
+    "type": "extractor",
+    "handler": "toggleExtractor",
+    "tooltip": "Full grid as a multi-channel image tensor. Requires a CNN network builder. Can be combined with vector sensors for hybrid models."
+  },
+  {
+    "path": "use_fading_body",
+    "label": "Fading Body Gradient",
+    "category": "Perception",
+    "section": "GridImage-v1",
+    "games": [
+      "snake"
+    ],
+    "type": "boolean",
+    "handler": "patchPerceptionParam",
+    "tooltip": "Colors older body segments progressively darker, giving the CNN a sense of body direction.",
+    "dependsOn": {
+      "path": "__extractor_GridImage-v1__",
+      "value": "true"
+    }
+  },
+  {
+    "path": "use_coord_conv",
+    "label": "CoordConv Channels",
+    "category": "Perception",
+    "section": "GridImage-v1",
+    "games": [
+      "snake"
+    ],
+    "type": "boolean",
+    "handler": "patchPerceptionParam",
+    "tooltip": "Appends normalized X and Y coordinate channels to help the CNN understand spatial position.",
+    "dependsOn": {
+      "path": "__extractor_GridImage-v1__",
+      "value": "true"
+    }
+  },
+  {
+    "path": "__extractor_OpponentSensor-v1__",
+    "label": "Opponent Sensor",
+    "category": "Perception",
+    "section": "OpponentSensor-v1",
+    "games": [
+      "snake"
+    ],
+    "type": "extractor",
+    "handler": "toggleExtractor",
+    "tooltip": "Multi-agent features: opponent relative position (2), direction (4), head distance (1). 7 features total."
+  },
+  {
+    "path": "use_opponent_relative_pos",
+    "label": "Opponent Relative Position",
+    "category": "Perception",
+    "section": "OpponentSensor-v1",
+    "games": [
+      "snake"
+    ],
+    "type": "boolean",
+    "handler": "patchPerceptionParam",
+    "tooltip": "Normalized X/Y offset from my head to opponent's head.",
+    "dependsOn": {
+      "path": "__extractor_OpponentSensor-v1__",
+      "value": "true"
+    }
+  },
+  {
+    "path": "use_opponent_direction_one_hot",
+    "label": "Opponent Direction",
+    "category": "Perception",
+    "section": "OpponentSensor-v1",
+    "games": [
+      "snake"
+    ],
+    "type": "boolean",
+    "handler": "patchPerceptionParam",
+    "tooltip": "4-way one-hot encoding of the opponent's current movement direction.",
+    "dependsOn": {
+      "path": "__extractor_OpponentSensor-v1__",
+      "value": "true"
+    }
+  },
+  {
+    "path": "use_opponent_head_dist_norm",
+    "label": "Opponent Head Distance",
+    "category": "Perception",
+    "section": "OpponentSensor-v1",
+    "games": [
+      "snake"
+    ],
+    "type": "boolean",
+    "handler": "patchPerceptionParam",
+    "tooltip": "Normalized Manhattan distance to the opponent's head.",
+    "dependsOn": {
+      "path": "__extractor_OpponentSensor-v1__",
+      "value": "true"
+    }
+  },
+  {
+    "path": "agent.algorithm",
+    "label": "Algorithm",
+    "category": "Algorithm & Network",
+    "section": "Core Algorithm",
+    "games": [
+      "*"
+    ],
+    "type": "select",
+    "handler": "patchYaml",
+    "options": [
+      "ddqn_per",
+      "rainbow",
+      "ppo",
+      "maddpg",
+      "qmix"
+    ],
+    "tooltip": "The primary Reinforcement Learning algorithm."
+  },
+  {
+    "path": "agent.hyperparameters.num_atoms",
+    "label": "C51 Atoms",
+    "category": "Algorithm & Network",
+    "section": "C51 Distributional RL",
+    "games": [
+      "*"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 1,
+    "shiftStep": 10,
+    "decimals": 0,
+    "min": 2,
+    "tooltip": "Number of discrete bins for the reward distribution (C51).",
+    "dependsOn": {
+      "path": "agent.algorithm",
+      "value": "rainbow"
+    }
+  },
+  {
+    "path": "agent.hyperparameters.v_min",
+    "label": "V-min",
+    "category": "Algorithm & Network",
+    "section": "C51 Distributional RL",
+    "games": [
+      "*"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 1,
+    "shiftStep": 5,
+    "decimals": 1,
+    "tooltip": "Minimum expected return for the C51 distribution.",
+    "dependsOn": {
+      "path": "agent.algorithm",
+      "value": "rainbow"
+    }
+  },
+  {
+    "path": "agent.hyperparameters.v_max",
+    "label": "V-max",
+    "category": "Algorithm & Network",
+    "section": "C51 Distributional RL",
+    "games": [
+      "*"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 1,
+    "shiftStep": 5,
+    "decimals": 1,
+    "tooltip": "Maximum expected return for the C51 distribution.",
+    "dependsOn": {
+      "path": "agent.algorithm",
+      "value": "rainbow"
+    }
+  },
+  {
+    "path": "agent.hyperparameters.noisy_layers",
+    "label": "NoisyNets",
+    "category": "Algorithm & Network",
+    "section": "Exploration",
+    "games": [
+      "*"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 1,
+    "decimals": 0,
+    "min": 0,
+    "tooltip": "Replace epsilon-greedy with NoisyNet layers for intrinsic exploration. 0 = disabled.",
+    "tunable": true,
+    "ipcKey": "noisy_layers",
+    "hasToggle": true
+  },
+  {
+    "path": "agent.hyperparameters.epsilon_start",
+    "label": "Epsilon Start",
+    "category": "Algorithm & Network",
+    "section": "Exploration",
+    "games": [
+      "*"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 0.05,
+    "decimals": 2,
+    "min": 0,
+    "max": 1,
+    "tooltip": "Initial random action probability.",
+    "dependsOn": {
+      "path": "agent.hyperparameters.noisy_layers",
+      "value": "0"
+    }
+  },
+  {
+    "path": "agent.hyperparameters.epsilon_end",
+    "label": "Epsilon End",
+    "category": "Algorithm & Network",
+    "section": "Exploration",
+    "games": [
+      "*"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 0.01,
+    "decimals": 3,
+    "min": 0,
+    "max": 1,
+    "tooltip": "Minimum floor for the exploration rate after decay.",
+    "tunable": true,
+    "ipcKey": "epsilon",
+    "metricKey": "epsilon",
+    "dependsOn": {
+      "path": "agent.hyperparameters.noisy_layers",
+      "value": "0"
+    }
+  },
+  {
+    "path": "agent.hyperparameters.epsilon_decay_rate",
+    "label": "Epsilon Decay Rate",
+    "category": "Algorithm & Network",
+    "section": "Exploration",
+    "games": [
+      "*"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 0.0001,
+    "decimals": 5,
+    "min": 0,
+    "max": 1,
+    "tooltip": "Multiplier applied to epsilon each episode (e.g. 0.999 = slow decay).",
+    "tunable": true,
+    "ipcKey": "epsilon_decay_rate",
+    "dependsOn": {
+      "path": "agent.hyperparameters.noisy_layers",
+      "value": "0"
+    }
+  },
+  {
+    "path": "agent.hyperparameters.learning_rate",
+    "label": "Learning Rate",
+    "category": "Algorithm & Network",
+    "section": "Core Hyperparameters",
+    "games": [
+      "*"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 0.0001,
+    "shiftStep": 0.001,
+    "decimals": 6,
+    "min": 0,
+    "tooltip": "Optimizer step size. Lower = more stable, slower.",
+    "tunable": true,
+    "ipcKey": "learning_rate"
+  },
+  {
+    "path": "agent.hyperparameters.gamma",
+    "label": "Gamma",
+    "category": "Algorithm & Network",
+    "section": "Core Hyperparameters",
+    "games": [
+      "*"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 0.01,
+    "decimals": 3,
+    "min": 0,
+    "max": 1,
+    "tooltip": "Discount factor for future rewards. 0.99 = long-term planning.",
+    "tunable": true,
+    "ipcKey": "gamma"
+  },
+  {
+    "path": "agent.hyperparameters.n_step",
+    "label": "N-Step Returns",
+    "category": "Algorithm & Network",
+    "section": "Core Hyperparameters",
+    "games": [
+      "*"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 1,
+    "decimals": 0,
+    "min": 1,
+    "tooltip": "Steps ahead the agent looks before bootstrapping its value estimate.",
+    "tunable": true,
+    "ipcKey": "n_step"
+  },
+  {
+    "path": "agent.hyperparameters.target_network_update_tau",
+    "label": "Target Tau",
+    "category": "Algorithm & Network",
+    "section": "Core Hyperparameters",
+    "games": [
+      "*"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 0.01,
+    "decimals": 3,
+    "min": 0,
+    "max": 1,
+    "tooltip": "Soft-update rate for the Target Network. 1.0 = hard copy."
+  },
+  {
+    "path": "agent.hyperparameters.per_alpha",
+    "label": "PER Alpha",
+    "category": "Algorithm & Network",
+    "section": "Prioritized Experience Replay",
+    "games": [
+      "*"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 0.05,
+    "decimals": 2,
+    "min": 0,
+    "max": 1,
+    "tooltip": "Priority exponent. 0 = uniform, 1 = strict priority."
+  },
+  {
+    "path": "agent.hyperparameters.per_beta_start",
+    "label": "PER Beta Start",
+    "category": "Algorithm & Network",
+    "section": "Prioritized Experience Replay",
+    "games": [
+      "*"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 0.05,
+    "decimals": 2,
+    "min": 0,
+    "max": 1,
+    "tooltip": "Initial importance-sampling correction factor."
+  },
+  {
+    "path": "agent.hyperparameters.per_beta_steps",
+    "label": "PER Beta Steps",
+    "category": "Algorithm & Network",
+    "section": "Prioritized Experience Replay",
+    "games": [
+      "*"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 100000,
+    "decimals": 0,
+    "min": 1,
+    "tooltip": "Steps for Beta to anneal from start to 1.0."
+  },
+  {
+    "path": "training.num_episodes",
+    "label": "Num Episodes",
+    "category": "Training Budget",
+    "section": "Training Duration",
+    "games": [
+      "*"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 1000,
+    "shiftStep": 5000,
+    "decimals": 0,
+    "min": 1,
+    "tooltip": "Total target episodes for the run.",
+    "tunable": true,
+    "ipcKey": "total_episodes",
+    "metricKey": "episode_total"
+  },
+  {
+    "path": "training.parallelism.enabled",
+    "label": "Parallelism Enabled",
+    "category": "Training Budget",
+    "section": "Environment Parallelism",
+    "games": [
+      "*"
+    ],
+    "type": "boolean",
+    "handler": "patchYaml",
+    "tooltip": "Spawn multiple Rust environments to collect experience in parallel."
+  },
+  {
+    "path": "training.parallelism.num_envs",
+    "label": "N Environments",
+    "category": "Training Budget",
+    "section": "Environment Parallelism",
+    "games": [
+      "*"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 4,
+    "shiftStep": 16,
+    "decimals": 0,
+    "min": 1,
+    "tooltip": "Number of parallel environments.",
+    "dependsOn": {
+      "path": "training.parallelism.enabled",
+      "value": "true"
+    }
+  },
+  {
+    "path": "training.device",
+    "label": "Device",
+    "category": "Training Budget",
+    "section": "Hardware Execution",
+    "games": [
+      "*"
+    ],
+    "type": "select",
+    "handler": "patchYaml",
+    "options": [
+      "gpu",
+      "cpu",
+      "auto"
+    ],
+    "tooltip": "Force CPU or GPU. Auto picks GPU if CUDA is available."
+  },
+  {
+    "path": "training.mixed_precision",
+    "label": "Mixed Precision",
+    "category": "Training Budget",
+    "section": "Hardware Execution",
+    "games": [
+      "*"
+    ],
+    "type": "boolean",
+    "handler": "patchYaml",
+    "tooltip": "Use float16 for faster GPU math and lower VRAM."
+  },
+  {
+    "path": "training.batch_size",
+    "label": "Batch Size",
+    "category": "Training Budget",
+    "section": "Memory & Optimization",
+    "games": [
+      "*"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 32,
+    "shiftStep": 128,
+    "decimals": 0,
+    "min": 1,
+    "tooltip": "Experiences per optimization step."
+  },
+  {
+    "path": "training.train_frequency_steps",
+    "label": "Train Frequency",
+    "category": "Training Budget",
+    "section": "Memory & Optimization",
+    "games": [
+      "*"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 1,
+    "shiftStep": 10,
+    "decimals": 0,
+    "min": 1,
+    "tooltip": "Environment steps between optimization steps.",
+    "tunable": true,
+    "ipcKey": "train_frequency_steps"
+  },
+  {
+    "path": "training.min_buffer_for_training",
+    "label": "Min Buffer Size",
+    "category": "Training Budget",
+    "section": "Memory & Optimization",
+    "games": [
+      "*"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 1000,
+    "shiftStep": 10000,
+    "decimals": 0,
+    "min": 1,
+    "tooltip": "Warmup threshold — training begins once the buffer reaches this size."
+  },
+  {
+    "path": "training.replay_buffer.type",
+    "label": "Buffer Type",
+    "category": "Training Budget",
+    "section": "Memory & Optimization",
+    "games": [
+      "*"
+    ],
+    "type": "select",
+    "handler": "patchYaml",
+    "options": [
+      "uniform",
+      "prioritized"
+    ],
+    "tooltip": "Replay buffer sampling strategy."
+  },
+  {
+    "path": "training.replay_buffer.size",
+    "label": "Max Buffer Size",
+    "category": "Training Budget",
+    "section": "Memory & Optimization",
+    "games": [
+      "*"
+    ],
+    "type": "number",
+    "handler": "patchYaml",
+    "step": 10000,
+    "shiftStep": 50000,
+    "decimals": 0,
+    "min": 1,
+    "tooltip": "Maximum experiences held in RAM before oldest are evicted."
+  }
+]

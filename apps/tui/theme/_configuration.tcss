@@ -1,0 +1,74 @@
+# apps/tui/theme/_configuration.tcss
+/*tui_app/theme/_configuration.tcss === */
+
+ConfigurationTab {
+    padding: 0 1;
+}
+
+#config_search_container {
+    layout: grid;
+    grid-size: 2;
+    grid-columns: 1fr auto;
+    height: auto;
+    padding-bottom: 1;
+    grid-gutter: 1;
+}
+
+#config_search_input, #search_status {
+    height: auto;
+}
+
+#config_editor_layout {
+    height: 1fr;
+}
+
+#config_tree_container {
+    width: 1fr;
+    height: 100%;
+}
+
+#config_editor_panel {
+    width: 40%;
+    min-width: 45;
+    max-width: 55;
+    height: 100%;
+    margin-left: 1;
+    padding: 1;
+    border: round $secondary;
+}
+
+#editor_title {
+    text-style: bold underline;
+    text-align: center;
+    color: $text-muted;
+    margin-bottom: 1;
+}
+
+#editor_param_path {
+    color: $text-muted;
+    height: auto;
+    margin-bottom: 1;
+}
+
+#editor_param_value, #editor_param_select {
+    width: 100%;
+    margin-bottom: 1;
+}
+
+.editor-help-text {
+    height: auto;
+    margin-top: 1;
+    color: $text-muted;
+}
+
+#config_editor_panel > .button-bar {
+    height: auto;
+    align: center middle;
+    margin-top: 1;
+}
+
+#config_editor_panel > .button-bar > Button {
+    width: 1fr;
+    margin: 0 1;
+}
+

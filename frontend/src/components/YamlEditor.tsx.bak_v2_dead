@@ -1,0 +1,183 @@
+// src/components/YamlEditor.tsx
+//
+// Monaco editor that loads a preset's YAML when `presetName` changes,
+// allows editing, and saves back via PUT /api/train/presets/{name}/yaml.
+
+import { useEffect, useRef, useState } from "react";
+import Editor, { type OnMount } from "@monaco-editor/react";
+import { Save, Loader2, CheckCircle, AlertCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+interface YamlEditorProps {
+  presetName: string | null;
+}
+
+type SaveState = "idle" | "saving" | "saved" | "error";
+
+export function YamlEditor({ presetName }: YamlEditorProps) {
+  const [yaml, setYaml] = useState<string>("");
+  const [loading, setLoading] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [errorMsg, setErrorMsg] = useState<string>("");
+  const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Load YAML when preset changes
+  useEffect(() => {
+    if (!presetName) {
+      setYaml("");
+      return;
+    }
+    setLoading(true);
+    setSaveState("idle");
+    fetch(`/api/train/presets/${encodeURIComponent(presetName)}/yaml`)
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then((data: { yaml: string }) => {
+        setYaml(data.yaml);
+      })
+      .catch((e) => {
+        setYaml(`# Failed to load preset: ${e.message}`);
+      })
+      .finally(() => setLoading(false));
+  }, [presetName]);
+
+  const handleSave = async () => {
+    if (!presetName || !yaml) return;
+    setSaveState("saving");
+    setErrorMsg("");
+
+    try {
+      const res = await fetch(
+        `/api/train/presets/${encodeURIComponent(presetName)}/yaml`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ yaml }),
+        }
+      );
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail ?? "Save failed");
+      }
+
+      setSaveState("saved");
+      saveTimer.current = setTimeout(() => setSaveState("idle"), 2500);
+    } catch (e: unknown) {
+      setSaveState("error");
+      setErrorMsg(e instanceof Error ? e.message : "Unknown error");
+    }
+  };
+
+  // Cmd/Ctrl+S to save
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "s") {
+        e.preventDefault();
+        handleSave();
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  });
+
+  useEffect(
+    () => () => {
+      saveTimer.current && clearTimeout(saveTimer.current);
+    },
+    []
+  );
+
+  return (
+    <div className="flex flex-col h-full min-h-0">
+      {/* Editor toolbar */}
+      <div className="flex items-center justify-between px-3 py-1.5 bg-bg border-b border-border shrink-0">
+        <span className="text-[10px] font-mono text-accent truncate">
+          {presetName ? `${presetName}.yaml` : "no file selected"}
+        </span>
+
+        <div className="flex items-center gap-2">
+          {saveState === "error" && (
+            <span className="text-[10px] text-danger font-mono truncate max-w-xs">
+              {errorMsg}
+            </span>
+          )}
+          <button
+            onClick={handleSave}
+            disabled={!presetName || saveState === "saving"}
+            className={cn(
+              "flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-bold transition-all",
+              saveState === "saved"
+                ? "bg-accent/20 text-accent border border-accent/30"
+                : saveState === "error"
+                ? "bg-danger/20 text-danger border border-danger/30"
+                : "bg-surface text-muted border border-border hover:text-slate-200 hover:border-slate-500",
+              (!presetName || saveState === "saving") && "opacity-40 cursor-not-allowed"
+            )}
+          >
+            {saveState === "saving" && (
+              <Loader2 size={11} className="animate-spin" />
+            )}
+            {saveState === "saved" && <CheckCircle size={11} />}
+            {saveState === "error" && <AlertCircle size={11} />}
+            {saveState === "idle" && <Save size={11} />}
+            {saveState === "saving"
+              ? "saving…"
+              : saveState === "saved"
+              ? "saved"
+              : saveState === "error"
+              ? "error"
+              : "save"}
+          </button>
+        </div>
+      </div>
+
+      {/* Monaco */}
+      <div className="flex-1 min-h-0 relative">
+        {loading && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-bg/80">
+            <Loader2 size={20} className="animate-spin text-accent" />
+          </div>
+        )}
+        {!presetName ? (
+          <div className="flex items-center justify-center h-full text-muted text-sm font-mono">
+            ← select a preset to edit
+          </div>
+        ) : (
+          <Editor
+            height="100%"
+            language="yaml"
+            theme="vs-dark"
+            value={yaml}
+            onChange={(v) => setYaml(v ?? "")}
+            onMount={(editor) => {
+              editorRef.current = editor;
+            }}
+                      options={{
+            fontSize: 13,
+            fontFamily: "Fira Code, monospace",
+            minimap: { enabled: false },
+            scrollBeyondLastLine: false,
+            lineNumbers: "on",
+            renderLineHighlight: "line",
+            tabSize: 2,
+            wordWrap: "off",
+            padding: { top: 12 },
+            glyphMargin: true,
+            overviewRulerBorder: false,
+            stickyScroll: { enabled: false },
+            find: {
+              addExtraSpaceOnTop: false,
+              autoFindInSelection: "never",
+              seedSearchStringFromSelection: "always",
+            },
+          }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}

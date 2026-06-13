@@ -1,0 +1,102 @@
+/* --- Styles for Run Browser Sub-Tab --- */
+
+RunBrowserTab {
+    height: 100%;
+    padding: 1;
+    layout: vertical;
+}
+
+RunBrowserTab > .button-bar {
+    height: 3;
+    align: left middle;
+    margin-bottom: 1;
+    width: 100%;
+}
+
+/* Override base button width for the top bar */
+RunBrowserTab > .button-bar > Button {
+    width: auto;
+    min-width: 20;
+    margin-right: 1;
+}
+
+/*
+   FIX: The main container for the table and details
+   must be 1fr to push against the top button bar.
+*/
+#workspace_panels {
+    height: 1fr;
+    layout: vertical;
+}
+
+#run_browser_group {
+    height: 1fr; /* This forces the DataTable to expand and become visible */
+    border: round $primary;
+    padding: 1;
+    border-title-style: bold;
+}
+
+#run_filter_bar {
+    height: 3;
+    align: center middle;
+    margin-bottom: 1;
+}
+
+#run_filter_bar > Label {
+    width: auto;
+    margin-right: 1;
+}
+
+#run_filter_bar > Input {
+    width: 1fr;
+}
+
+#runs_table {
+    height: 1fr;
+    border: none;
+}
+
+#run_details_group {
+    height: auto;
+    min-height: 12;
+    margin-top: 1;
+    border: round $secondary;
+    padding: 1;
+    border-title-style: bold;
+}
+
+#run_details_group > Horizontal {
+    height: 3;
+    align: right middle;
+}
+
+#run_details_group > Horizontal > Button {
+    width: auto;
+    margin-left: 1;
+}
+
+#run_details_content {
+    height: auto;
+    padding: 1;
+}
+
+.score-input {
+    width: 8;
+    margin-right: 1;
+}
+
+.tiny-btn {
+    width: auto;
+    min-width: 6;
+    margin-left: 1;
+}
+
+/* Taller details group for richer information */
+#run_details_group {
+    height: auto;
+    min-height: 16; /* Was 12 */
+    margin-top: 1;
+    border: round $secondary;
+    padding: 1;
+    border-title-style: bold;
+}

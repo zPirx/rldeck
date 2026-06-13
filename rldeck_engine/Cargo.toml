@@ -1,0 +1,29 @@
+[package]
+name = "rldeck_engine"
+version = "0.2.0"
+edition = "2021"
+description = "High-performance game simulation and RL buffer engine for rldeck"
+authors = ["rldeck contributors"]
+
+[lib]
+name = "rldeck_engine"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.21", features = ["extension-module"] }
+numpy = "0.21"
+rand = { version = "0.8", features = ["small_rng"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+hashbrown = "0.14"
+rayon     = "1.10"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.dev]
+opt-level = 1

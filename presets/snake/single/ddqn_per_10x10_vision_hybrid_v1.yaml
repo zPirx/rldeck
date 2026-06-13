@@ -1,0 +1,128 @@
+metadata:
+  game_name: snake
+  run_name_prefix: ddqn-per-cnn-hybrid-canonical-v1
+  user_description: 'Hybrid CNN DDQN-PER. Board processed as image (Head/Body/Food
+    channels) by a small CNN; direction one-hot vector concatenated before dense layers.
+    See comments for why handcrafted features are likely better on 10x10. Use this
+    config if you want to validate the CNN approach or plan to scale to a larger grid
+    where feature engineering becomes impractical.
+
+    '
+  status: exp
+  feature_tags:
+  - grid_10x10
+  - algo_ddqn_per
+  - no_noisy_nets
+  - epsilon_greedy
+  - per
+  - n_step_3
+  - single_env
+  - vision_hybrid
+  - cnn
+  tags:
+  - 10x10
+  - ddqn
+  - per
+  - cnn
+  - hybrid
+  performance:
+    last_updated: null
+    best_score: null
+    best_run_id: null
+    runs_recorded: 0
+    notes: ''
+    promotion_override: null
+  random_seed: 42
+game_setup:
+  grid_size: 10x10
+  ruleset_settings:
+    ruleset_id: snake_v1
+    reward_food: 15.0
+    reward_death: -15.0
+    reward_step: -0.01
+    reward_closer: 0.0
+    reward_further: 0.0
+    terminal_rewards_only: true
+    max_steps_food_factor: 2.0
+    potential_based_shaping: false
+    reward_survival_scaling: 0.0
+agent:
+  type: single
+  algorithm: ddqn_per
+  network: cnn_hybrid_canonical
+  hyperparameters:
+    learning_rate: 0.00025
+    gamma: 0.99
+    n_step: 3
+    target_update_freq_steps: 1
+    target_network_update_tau: 0.005
+    epsilon_start: 1.0
+    epsilon_end: 0.01
+    epsilon_decay_rate: 0.9998
+    per_alpha: 0.4
+    per_beta_start: 0.5
+    per_beta_steps: 800000
+    clip_rewards_to_one: false
+  perception:
+  - type: GridImage-v1
+    params:
+      use_fading_body: true
+      use_coord_conv: true
+  - type: DangerSensor-v1
+    params:
+      use_danger_features: false
+      use_direction_one_hot: true
+      use_wall_raycast_8_way_normalized: false
+networks:
+  cnn_hybrid_canonical:
+    builder: feedforward
+    conv_layers:
+      flatten_output: true
+      layers:
+      - filters: 32
+        kernel_size: 3
+        strides: 1
+        padding: same
+        activation: relu
+      - filters: 64
+        kernel_size: 3
+        strides: 1
+        padding: same
+        activation: relu
+    dense_layers:
+      layers:
+      - units: 512
+        activation: relu
+      - units: 256
+        activation: relu
+    q_head_config:
+      layers:
+      - units: 128
+        activation: relu
+training:
+  num_episodes: 15000
+  train_frequency_steps: 4
+  batch_size: 128
+  min_buffer_for_training: 10000
+  smoothing_window: 100
+  summary_log_interval_episodes: 200
+  device: auto
+  mixed_precision: false
+  replay_buffer:
+    type: prioritized
+    size: 150000
+  curriculum:
+    enabled: false
+  checkpointing:
+    checkpoint_mode: Keep All (Numbered Folders)
+    save_final_checkpoint: true
+    save_interim_checkpoints: true
+    checkpoint_interval_episodes: 1000
+  output:
+    base_dir: output
+    save_final_outputs: true
+    save_interim_outputs: true
+    video_saving_params:
+      snapshot_interval_episodes: 1000
+      output_resolution_str: 320x320
+      live_view_resolution: 320x320

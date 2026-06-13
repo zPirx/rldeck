@@ -1,0 +1,627 @@
+EXPORT ID: 2
+
+PROJECT TREE:
+rldeck/
+├── .dev_center/
+│   ├── context/
+│   │   ├── Backend_FastAPI/
+│   │   │   ├── API_Setup.json
+│   │   │   ├── CLI.json
+│   │   │   ├── Routers.json
+│   │   │   ├── Services.json
+│   │   │   ├── Templates_and_UI.json
+│   │   │   └── WebSockets.json
+│   │   ├── Config_and_Presets/
+│   │   │   ├── Presets_Yaml.json
+│   │   │   ├── Run_Schema_and_Config.json
+│   │   │   └── User_Configs.json
+│   │   ├── Core_Architecture/
+│   │   │   ├── Base_Protocols_and_Types.json
+│   │   │   └── test.json
+│   │   ├── Frontend_React/
+│   │   │   ├── App_and_Config.json
+│   │   │   ├── Hooks.json
+│   │   │   ├── Lib_and_Schema.json
+│   │   │   ├── Shared_Components.json
+│   │   │   ├── Studio_Component.json
+│   │   │   └── Workshop_Component.json
+│   │   ├── LLM_Autopilot/
+│   │   │   ├── Agent_Loop_and_Tools.json
+│   │   │   ├── Autopilot_UI.json
+│   │   │   ├── Knowledge_Base.json
+│   │   │   └── LLM_Connectors.json
+│   │   ├── RL_Engine_Rust/
+│   │   │   ├── Core_and_Features.json
+│   │   │   ├── Games.json
+│   │   │   ├── Python_Bindings.json
+│   │   │   └── Vec_Env.json
+│   │   ├── RL_Logic_Agents/
+│   │   │   ├── Agent_Base_and_Factory.json
+│   │   │   ├── DQN_and_Rainbow.json
+│   │   │   ├── MARL_and_QMIX.json
+│   │   │   ├── Models.json
+│   │   │   └── PPO.json
+│   │   ├── Simulation_Engine/
+│   │   │   ├── Core_Engine.json
+│   │   │   ├── Environments.json
+│   │   │   ├── Feature_Extractors.json
+│   │   │   ├── Players.json
+│   │   │   └── Rulesets_and_Rules.json
+│   │   ├── Training_Loop/
+│   │   │   ├── Core_Training.json
+│   │   │   ├── Evaluation.json
+│   │   │   ├── Hyperparam_Tuning.json
+│   │   │   ├── Managers_and_Events.json
+│   │   │   └── Vec_Env.json
+│   │   ├── Utilities_and_Tools/
+│   │   │   ├── Helpers_and_Utils.json
+│   │   │   ├── Root_Scripts.json
+│   │   │   └── Tools.json
+│   │   └── Workflows/
+│   │       ├── Analyzer.json
+│   │       ├── Autopilot_Pipeline.json
+│   │       ├── Calibration.json
+│   │       ├── Dev_Center_Source.json
+│   │       ├── Rust_Engine_Core.json
+│   │       ├── Summary_System.json
+│   │       └── UI_Polish.json
+│   ├── knowledge/
+│   │   ├── FILE_REGISTER.md
+│   │   ├── README_agents.md
+│   │   ├── README_architecture.md
+│   │   └── README_training.md
+│   ├── logs/
+│   │   └── dev_center.log
+│   ├── scripts/
+│   │   ├── .scratch_autorun.py
+│   │   ├── asdasd.py
+│   │   ├── scratch.py
+│   │   ├── scratch2.py
+│   │   ├── teset2.py
+│   │   ├── test.py
+│   │   └── test2.py
+│   ├── architect_instructions.md
+│   ├── dev_center_settings.json
+│   ├── excludes.txt
+│   ├── layout.ini
+│   ├── metrics.json
+│   ├── rldeck_instructions.md
+│   └── rldeck_settings.json
+├── apps/
+│   ├── cli/
+│   │   ├── __init__.py
+│   │   └── main.py
+│   ├── rldeck/
+│   │   ├── api/
+│   │   │   ├── routers/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── autopilot.py
+│   │   │   │   ├── health.py
+│   │   │   │   ├── layouts.py
+│   │   │   │   ├── llm.py
+│   │   │   │   ├── presets.py
+│   │   │   │   ├── runs.py
+│   │   │   │   ├── settings.py
+│   │   │   │   ├── sounds.py
+│   │   │   │   └── training.py
+│   │   │   ├── services/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── autopilot_manager.py
+│   │   │   │   ├── tensorboard_manager.py
+│   │   │   │   └── training_manager.py
+│   │   │   ├── templates/
+│   │   │   │   └── index.html
+│   │   │   ├── websockets/
+│   │   │   │   ├── arena_ws.py
+│   │   │   │   └── metrics_ws.py
+│   │   │   ├── __init__.py
+│   │   │   └── main.py
+│   │   ├── ui/
+│   │   │   ├── assets/
+│   │   │   │   ├── index-CkNgjeKr.js
+│   │   │   │   └── index-CwavH-KC.css
+│   │   │   └── index.html
+│   │   └── __init__.py
+│   ├── tui/
+│   │   ├── services/
+│   │   │   ├── __init__.py
+│   │   │   ├── arena_service.py
+│   │   │   ├── autopilot_service.py
+│   │   │   ├── benchmark_service.py
+│   │   │   ├── model_manager.py
+│   │   │   ├── model_server_manager.py
+│   │   │   ├── training_process_manager.py
+│   │   │   └── workspace_service.py
+│   │   ├── tabs/
+│   │   │   ├── arena/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── ascii_renderer.py
+│   │   │   │   ├── checkpoint_selector.py
+│   │   │   │   ├── live_view.py
+│   │   │   │   ├── match_dashboard.py
+│   │   │   │   ├── match_setup.py
+│   │   │   │   ├── player_setup.py
+│   │   │   │   └── player_type_selector.py
+│   │   │   ├── __init__.py
+│   │   │   ├── analyze_tab.py
+│   │   │   ├── arena_settings_tab.py
+│   │   │   ├── arena_tab.py
+│   │   │   ├── benchmark_hub_tab.py
+│   │   │   ├── configuration_tab.py
+│   │   │   ├── debug_tab.py
+│   │   │   ├── fine_tune_lab_tab.py
+│   │   │   ├── game_selection_tab.py
+│   │   │   ├── general_tab.py
+│   │   │   ├── live_session_tab.py
+│   │   │   ├── llm_autopilot_tab.py
+│   │   │   ├── logs_tab.py
+│   │   │   ├── output_tab.py
+│   │   │   ├── rules_tab.py
+│   │   │   ├── run_browser_tab.py
+│   │   │   ├── run_setup_tab.py
+│   │   │   ├── server_tab.py
+│   │   │   ├── settings_tab.py
+│   │   │   ├── test_tab.py
+│   │   │   ├── training_log_tab.py
+│   │   │   └── workspace_tab.py
+│   │   ├── theme/
+│   │   │   ├── _arena.tcss
+│   │   │   ├── _autopilot.tcss
+│   │   │   ├── _base.tcss
+│   │   │   ├── _benchmark_hub.tcss
+│   │   │   ├── _configuration.tcss
+│   │   │   ├── _dialogs.tcss
+│   │   │   ├── _fine_tune_lab.tcss
+│   │   │   ├── _live_session.tcss
+│   │   │   ├── _llm_server_logs.tcss
+│   │   │   ├── _logs.tcss
+│   │   │   ├── _run_browser.tcss
+│   │   │   ├── _run_setup.tcss
+│   │   │   ├── _server.tcss
+│   │   │   ├── _settings.tcss
+│   │   │   ├── _workspace.tcss
+│   │   │   └── style.tcss
+│   │   ├── ui/
+│   │   │   ├── __init__.py
+│   │   │   ├── messages.py
+│   │   │   └── view_models.py
+│   │   ├── widgets/
+│   │   │   ├── __init__.py
+│   │   │   ├── action_controls.py
+│   │   │   ├── compact_controls.py
+│   │   │   ├── custom_widgets.py
+│   │   │   ├── delete_live_view_controls.py
+│   │   │   ├── image_view_widget.py
+│   │   │   ├── kpi_panel.py
+│   │   │   ├── live_config_tree.py
+│   │   │   ├── live_tuning_controls.py
+│   │   │   ├── metrics_plot.py
+│   │   │   ├── modal_dialogs.py
+│   │   │   ├── parameter_tree.py
+│   │   │   ├── plot_controls.py
+│   │   │   └── run_controls.py
+│   │   ├── __init__.py
+│   │   ├── app.py
+│   │   ├── entry_point.py
+│   │   ├── logging_handler.py
+│   │   └── main.py
+│   └── __init__.py
+├── data/
+│   ├── user_config/
+│   │   ├── dev_center/
+│   │   │   └── rldeck_settings.json
+│   │   ├── logs/
+│   │   │   └── event_log_20251006_235826.txt
+│   │   ├── sounds/
+│   │   │   ├── 259174__foolboymedia__notification-squeak.wav
+│   │   │   ├── 332651__ebcrosby__notification-2.wav
+│   │   │   ├── 352654__foolboymedia__piano-notification-5b.mp3
+│   │   │   ├── 530482__rickplayer__notification-sound-2.mp3
+│   │   │   ├── 563311__davince21__harp-motif2.ogg
+│   │   │   ├── 624599__eqylizer__three-note-doorbell-or-notification.mp3
+│   │   │   ├── 686278__fmaudio__sci-fi-message-notification-7.wav
+│   │   │   ├── 727988__nevak36__bird_notification.mp3
+│   │   │   ├── 740423__anthonyrox__message-notification-4.wav
+│   │   │   ├── 803504__chesutils__notification.mp3
+│   │   │   ├── 818998__allesyt__studio-grand-notification.wav
+│   │   │   └── 840284__thearbuzikyt__mobile-phone-notification-sound.wav
+│   │   ├── webui_layout/
+│   │   │   ├── new1.json
+│   │   │   └── new2.json
+│   │   ├── arena_high_scores.json
+│   │   ├── high_scores.json
+│   │   ├── plotter_settings.json
+│   │   ├── presets.json
+│   │   ├── settings.json
+│   │   └── ui_config.json
+│   └── conflict_rules.json
+├── exports/
+│   ├── export_1.txt
+│   ├── export_2.txt
+│   ├── export_3.txt
+│   ├── export_4.txt
+│   └── export_5.txt
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── studio/
+│   │   │   │   ├── ConflictBadge.tsx
+│   │   │   │   ├── DynamicStudioSection.tsx
+│   │   │   │   ├── PresetStudio.tsx
+│   │   │   │   ├── StudioLabel.tsx
+│   │   │   │   ├── StudioSection.tsx
+│   │   │   │   ├── useStudioState.ts
+│   │   │   │   ├── utils.ts
+│   │   │   │   └── WheelInput.tsx
+│   │   │   ├── workshop/
+│   │   │   │   ├── AddParamsOverlay.tsx
+│   │   │   │   ├── AutopilotPanel.tsx
+│   │   │   │   ├── KpiStrip.tsx
+│   │   │   │   ├── LiveVideoPanel.tsx
+│   │   │   │   ├── LogTerminal.tsx
+│   │   │   │   ├── MetricsPanel.tsx
+│   │   │   │   ├── PresetManager.tsx
+│   │   │   │   ├── RightKpiPanel.tsx
+│   │   │   │   ├── RunGallery.tsx
+│   │   │   │   ├── TrainingHeader.tsx
+│   │   │   │   ├── TuningPanel.tsx
+│   │   │   │   ├── WorkshopTab.tsx
+│   │   │   │   └── YamlEditor.tsx
+│   │   │   ├── ConfirmDialog.tsx
+│   │   │   ├── ConnectionStatus.tsx
+│   │   │   ├── Header.tsx
+│   │   │   ├── LLMServerTab.tsx
+│   │   │   ├── LoadLayoutDialog.tsx
+│   │   │   ├── MetricsPanel.tsx
+│   │   │   ├── PresetSidebar.tsx
+│   │   │   ├── PromptDialog.tsx
+│   │   │   ├── RunGallery.tsx
+│   │   │   ├── SettingsTab.tsx
+│   │   │   ├── Sidebar.tsx
+│   │   │   └── Tooltip.tsx
+│   │   ├── hooks/
+│   │   │   ├── useColumnResize.ts
+│   │   │   ├── useLastTrainedStack.ts
+│   │   │   ├── useLayout.ts
+│   │   │   ├── useMetricsSocket.ts
+│   │   │   ├── useModifiedPresets.ts
+│   │   │   ├── useParamDispatcher.ts
+│   │   │   └── usePersistentState.ts
+│   │   ├── lib/
+│   │   │   ├── compatibility.ts
+│   │   │   ├── parameter_schema.json
+│   │   │   ├── params.ts
+│   │   │   └── utils.ts
+│   │   ├── types/
+│   │   │   └── index.ts
+│   │   ├── App.tsx
+│   │   ├── index.css
+│   │   └── main.tsx
+│   ├── index.html
+│   ├── package-lock.json
+│   ├── package.json
+│   ├── postcss.config.js
+│   ├── tailwind.config.js
+│   ├── tsconfig.json
+│   ├── tsconfig.node.json
+│   └── vite.config.ts
+├── presets/
+│   └── snake/
+│       ├── multi/
+│       │   └── maddpg_16x16_ref_v1.yaml
+│       └── single/
+│           ├── ddqn_per_10x10_abl_v1.yaml
+│           ├── ddqn_per_10x10_curr_bfs_v1.yaml
+│           ├── ddqn_per_10x10_curr_v1.yaml
+│           ├── ddqn_per_10x10_diag_v1.yaml
+│           ├── ddqn_per_10x10_ref_n8_v1.yaml
+│           ├── ddqn_per_10x10_ref_v1.yaml
+│           ├── ddqn_per_10x10_vision_hybrid_v1.yaml
+│           ├── duel_ddqn_per_10x10_ref_v1.yaml
+│           ├── ppo_10x10_ref_v1.yaml
+│           ├── rainbow_10x10_c51_v1.yaml
+│           ├── rainbow_10x10_ref_v1.yaml
+│           ├── rainbow_10x10_vision_n64_v1.yaml
+│           ├── rainbow_10x10_vision_v1.yaml
+│           ├── rainbow_16x16_attn_v1.yaml
+│           └── rainbow_16x16_attn_v1_.yaml
+├── rldeck_engine/
+│   ├── src/
+│   │   ├── core/
+│   │   │   ├── bfs.rs
+│   │   │   ├── grid.rs
+│   │   │   ├── mod.rs
+│   │   │   ├── n_step.rs
+│   │   │   └── replay_buffer.rs
+│   │   ├── features/
+│   │   │   └── mod.rs
+│   │   ├── games/
+│   │   │   ├── snake/
+│   │   │   │   ├── config.rs
+│   │   │   │   ├── mod.rs
+│   │   │   │   ├── multi.rs
+│   │   │   │   ├── single.rs
+│   │   │   │   └── state.rs
+│   │   │   └── mod.rs
+│   │   ├── python_bindings/
+│   │   │   ├── buffer_bindings.rs
+│   │   │   ├── env_bindings.rs
+│   │   │   ├── mod.rs
+│   │   │   └── vec_env_bindings.rs
+│   │   ├── vec_env/
+│   │   │   └── mod.rs
+│   │   ├── lib.rs
+│   │   └── python_env.rs
+│   ├── Cargo.lock
+│   └── Cargo.toml
+├── src/
+│   ├── agents/
+│   │   ├── dqn/
+│   │   │   ├── algorithms/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── ddqn_per.py
+│   │   │   │   └── rainbow.py
+│   │   │   ├── strategies/
+│   │   │   │   ├── action_strategy.py
+│   │   │   │   ├── target_q_strategy.py
+│   │   │   │   └── train_step_strategy.py
+│   │   │   ├── __init__.py
+│   │   │   ├── dqn_agent.py
+│   │   │   └── dqn_config.py
+│   │   ├── marl/
+│   │   │   ├── __init__.py
+│   │   │   ├── maddpg_agent.py
+│   │   │   ├── maddpg_algorithm.py
+│   │   │   └── marl_agent_config.py
+│   │   ├── ppo/
+│   │   │   ├── strategies/
+│   │   │   │   ├── __init__.py
+│   │   │   │   └── ppo_strategies.py
+│   │   │   ├── __init__.py
+│   │   │   ├── ppo_agent.py
+│   │   │   ├── ppo_algorithm.py
+│   │   │   └── ppo_config.py
+│   │   ├── qmix/
+│   │   │   ├── qmix_agent.py
+│   │   │   ├── qmix_algorithm.py
+│   │   │   └── qmix_config.py
+│   │   ├── __init__.py
+│   │   └── agent_factory.py
+│   ├── config/
+│   │   ├── __init__.py
+│   │   ├── manager.py
+│   │   └── schema.py
+│   ├── core/
+│   │   ├── __init__.py
+│   │   ├── base_agent.py
+│   │   ├── base_agent_types.py
+│   │   ├── base_algorithm.py
+│   │   ├── base_env.py
+│   │   ├── base_feature_extractor.py
+│   │   ├── base_game_renderer.py
+│   │   ├── base_marl_agent.py
+│   │   ├── base_marl_agent_types.py
+│   │   ├── base_model_builder.py
+│   │   ├── base_player.py
+│   │   ├── base_rule.py
+│   │   ├── base_ruleset.py
+│   │   ├── component_registry.py
+│   │   ├── config_loader.py
+│   │   ├── config_schemas.py
+│   │   ├── errors.py
+│   │   ├── n_step_transformer.py
+│   │   ├── preset_manager.py
+│   │   ├── protocols.py
+│   │   └── replay_buffer.py
+│   ├── engine/
+│   │   ├── environments/
+│   │   │   ├── grid_world/
+│   │   │   │   └── grid_world_env.py
+│   │   │   ├── __init__.py
+│   │   │   └── rust_bridge.py
+│   │   ├── features/
+│   │   │   ├── body_sensor/
+│   │   │   │   ├── __init__.py
+│   │   │   │   └── extractor.py
+│   │   │   ├── danger_sensor/
+│   │   │   │   └── extractor.py
+│   │   │   ├── food_sensor/
+│   │   │   │   ├── __init__.py
+│   │   │   │   └── extractor.py
+│   │   │   ├── opponent_sensor/
+│   │   │   │   └── extractor.py
+│   │   │   ├── __init__.py
+│   │   │   ├── attention_feature_extractor.py
+│   │   │   ├── composed_feature_extractor.py
+│   │   │   ├── grid_as_image_extractor.py
+│   │   │   └── scaling_wrapper_extractor.py
+│   │   ├── rules/
+│   │   │   ├── __init__.py
+│   │   │   └── food_spawner.py
+│   │   ├── rulesets/
+│   │   │   ├── snake/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── constants.py
+│   │   │   │   ├── effects.py
+│   │   │   │   ├── snake_human_input.py
+│   │   │   │   ├── snake_renderer.py
+│   │   │   │   ├── snake_ruleset.py
+│   │   │   │   ├── snake_ruleset_config.py
+│   │   │   │   └── styles.py
+│   │   │   └── __init__.py
+│   │   └── __init__.py
+│   ├── evaluation/
+│   │   ├── arena_runner.py
+│   │   └── match_runner.py
+│   ├── models/
+│   │   ├── __init__.py
+│   │   ├── architectures.py
+│   │   ├── attention_mlp_model.py
+│   │   ├── building_blocks.py
+│   │   ├── model_builders.py
+│   │   ├── model_configs.py
+│   │   └── model_factory.py
+│   ├── players/
+│   │   ├── __init__.py
+│   │   ├── ai_player.py
+│   │   ├── human_player.py
+│   │   ├── lookahead_player.py
+│   │   └── random_player.py
+│   ├── services/
+│   │   ├── llm/
+│   │   │   ├── adapters/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── base_adapter.py
+│   │   │   │   └── llama_cpp_adapter.py
+│   │   │   ├── llm_connector.py
+│   │   │   ├── preset_generator.py
+│   │   │   └── prompt_templates.py
+│   │   └── __init__.py
+│   ├── training/
+│   │   ├── hyperparam_tuning/
+│   │   │   └── __init__.py
+│   │   ├── vec_env/
+│   │   │   ├── __init__.py
+│   │   │   ├── rust_vec_env_manager.py
+│   │   │   ├── shared_memory_arrays.py
+│   │   │   ├── vec_env_manager.py
+│   │   │   ├── vec_env_worker.py
+│   │   │   └── vec_episode_runner.py
+│   │   ├── __init__.py
+│   │   ├── adaptive_reward_manager.py
+│   │   ├── base_trainer.py
+│   │   ├── checkpoint_manager.py
+│   │   ├── curriculum_manager.py
+│   │   ├── episode_runner.py
+│   │   ├── events.py
+│   │   ├── frame_broadcaster.py
+│   │   ├── interactive_trainer.py
+│   │   ├── marl_replay_buffer.py
+│   │   ├── metrics_manager.py
+│   │   ├── off_policy_trainer.py
+│   │   ├── on_policy_trainer.py
+│   │   ├── output_manager.py
+│   │   ├── session_builder.py
+│   │   ├── trainer.py
+│   │   └── trainer_configs.py
+│   ├── utils/
+│   │   ├── __init__.py
+│   │   ├── agent_loader.py
+│   │   ├── benchmark_manager.py
+│   │   ├── config_utils.py
+│   │   ├── conflict_evaluator.py
+│   │   ├── dynamic_loader.py
+│   │   ├── general_utils.py
+│   │   ├── json_utils.py
+│   │   ├── llm_tool_generator.py
+│   │   ├── metadata_manager.py
+│   │   ├── tf_utils.py
+│   │   ├── video_utils.py
+│   │   └── workspace_manager.py
+│   └── __init__.py
+├── tools/
+│   └── live_plotter_qt.py
+├── .env
+├── .exporter_id
+├── .pre-commit-config.yaml
+├── demo.md
+├── number_guess.py
+├── play_number_guess.py
+├── pyproject.toml
+├── requirements-cuda.txt
+├── requirements-dev.txt
+├── requirements.txt
+├── run_dev.sh
+├── scan.py
+├── start_dev.sh
+└── start_dev_gpu.sh
+
+FILE: run_dev.sh
+================================================================================
+#!/bin/bash
+# =============================================================================
+# start_dev_center.sh
+#
+# Usage:
+#   source start_dev_center.sh          # conda stays active after Dev Center exits
+#   bash start_dev_center.sh            # works but conda activation dies on exit
+#   source start_dev_center.sh --skip-gpu
+# =============================================================================
+
+PROJECT="/mount/point2/linux/code/rldeck"
+ENV_NAME="rldeck_gpu"
+SKIP_GPU=false
+
+for arg in "$@"; do
+    [[ "$arg" == "--skip-gpu" ]] && SKIP_GPU=true
+done
+
+green()  { echo -e "\033[32m[OK]\033[0m  $*"; }
+yellow() { echo -e "\033[33m[--]\033[0m  $*"; }
+red()    { echo -e "\033[31m[!!]\033[0m  $*"; }
+
+# ── 1. Conda ──────────────────────────────────────────────────────────────────
+if [[ "$CONDA_DEFAULT_ENV" == "$ENV_NAME" ]]; then
+    green "conda env '$ENV_NAME' already active"
+else
+    yellow "activating conda env '$ENV_NAME'..."
+    eval "$(conda shell.bash hook)"
+    conda activate "$ENV_NAME"
+    if [[ "$CONDA_DEFAULT_ENV" != "$ENV_NAME" ]]; then
+        red "failed to activate conda env '$ENV_NAME' — aborting"
+        # return works when sourced, exit works when run as subprocess
+        return 1 2>/dev/null || exit 1
+    fi
+    green "conda env '$ENV_NAME' activated"
+fi
+
+# ── 2. GPU power & fan limits ─────────────────────────────────────────────────
+# --query-gpu=enforced.power.limit returns the actual enforced cap in Watts
+# (e.g. "350.00"), NOT the current draw — so this is reliable after reboot.
+if $SKIP_GPU; then
+    yellow "GPU settings skipped (--skip-gpu)"
+else
+    CURRENT_LIMIT=$(nvidia-smi \
+        --query-gpu=enforced.power.limit \
+        --format=csv,noheader,nounits 2>/dev/null \
+        | head -1 \
+        | awk '{print int($1)}')
+
+    if [[ "$CURRENT_LIMIT" == "350" ]]; then
+        green "GPU enforced power limit already at 350W — skipping"
+    else
+        yellow "GPU enforced limit is ${CURRENT_LIMIT}W — applying settings..."
+        sudo nvidia-smi -pl 350
+        sudo /usr/bin/nvidia-settings \
+            -a "*:1[gpu:0]/GPUFanControlState=1" \
+            -a "*:1[fan-0]/GPUTargetFanSpeed=33" \
+            -a "*:1[fan-1]/GPUTargetFanSpeed=33"
+        green "GPU settings applied"
+    fi
+fi
+
+# ── 3. Docker ─────────────────────────────────────────────────────────────────
+if docker info >/dev/null 2>&1; then
+    green "Docker daemon already running"
+else
+    yellow "starting Docker daemon..."
+    sudo systemctl start docker
+    for i in $(seq 1 10); do
+        sleep 1
+        if docker info >/dev/null 2>&1; then
+            green "Docker daemon started"
+            break
+        fi
+        if [[ $i -eq 10 ]]; then
+            red "Docker daemon did not start after 10s — continuing anyway"
+        fi
+    done
+fi
+
+# ── 4. Launch Dev Center ──────────────────────────────────────────────────────
+green "launching Dev Center..."
+cd "$PROJECT"
+export TF_CPP_MIN_LOG_LEVEL=2
+python -m dev_center.main
+
+

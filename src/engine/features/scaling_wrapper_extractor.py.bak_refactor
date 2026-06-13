@@ -1,0 +1,106 @@
+# src/engine/features/scaling_wrapper_extractor.py
+"""
+Feature scaling wrapper that normalizes features to prevent imbalance.
+This allows CoreGrid (100 binary features) to coexist with continuous features.
+"""
+
+import numpy as np
+from typing import Dict, Any, List
+from src.core.base_feature_extractor import BaseFeatureExtractor
+from src.core.component_registry import FEATURE_EXTRACTOR_REGISTRY
+
+
+class FeatureScalingWrapper(BaseFeatureExtractor):
+    """
+    Wraps multiple feature extractors and applies proper scaling to each group.
+
+    This solves the feature imbalance problem where 100 binary CoreGrid features
+    drown out 15 continuous features from SnakeBody/Objective.
+
+    Scaling strategies:
+    - Binary features (CoreGrid): Keep as 0/1, but apply group weight
+    - Continuous features: Already normalized to [0,1] range
+    - Apply learnable or fixed importance weights to each feature group
+    """
+
+    def __init__(self, env_params: Dict, ruleset_params: Dict, config: Dict):
+        super().__init__(env_params, ruleset_params, config)
+
+        self.params = self.config.get("params", {})
+
+        # Feature group weights (relative importance)
+        self.grid_weight = self.params.get("grid_weight", 0.3)  # Reduce grid dominance
+        self.body_weight = self.params.get("body_weight", 1.0)  # Keep body features strong
+        self.objective_weight = self.params.get("objective_weight", 1.0)
+
+        # Track feature boundaries
+        self.feature_boundaries = {}
+        self.total_features = 0
+
+        # Initialize wrapped extractors
+        self.extractors = {}
+        # Enforce consistent order to match Rust backend
+        ORDER = ["CoreGrid-v1", "Objective-v1", "SnakeBody-v1", "MultiAgent-v1"]
+        extractor_configs = sorted(
+            self.params.get("extractors",[]),
+            key=lambda x: ORDER.index(x.get("type")) if x.get("type") in ORDER else 99
+        )
+
+        for ext_config in extractor_configs:
+            ext_type = ext_config.get("type")
+            ext_params = ext_config.get("params", {})
+
+            # Get extractor class from registry
+            extractor_class = FEATURE_EXTRACTOR_REGISTRY.get(ext_type)
+            if extractor_class:
+                extractor = extractor_class(env_params, ruleset_params, {"params": ext_params})
+                feature_size = extractor.get_feature_shape_delta()
+
+                self.extractors[ext_type] = {
+                    "extractor": extractor,
+                    "start_idx": self.total_features,
+                    "size": feature_size,
+                    "weight": self._get_weight_for_type(ext_type)
+                }
+
+                self.total_features += feature_size
+
+        self._feature_size = self.total_features
+
+    def _get_weight_for_type(self, ext_type: str) -> float:
+        """Return the scaling weight for a specific extractor type."""
+        if "Grid" in ext_type:
+            return self.grid_weight
+        elif "Body" in ext_type:
+            return self.body_weight
+        elif "Objective" in ext_type:
+            return self.objective_weight
+        else:
+            return 1.0
+
+    def get_feature_shape_delta(self) -> int:
+        return self._feature_size
+
+    def extract(self, obs: Dict[str, Any], agent_idx: int) -> np.ndarray:
+        """
+        Extract features from all wrapped extractors and apply scaling.
+        """
+        all_features = []
+
+        for ext_type, ext_data in self.extractors.items():
+            extractor = ext_data["extractor"]
+            weight = ext_data["weight"]
+
+            # Extract features
+            features = extractor.extract(obs, agent_idx)
+
+            # Apply weight scaling
+            scaled_features = features * weight
+
+            all_features.append(scaled_features)
+
+        # Concatenate all scaled features
+        return np.concatenate(all_features) if all_features else np.array([], dtype=np.float32)
+
+
+FEATURE_EXTRACTOR_REGISTRY.register("FeatureScalingWrapper-v1", FeatureScalingWrapper)

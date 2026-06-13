@@ -1,0 +1,88 @@
+metadata:
+  game_name: snake
+  user_description: Rainbow DQN with Attention Mechanism
+  status: exp
+  feature_tags:
+  - grid_16x16
+  - algo_rainbow
+  - no_noisy_nets
+  - per
+  - n_step_3
+  - single_env
+  - handcrafted_features
+  - c51
+  - attention
+  tags:
+  - 10x10
+  - rainbow
+  - attention
+  - single
+  - snake
+  performance:
+    last_updated: null
+    best_score: null
+    best_run_id: null
+    runs_recorded: 0
+    notes: ''
+    promotion_override: null
+  random_seed: 1337
+game_setup:
+  grid_size: 16x16
+  ruleset_settings:
+    ruleset_id: snake_v1
+    reward_food: 1.0
+    reward_death: -1.0
+    reward_step: 0.0
+    max_steps_food_factor: 3.0
+    clip_rewards_for_rainbow: true
+agent:
+  type: single
+  algorithm: rainbow
+  network: attention_mlp_arch
+  hyperparameters:
+    learning_rate: 6.25e-05
+    gamma: 0.99
+    n_step: 3
+    target_update_freq_steps: 2000
+    per_alpha: 0.5
+    num_atoms: 51
+    v_min: -10.0
+    v_max: 10.0
+  perception:
+  - type: AttentionInput-v1
+    params:
+      extractors:
+      - type: DangerSensor-v1
+        params: {}
+      - type: FoodSensor-v1
+        params: {}
+      - type: BodySensor-v1
+        params: {}
+networks:
+  attention_mlp_arch:
+    builder: attention
+    attention_block_config:
+      num_heads: 4
+      key_dim: 128
+    post_attention_mlp_config:
+      layers:
+      - units: 512
+        activation: relu
+      use_noisy_dense_on_last_n_layers: 1
+    c51_head:
+      layers:
+      - units: 512
+        activation: relu
+      use_noisy_dense_on_last_n_layers: 1
+training:
+  num_episodes: 2000
+  replay_buffer:
+    type: prioritized
+    size: 500000
+  batch_size: 64
+  train_frequency_steps: 4
+  min_buffer_for_training: 10000
+  checkpointing:
+    save_final_checkpoint: true
+  output:
+    save_final_outputs: true

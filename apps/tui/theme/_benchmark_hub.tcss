@@ -1,0 +1,63 @@
+# apps/tui/theme/_benchmark_hub.tcss
+/* tui_app/theme/_benchmark_hub.tcss */
+BenchmarkHubTab {
+    padding: 1;
+    layout: vertical;
+    grid-gutter: 1;
+}
+
+#benchmark_setup_panel,
+#benchmark_dashboard_panel,
+#benchmark_controls_panel,
+#benchmark_results_panel {
+    border: round $primary;
+    padding: 0 1;
+    height: auto;
+    border-title-style: bold;
+}
+
+#benchmark_setup_panel {
+    height: 7;
+}
+
+#benchmark_dashboard_panel {
+    height: 10;
+    margin-top: 1;
+}
+
+#benchmark_controls_panel {
+    height: 3;
+    margin-top: 1;
+    align: center middle;
+    layout: horizontal;
+    grid-size: 3;
+    grid-gutter: 1;
+}
+
+#benchmark_results_panel {
+    height: 1fr;
+    margin-top: 1;
+}
+
+/* Compact Control Styling */
+CompactSelect, CompactToggle {
+    height: 1;
+    align: left middle;
+}
+
+CompactSelect > Label, CompactToggle > Label {
+    width: 20;
+    color: $text-muted;
+}
+
+CompactSelect > #compact_select_value, CompactToggle > #compact_toggle_value {
+    width: 1fr;
+    height: 1;
+    background: $surface-darken-1;
+    padding: 0 1;
+    border: round transparent;
+}
+
+CompactSelect:hover > #compact_select_value, CompactToggle:hover > #compact_toggle_value {
+    border: round $secondary;
+}

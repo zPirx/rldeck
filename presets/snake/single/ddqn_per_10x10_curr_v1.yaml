@@ -1,0 +1,145 @@
+metadata:
+  game_name: snake
+  run_name_prefix: ddqn-per-curriculum-canonical-v1
+  user_description: 'Curriculum DDQN-PER. The only canonical config with curriculum
+    AND vec_env enabled, because curriculum makes vec_env''s parallel experience comparable.
+    Five stages from start_length=3 to endgame=30. Gentle PER alpha=0.35 to prevent
+    stage-transition buffer flooding. Longer run to cover all stages.
+
+    '
+  status: exp
+  feature_tags:
+  - grid_10x10
+  - algo_ddqn_per
+  - no_noisy_nets
+  - epsilon_greedy
+  - per
+  - n_step_3
+  - vec_env_8
+  - curriculum
+  - handcrafted_features
+  tags:
+  - 10x10
+  - ddqn
+  - per
+  - curriculum
+  - vec-env
+  performance:
+    last_updated: null
+    best_score: null
+    best_run_id: null
+    runs_recorded: 0
+    notes: ''
+    promotion_override: null
+  random_seed: 42
+game_setup:
+  grid_size: 10x10
+  ruleset_settings:
+    ruleset_id: snake_v1
+    reward_food: 15.0
+    reward_death: -15.0
+    reward_step: -0.01
+    reward_closer: 0.0
+    reward_further: 0.0
+    terminal_rewards_only: true
+    max_steps_food_factor: 2.0
+    potential_based_shaping: false
+    reward_survival_scaling: 0.0
+agent:
+  type: single
+  algorithm: ddqn_per
+  network: curriculum_canonical_mlp
+  hyperparameters:
+    learning_rate: 0.00015
+    gamma: 0.99
+    n_step: 3
+    target_update_freq_steps: 1
+    target_network_update_tau: 0.02
+    epsilon_start: 1.0
+    epsilon_end: 0.05
+    epsilon_decay_rate: 0.9998
+    per_alpha: 0.35
+    per_beta_start: 0.5
+    per_beta_steps: 700000
+    clip_rewards_to_one: false
+  perception:
+    - type: DangerSensor-v1
+      params: {}
+    - type: FoodSensor-v1
+      params:
+        use_pathfinding_to_objective_exists: true
+    - type: BodySensor-v1
+      params:
+        use_available_space_norm: true
+        use_body_awareness_immediate: true
+        use_body_raycast_8_way_normalized: true
+        use_pathfinding_to_tail_exists: true
+        use_tail_distance_normalized: true
+        use_snake_length_normalized: true
+        use_steps_since_food_normalized: true
+networks:
+  curriculum_canonical_mlp:
+    builder: feedforward
+    dense_layers:
+      layers:
+      - units: 256
+        activation: relu
+      - units: 256
+        activation: relu
+      - units: 128
+        activation: relu
+    q_head_config:
+      layers:
+      - units: 64
+        activation: relu
+training:
+  num_episodes: 10000
+  train_frequency_steps: 4
+  batch_size: 128
+  min_buffer_for_training: 10000
+  smoothing_window: 100
+  summary_log_interval_episodes: 100
+  device: auto
+  mixed_precision: false
+  replay_buffer:
+    type: prioritized
+    size: 300000
+  parallelism:
+    enabled: true
+    num_envs: 8
+    steps_per_collect: 256
+  curriculum:
+    enabled: true
+    rolling_window: 100
+    promotion_window: 50
+    demotion_enabled: false
+    log_stage_changes: true
+    stages:
+    - start_length: 3
+      promotion_threshold: 4.0
+      description: 'Stage 0: Find food, don''t die'
+    - start_length: 8
+      promotion_threshold: 10.0
+      description: 'Stage 1: Basic body avoidance'
+    - start_length: 15
+      promotion_threshold: 18.0
+      description: 'Stage 2: Corridor and coiling management'
+    - start_length: 22
+      promotion_threshold: 28.0
+      description: 'Stage 3: Advanced tight-space navigation'
+    - start_length: 30
+      promotion_threshold: 999.0
+      description: 'Stage 4: Endgame survival (target: score > 50)'
+  checkpointing:
+    checkpoint_mode: Keep All (Numbered Folders)
+    save_final_checkpoint: true
+    save_interim_checkpoints: true
+    checkpoint_interval_episodes: 1000
+  output:
+    base_dir: output
+    save_final_outputs: true
+    save_interim_outputs: true
+    video_saving_params:
+      snapshot_interval_episodes: 1000
+      output_resolution_str: 320x320
+      live_view_resolution: 320x320

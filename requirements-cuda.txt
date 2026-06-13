@@ -1,0 +1,30 @@
+# requirements-cuda.txt
+# === File to overwrite: requirements.txt ===
+
+# --- Core Dependencies ---
+textual[dev]
+# tensorflow==2.19.0
+tensorflow[and-cuda]
+tensorflow-probability[tf] # <-- CORRECTED: Added [tf] to include tf-keras
+numpy>=1.26.4
+pyyaml>=6.0.1
+pydantic>=2.7.1
+pygame-ce>=2.5.0
+gymnasium>=0.29.1
+absl-py>=2.1.0
+imageio[ffmpeg]~=2.34.0
+tqdm>=4.66.4
+httpx>=0.28.1
+markdown-it-py
+pygments
+
+# --- Optional/UI Dependencies ---
+pyqtgraph~=0.13.3
+textual-plotext>=0.4.1
+ruamel-yaml>=0.18.6 # Note: The project seems to use pyyaml, this might be optional.
+
+# The libraries below are for the standalone Qt plotter and are often installed
+# as part of pyqtgraph. They are kept here for reference.
+# PyQt6==6.7.0
+# PyQt6-Qt6==6.7.0
+# PyQt6-sip==13.6.0

@@ -1,0 +1,35 @@
+# tests/fixtures/configs/minimal_dqn_run.yaml
+# Minimal config for fast integration testing.
+metadata:
+  user_description: "Integration test run"
+  game_name: "snake"
+game_setup:
+  ruleset: "snake_v1"
+  grid_size: "10x10"
+  ruleset_params:
+    reward_food: 10.0
+    reward_death: -10.0
+agent:
+  type: "single"
+  algorithm: "ddqn_per"
+  hyperparameters:
+    learning_rate: 0.001
+    gamma: 0.99
+    n_step: 1
+    epsilon_end: 0.1
+    epsilon_decay_rate: 0.99
+    target_update_freq_steps: 50
+  model:
+    type: "standard_mlp"
+    body_layers: [{units: 16, activation: "relu"}]
+    head_layers: [{units: 16, activation: "relu"}]
+  perception:
+    - type: "CoreGrid-v1"
+training:
+  num_episodes: 2
+  replay_buffer:
+    type: "per"
+    size: 100
+  batch_size: 4
+  train_frequency_steps: 1
+  min_buffer_for_training: 10

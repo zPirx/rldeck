@@ -1,0 +1,115 @@
+# apps/tui/theme/_run_setup.tcss
+/* tui_app/theme/_run_setup.tcss */
+
+/* --- Styles for Run Setup Tab --- */
+
+RunSetupTab, #run_setup_container {
+    layout: vertical;
+    height: 1fr;
+    overflow-y: auto;
+}
+
+#preset_hub_container {
+    height: auto;
+    max-height: 45%;
+    border: round $primary;
+    padding: 1;
+    margin-bottom: 1;
+}
+
+#preset_search_input {
+    margin-bottom: 1;
+}
+
+#preset_browser_table {
+    height: 1fr;
+    min-height: 4;
+}
+
+#preset_hub_container > .button-bar {
+    height: 3;
+    align: right middle;
+}
+
+#preset_browser_table .loaded-preset {
+    background: $warning 30%;
+}
+
+#preset_hub_container > .button-bar > Button {
+    width: auto;
+    margin-left: 1;
+    height: 3;
+}
+
+#quick_params_container {
+    layout: horizontal;
+    height: 1fr;
+}
+
+#quick_params_panel {
+    width: 1fr;
+    height: 100%;
+    border: round $primary;
+    padding: 0 1 1 1;
+}
+
+#quick_params_tree {
+    height: 1fr;
+}
+
+#launch_bar {
+    margin-top: 1;
+    height: 3;
+    align: center middle;
+}
+
+#launch_bar > Button {
+    width: 1fr;
+    margin: 0 1;
+}
+
+#quick_params_editor_panel {
+    width: 40%;
+    min-width: 45;
+    max-width: 55;
+    height: 100%;
+    margin-left: 1;
+    padding: 1;
+    border: round $secondary;
+}
+
+#qpe_title {
+    text-style: bold underline;
+    text-align: center;
+    color: $text-muted;
+    margin-bottom: 1;
+}
+
+#qpe_param_path {
+    color: $text-muted;
+    height: auto;
+    margin-bottom: 1;
+}
+
+#qpe_param_value, #qpe_param_select {
+    width: 100%;
+    margin-bottom: 1;
+}
+
+#quick_params_editor_panel > .button-bar {
+    height: auto;
+    align: center middle;
+    margin-top: 1;
+}
+
+#quick_params_editor_panel > .button-bar > Button {
+    width: 1fr;
+    margin: 0 1;
+}
+
+
+.editor-help-text {
+    height: auto;
+    margin-top: 1;
+    color: $text-muted;
+}

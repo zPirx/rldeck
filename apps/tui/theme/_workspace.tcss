@@ -1,0 +1,24 @@
+/* --- Styles for Workspace Tab Container --- */
+
+WorkspaceTab {
+    height: 100%;
+    padding: 0;
+}
+
+/*
+   FIX: The nested switcher inside Workspace needs
+   the same fractional height rules as the main app.
+*/
+#workspace_sub_tabs {
+    height: 1fr;
+}
+
+#workspace_sub_tabs > ContentSwitcher {
+    height: 1fr;
+}
+
+/* Ensure the sub-panes (like Run Browser) fill the area */
+#workspace_sub_tabs TabPane {
+    height: 100%;
+    padding: 0;
+}

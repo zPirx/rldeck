@@ -1,0 +1,48 @@
+/* --- Autopilot Tab Styles --- */
+
+LLMAutopilotTab {
+    height: 100%;
+    padding: 1;
+    layout: vertical;
+}
+
+#llm_header {
+    height: 3;
+    align: center middle;
+    margin-bottom: 1;
+}
+
+#llm_token_counter {
+    color: $text-muted;
+    text-align: right;
+}
+
+#llm_chat_log {
+    height: 2fr; /* Takes 2/3 of available space */
+    border: round $primary;
+    background: $surface;
+    margin-bottom: 1;
+}
+
+#llm_tool_log {
+    height: 1fr; /* Takes 1/3 of available space */
+    border: round $secondary;
+    background: $surface;
+    padding: 0 1;
+}
+
+#llm_chat_input {
+    height: 5;
+    margin-top: 1;
+    border: tall $secondary;
+}
+
+#llm_button_bar {
+    height: 3;
+    margin-top: 1;
+}
+
+#llm_button_bar > Button {
+    width: 1fr;
+    margin: 0 1;
+}

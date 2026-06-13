@@ -1,0 +1,1213 @@
+// frontend/src/components/workshop/AutopilotPanel.tsx
+//
+// Full autopilot UI replacing the old placeholder.
+// Features:
+//   - SSE streaming chat with the backend agentic loop
+//   - Collapsible tool call frames in the conversation (inline)
+//   - Dual-mode tool activity panel: collapsed=live indicator, expanded=event log
+//   - Session save/load
+//   - Inference parameter overrides (temp, top-p, max-tokens, thinking mode)
+//   - Confirmation dialog for destructive tool calls
+//   - Enable/disable with AbortController to cancel in-flight SSE streams
+//   - Server status bar with model name and uptime
+
+import React, {
+  useState, useEffect, useRef, useCallback, useReducer,
+} from "react";
+// marked loaded from CDN via index.html script tag (window.marked)
+declare const marked: { parse: (md: string) => string };
+import {
+  ChevronRight, ChevronLeft, Zap, Send, Save, FolderOpen,
+  Trash2, Copy, Check, ChevronDown, ChevronUp,
+  Wifi, WifiOff, AlertTriangle, Settings, RotateCcw,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Tooltip } from "../Tooltip";
+
+// ── Constants ─────────────────────────────────────────────────────────────────
+const COLLAPSED_W   = 36;
+const AP_BASE       = "/api/autopilot";
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+interface ServerStatus {
+  running:  boolean;
+  pid:      number | null;
+  uptime_s: number | null;
+  error?:   string;
+}
+
+type MsgRole = "user" | "assistant" | "tool" | "system";
+
+interface ToolCallFrame {
+  id:          string;
+  name:        string;
+  args:        Record<string, any>;
+  summary:     string;
+  result?:     Record<string, any>;
+  durationMs?: number;
+  status:      "running" | "done" | "error" | "confirm";
+  expanded:    boolean;
+}
+
+interface Message {
+  id:       string;
+  role:     MsgRole;
+  content:  string;
+  toolCall?: ToolCallFrame; // present when role === "tool"
+  thinking?: boolean;       // streaming indicator
+}
+
+interface ToolActivity {
+  ts:          string;
+  name:        string;
+  summary:     string;
+  durationMs?: number;
+  status:      "done" | "error" | "confirm";
+}
+
+interface PendingConfirm {
+  id:     string;
+  name:   string;
+  action: string;
+  detail: Record<string, any>;
+}
+
+interface InferenceOpts {
+  temperature:    number;
+  top_p:          number;
+  max_tokens:     number;
+  enable_thinking: boolean;
+  thinking_budget: number;
+  input_rows:     number;
+  include_tools:  boolean;
+  include_thinking: boolean;
+}
+
+interface SoundSettings {
+  enabled:      boolean;
+  startFile:    string;
+  finishFile:   string;
+  alertFile:    string;
+  autoEnable:   boolean;   // auto-enable autopilot when server comes online
+  confirmDelete: boolean;  // require confirmation before destructive tool calls
+}
+
+const DEFAULT_SOUND_SETTINGS: SoundSettings = {
+  enabled:       false,
+  startFile:     "",
+  finishFile:    "",
+  alertFile:     "",
+  autoEnable:    false,
+  confirmDelete: true,
+};
+
+function playSound(filePath: string) {
+  if (!filePath) return;
+  try {
+    const audio = new Audio(filePath);
+    audio.play().catch(() => {});
+  } catch {}
+}
+
+interface Props {
+  isRunning:  boolean;
+  width:      number;
+  onCollapse: () => void;
+  onExpand:   () => void;
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function uid(): string {
+  return Math.random().toString(36).slice(2, 10);
+}
+
+function fmtUptime(s: number | null): string {
+  if (!s) return "";
+  if (s < 60)   return `${s}s`;
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
+}
+
+function nowStr(): string {
+  return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+
+// ── Sub-components ────────────────────────────────────────────────────────────
+
+// Server status bar at top of panel
+function ServerStatusBar({ endpoint }: { endpoint: string }) {
+  const [status, setStatus] = useState<ServerStatus>({ running: false, pid: null, uptime_s: null });
+
+  useEffect(() => {
+    const poll = async () => {
+      try {
+        const d = await fetch("/api/llm/server/status").then(r => r.json());
+        setStatus(d);
+      } catch { setStatus(s => ({ ...s, running: false })); }
+    };
+    poll();
+    const id = setInterval(poll, 5000);
+    return () => clearInterval(id);
+  }, []);
+
+  return (
+    <div className="ap-server-bar">
+      <span className={cn("ap-server-dot", status.running ? "ap-server-dot--on" : "ap-server-dot--off")} />
+      <span className="ap-server-label">
+        {status.running
+          ? `Online${status.uptime_s ? ` · ${fmtUptime(status.uptime_s)}` : ""}`
+          : status.error ? "Error" : "Offline"}
+      </span>
+      {!status.running && (
+        <button className="ap-server-launch" title="Go to LLM Server tab to start server">
+          {status.error ? <AlertTriangle size={10} /> : <Wifi size={10} />}
+          {status.error ? "Error" : "Offline"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+// Token counter
+function TokenCounter({ refreshKey }: { refreshKey: number }) {
+  const [tokens, setTokens] = useState({ system_prompt: 0, conversation: 0, total: 0 });
+
+  useEffect(() => {
+    fetch(`${AP_BASE}/context`).then(r => r.json()).then(d => setTokens(d.tokens)).catch(() => {});
+  }, [refreshKey]);
+
+  return (
+    <div className="ap-token-counter" title={`System: ~${tokens.system_prompt} · Chat: ~${tokens.conversation}`}>
+      ~{tokens.total.toLocaleString()} tokensens
+    </div>
+  );
+}
+
+// Inline tool call frame in conversation
+function ToolFrame({ frame, onToggle }: { frame: ToolCallFrame; onToggle: () => void }) {
+  const statusIcon = frame.status === "running"  ? "⟳"
+                   : frame.status === "error"    ? "✗"
+                   : frame.status === "confirm"  ? "⚠"
+                   : "✓";
+  const statusColor =
+    frame.status === "running" ? "var(--text3)"
+    : frame.status === "error" ? "var(--danger)"
+    : frame.status === "confirm" ? "#fbbf24"
+    : "var(--accent)";
+
+  return (
+    <div className={cn("ap-tool-frame", frame.status === "running" && "ap-tool-frame--running")}>
+      <div className="ap-tool-frame-header" onClick={onToggle}>
+        <span className="ap-tool-status-icon" style={{ color: statusColor }}>{statusIcon}</span>
+        <span className="ap-tool-name">{frame.name}</span>
+        {frame.summary && <span className="ap-tool-summary">{frame.summary}</span>}
+        {frame.durationMs && <span className="ap-tool-duration">{frame.durationMs}ms</span>}
+        <span className="ap-tool-chevron">{frame.expanded ? <ChevronUp size={10} /> : <ChevronDown size={10} />}</span>
+      </div>
+      {frame.expanded && (
+        <div className="ap-tool-frame-body">
+          <div className="ap-tool-section-label">Args</div>
+          <pre className="ap-tool-json">{JSON.stringify(frame.args, null, 2)}</pre>
+          {frame.result && (
+            <>
+              <div className="ap-tool-section-label">Result</div>
+              <pre className="ap-tool-json">{JSON.stringify(frame.result, null, 2)}</pre>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Confirmation dialog (inline in conversation)
+function ConfirmDialog({ pending, onConfirm, onCancel }: {
+  pending: PendingConfirm;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const action = pending.action;
+  const detail = pending.detail;
+  const label  = action === "delete_run"
+    ? `Delete run: ${detail.run_id?.slice(-8) ?? detail.run_id}`
+    : `Delete preset: ${detail.preset_name}`;
+
+  return (
+    <div className="ap-confirm-dialog">
+      <div className="ap-confirm-icon">⚠</div>
+      <div className="ap-confirm-title">{label}</div>
+      {detail.reason && <div className="ap-confirm-reason">Reason: {detail.reason}</div>}
+      <div className="ap-confirm-warning">This action cannot be undone.</div>
+      <div className="ap-confirm-actions">
+        <button className="ap-confirm-btn ap-confirm-btn--cancel" onClick={onCancel}>Cancel</button>
+        <button className="ap-confirm-btn ap-confirm-btn--danger" onClick={onConfirm}>Delete</button>
+      </div>
+    </div>
+  );
+}
+
+// A single chat message bubble
+function MessageBubble({ msg, onToolToggle }: {
+  msg: Message;
+  onToolToggle?: (msgId: string) => void;
+}) {
+  if (msg.role === "tool" && msg.toolCall) {
+    return (
+      <div className="ap-msg ap-msg--tool">
+        <ToolFrame frame={msg.toolCall} onToggle={() => onToolToggle?.(msg.id)} />
+      </div>
+    );
+  }
+
+  const isUser      = msg.role === "user";
+  const isThinking  = msg.thinking;
+
+  let displayContent = msg.content;
+  let thinkingText = null;
+
+  if (msg.role === "user") {
+    // Hide the system prompt injection from the UI
+    displayContent = displayContent.replace(/\n\n\(Please reason step-by-step\. You MUST wrap your reasoning entirely inside <think> and <\/think> tags before providing your final answer\.\)/g, "").trim();
+  } else if (msg.role === "assistant") {
+    const thinkRegex = /<think>([\s\S]*?)<\/think>/g;
+    const thoughts: string[] =[];
+
+    // Extract all closed thoughts
+    displayContent = displayContent.replace(thinkRegex, (match, p1) => {
+        thoughts.push(p1.trim());
+        return "";
+    });
+
+    // Extract any streaming/unclosed thought
+    const unclosedStart = displayContent.lastIndexOf("<think>");
+    if (unclosedStart !== -1) {
+        thoughts.push(displayContent.substring(unclosedStart + 7).trim());
+        displayContent = displayContent.substring(0, unclosedStart);
+    }
+
+    if (thoughts.length > 0) {
+        thinkingText = thoughts.join("\n\n");
+    }
+    displayContent = displayContent.trim();
+  }
+
+  // Render markdown for assistant messages if marked is available
+  const renderedContent = React.useMemo(() => {
+    if (isUser || !displayContent) return null;
+    try {
+      if (typeof marked !== "undefined") {
+        return { __html: marked.parse(displayContent) };
+      }
+    } catch {}
+    return null;
+  }, [isUser, displayContent]);
+
+  return (
+    <div className={cn("ap-msg", isUser ? "ap-msg--user" : "ap-msg--assistant")}>
+      {!isUser && (
+        <span className="ap-msg-prefix" style={{ color: isThinking ? "var(--text3)" : "var(--accent)" }}>
+          {isThinking ? "⟳" : "<"}
+        </span>
+      )}
+      <div className={cn("ap-msg-bubble", isUser && "ap-msg-bubble--user")}>
+        {thinkingText && (
+          <details className="ap-think-block" open={isThinking || !displayContent}>
+            <summary>Thinking Process</summary>
+            <div className="ap-think-content">{thinkingText}</div>
+          </details>
+        )}
+        {isThinking && !thinkingText && !displayContent
+          ? <span style={{ color: "var(--text3)" }}>Thinking…</span>
+          : renderedContent
+            ? <div className="ap-markdown" dangerouslySetInnerHTML={renderedContent} />
+            : displayContent
+        }
+      </div>
+      {isUser && <span className="ap-msg-prefix" style={{ color: "var(--blue)" }}>{">"}</span>}
+    </div>
+  );
+}
+
+// Tool activity panel — collapsed=live indicator, expanded=scrollable log
+function ToolActivityPanel({
+  activities,
+  liveActivity,
+}: {
+  activities: ToolActivity[];
+  liveActivity: ToolActivity | null;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const logRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (expanded && logRef.current) {
+      logRef.current.scrollTop = logRef.current.scrollHeight;
+    }
+  }, [activities, expanded]);
+
+  const statusColor = (s: ToolActivity["status"]) =>
+    s === "error" ? "var(--danger)" : s === "confirm" ? "#fbbf24" : "var(--accent)";
+
+  if (!expanded) {
+    // Collapsed: single line showing live or last activity
+    const show = liveActivity ?? activities[activities.length - 1];
+    return (
+      <div className="ap-activity-bar ap-activity-bar--collapsed" onClick={() => setExpanded(true)}>
+        {show ? (
+          <>
+            <span className="ap-activity-dot" style={{ background: statusColor(show.status) }} />
+            <span className="ap-activity-name">{show.name}</span>
+            {show.summary && <span className="ap-activity-summary">· {show.summary}</span>}
+            {show.durationMs && <span className="ap-activity-dur">{show.durationMs}ms</span>}
+          </>
+        ) : (
+          <span style={{ color: "var(--text3)", fontSize: 9 }}>No tool activity yet</span>
+        )}
+        <ChevronUp size={10} style={{ marginLeft: "auto", color: "var(--text3)", flexShrink: 0 }} />
+      </div>
+    );
+  }
+
+  // Expanded: full log
+  return (
+    <div className="ap-activity-panel">
+      <div className="ap-activity-header">
+        <span className="ap-activity-title">Tool Activity</span>
+        <span className="ap-activity-count">{activities.length}</span>
+        <button className="ap-activity-collapse" onClick={() => setExpanded(false)}>
+          <ChevronDown size={10} />
+        </button>
+      </div>
+      <div className="ap-activity-log" ref={logRef}>
+        {activities.length === 0 && (
+          <div className="ap-activity-empty">No tool calls yet this session.</div>
+        )}
+        {activities.map((a, i) => (
+          <div key={i} className="ap-activity-entry">
+            <span className="ap-activity-ts">{a.ts}</span>
+            <span className="ap-activity-dot" style={{ background: statusColor(a.status) }} />
+            <span className="ap-activity-name">{a.name}</span>
+            {a.summary && <span className="ap-activity-summary">· {a.summary}</span>}
+            {a.durationMs && <span className="ap-activity-dur">{a.durationMs}ms</span>}
+          </div>
+        ))}
+        {liveActivity && (
+          <div className="ap-activity-entry ap-activity-entry--live">
+            <span className="ap-activity-ts">{liveActivity.ts}</span>
+            <span className="ap-activity-dot" style={{ background: "var(--accent)", animation: "pulse 1s infinite" }} />
+            <span className="ap-activity-name">{liveActivity.name}</span>
+            {liveActivity.summary && <span className="ap-activity-summary">· {liveActivity.summary}</span>}
+            <span className="ap-activity-dur">running…</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Settings / Inference controls
+function SettingsControls({
+  opts,
+  onChange,
+  collapsed,
+}: {
+  opts: InferenceOpts;
+  onChange: (o: Partial<InferenceOpts>) => void;
+  collapsed: boolean;
+}) {
+  if (collapsed) return null;
+  const [open, setOpen] = useState(false);
+
+  if (!open) {
+    return (
+      <div className="ap-inference-bar" onClick={() => setOpen(true)} style={{ cursor: "pointer" }}>
+        <Settings size={10} />
+        <span style={{ fontWeight: 600 }}>Settings</span>
+        <ChevronUp size={11} style={{ marginLeft: "auto" }} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="ap-inference-panel">
+      {/* Header — clicking collapses, arrow points DOWN when open */}
+      <div className="ap-inference-header" onClick={() => setOpen(false)} style={{ cursor: "pointer" }}>
+        <Settings size={10} />
+        <span>Settings</span>
+        <ChevronDown size={11} style={{ marginLeft: "auto" }} />
+      </div>
+
+      <div className="ap-inference-rows">
+
+        {/* ── Inference parameters ── */}
+        {[
+          { label: "Temperature", key: "temperature" as const, min: 0,   max: 2,     step: 0.05 },
+          { label: "Top-P",       key: "top_p"       as const, min: 0,   max: 1,     step: 0.05 },
+          { label: "Max Tokens",  key: "max_tokens"  as const, min: 256, max: 16384, step: 256  },
+          { label: "Input Rows",  key: "input_rows"  as const, min: 1,   max: 15,    step: 1    },
+        ].map(p => (
+          <div key={p.key} className="ap-inference-row">
+            <span className="ap-inference-label">{p.label}</span>
+            <input
+              type="range" min={p.min} max={p.max} step={p.step}
+              value={opts[p.key] as number}
+              className="ap-inference-slider"
+              onChange={e => onChange({ [p.key]: parseFloat(e.target.value) })}
+            />
+            <span className="ap-inference-val">{opts[p.key]}</span>
+          </div>
+        ))}
+
+        {/* Thinking mode */}
+        <div className="ap-inference-row">
+          <span className="ap-inference-label">Enable Thinking</span>
+          <button
+            className={cn("toggle-switch", opts.enable_thinking && "toggle-switch--on")}
+            style={{ transform: "scale(0.85)", transformOrigin: "right" }}
+            onClick={() => onChange({ enable_thinking: !opts.enable_thinking })}
+          >
+            <span className="toggle-knob" />
+          </button>
+        </div>
+
+        {/* Thinking budget (only when thinking enabled) */}
+        <div className="ap-inference-row" style={{
+          backgroundColor: "var(--surface3)", borderRadius: 4, padding: "4px 8px", marginTop: 2,
+          opacity: opts.enable_thinking ? 1 : 0.4,
+          pointerEvents: opts.enable_thinking ? "auto" : "none",
+          transition: "opacity 0.2s ease",
+        }}>
+          <span className="ap-inference-label" style={{ width: 80, fontSize: 8 }}>Token Budget</span>
+          {opts.thinking_budget === -1 ? (
+            <span className="ap-inference-val" style={{ flex: 1, textAlign: "left", color: "var(--text3)" }}>Unlimited</span>
+          ) : (
+            <input type="range" min={256} max={16384} step={256}
+              value={opts.thinking_budget}
+              className="ap-inference-slider"
+              onChange={e => onChange({ thinking_budget: parseFloat(e.target.value) })}
+            />
+          )}
+          {opts.thinking_budget !== -1 && <span className="ap-inference-val">{opts.thinking_budget}</span>}
+          <label style={{ display: "flex", alignItems: "center", gap: 4, marginLeft: "auto", cursor: "pointer" }}>
+            <span style={{ fontSize: 12, color: "var(--text3)", lineHeight: 1 }}>∞</span>
+            <button
+              className={cn("toggle-switch", opts.thinking_budget === -1 && "toggle-switch--on")}
+              style={{ transform: "scale(0.7)", margin: 0 }}
+              onClick={() => onChange({ thinking_budget: opts.thinking_budget === -1 ? 4096 : -1 })}
+            >
+              <span className="toggle-knob" />
+            </button>
+          </label>
+        </div>
+
+        {/* ── Include in export ── */}
+        <div style={{ padding: "8px 8px 4px", fontSize: 9, color: "var(--text3)", textTransform: "uppercase",
+            letterSpacing: "0.07em", borderTop: "1px solid var(--border)", marginTop: 6 }}>
+          Include in saved chats &amp; clipboard
+        </div>
+        <div style={{ display: "flex", gap: 16, padding: "4px 8px 8px", alignItems: "center" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 9, color: "var(--text2)", cursor: "pointer" }}>
+            Tool Calls
+            <button className={cn("toggle-switch", opts.include_tools && "toggle-switch--on")}
+              style={{ transform: "scale(0.85)", margin: 0 }}
+              onClick={() => onChange({ include_tools: !opts.include_tools })}>
+              <span className="toggle-knob" />
+            </button>
+          </label>
+          <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 9, color: "var(--text2)", cursor: "pointer" }}>
+            Thinking Tokens
+            <button className={cn("toggle-switch", opts.include_thinking && "toggle-switch--on")}
+              style={{ transform: "scale(0.85)", margin: 0 }}
+              onClick={() => onChange({ include_thinking: !opts.include_thinking })}>
+              <span className="toggle-knob" />
+            </button>
+          </label>
+        </div>
+
+        {/* ── Auto-enable ── */}
+        <div style={{ padding: "8px 8px 4px", fontSize: 9, color: "var(--text3)", textTransform: "uppercase",
+            letterSpacing: "0.07em", borderTop: "1px solid var(--border)", marginTop: 6 }}>
+          Behaviour
+        </div>
+        <div className="ap-inference-row">
+          <span className="ap-inference-label" title="Automatically enable autopilot when the LLM server comes online">
+            Auto-enable with server
+          </span>
+          <button
+            className={cn("toggle-switch", (opts as any).autoEnable_setting && "toggle-switch--on")}
+            style={{ transform: "scale(0.85)", transformOrigin: "right" }}
+            onClick={() => onChange({ autoEnable_setting: !(opts as any).autoEnable_setting } as any)}
+          >
+            <span className="toggle-knob" />
+          </button>
+        </div>
+
+        {/* ── Guardrails ── */}
+        <div style={{ padding: "8px 8px 4px", fontSize: 9, color: "var(--text3)", textTransform: "uppercase",
+            letterSpacing: "0.07em", borderTop: "1px solid var(--border)", marginTop: 6 }}>
+          🛡 Guardrails
+        </div>
+
+        {/* 2-column boolean grid */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "4px 8px", padding: "2px 8px 8px" }}>
+          {([
+            { key: "require_confirmation_for_delete", label: "Confirm delete",  title: "Ask before deleting runs or presets" },
+            { key: "require_confirmation_for_start",  label: "Confirm start",   title: "Ask before autonomously starting a run" },
+            { key: "require_confirmation_for_stop",   label: "Confirm stop",    title: "Ask before autonomously stopping a run" },
+            { key: "require_confirmation_for_edit",   label: "Confirm edit",    title: "Ask before editing a preset parameter" },
+          ] as const).map(g => (
+            <div key={g.key} style={{ display: "flex", alignItems: "center", justifyContent: "space-between",
+                gap: 4, padding: "3px 4px", background: "var(--surface3)", borderRadius: 3 }}>
+              <span style={{ fontSize: 9, color: "var(--text2)" }} title={g.title}>{g.label}</span>
+              <button
+                className={cn("toggle-switch",
+                  ((opts as any).guardrails?.[g.key] ?? (g.key === "require_confirmation_for_delete")) && "toggle-switch--on"
+                )}
+                style={{ transform: "scale(0.75)", flexShrink: 0 }}
+                onClick={() => {
+                  const cur = (opts as any).guardrails ?? {};
+                  const def = g.key === "require_confirmation_for_delete";
+                  onChange({ guardrails: { ...cur, [g.key]: !(cur[g.key] ?? def) } } as any);
+                }}
+              >
+                <span className="toggle-knob" />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        {/* Number guardrails */}
+        {([
+          { key: "max_tool_rounds",      label: "Max tool rounds",    min: 1, max: 30,  title: "Max tool calls per message before stopping" },
+          { key: "max_consecutive_runs", label: "Max auto-runs",      min: 1, max: 20,  title: "Max consecutive runs the agent can start autonomously" },
+        ] as const).map(g => {
+          const cur = (opts as any).guardrails ?? {};
+          const defaults: Record<string, number> = { max_tool_rounds: 10, max_consecutive_runs: 5 };
+          const val = cur[g.key] ?? defaults[g.key];
+          return (
+            <div key={g.key} className="ap-inference-row" title={g.title}>
+              <span className="ap-inference-label" style={{ fontSize: 9 }}>{g.label}</span>
+              <input type="range" min={g.min} max={g.max} step={1}
+                value={val} className="ap-inference-slider"
+                onChange={e => onChange({ guardrails: { ...cur, [g.key]: parseInt(e.target.value) } } as any)}
+              />
+              <span className="ap-inference-val">{val}</span>
+            </div>
+          );
+        })}
+
+      </div>
+    </div>
+  );
+}
+
+
+// ── Main AutopilotPanel ───────────────────────────────────────────────────────
+
+function AutopilotPanelBase({ isRunning, width, onCollapse, onExpand }: Props) {
+  const collapsed = width <= COLLAPSED_W + 10;
+
+  // ── Core state ──────────────────────────────────────────────────────────────
+  const [enabled,       setEnabled]       = useState(false);
+  const [messages,      setMessages]      = useState<Message[]>([]);
+  const [activities,    setActivities]    = useState<ToolActivity[]>([]);
+  const [liveActivity,  setLiveActivity]  = useState<ToolActivity | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
+  const [input,         setInput]         = useState("");
+  const [streaming,     setStreaming]      = useState(false);
+  const [sessions,      setSessions]      = useState<{name: string; modified: string}[]>([]);
+  const [showSessions,  setShowSessions]  = useState(false);
+  const [tokenRefresh,  setTokenRefresh]  = useState(0);
+  const [copyDone,      setCopyDone]      = useState(false);
+  const [inferenceOpts, setInferenceOpts] = useState<InferenceOpts>({
+    temperature: 0.6, top_p: 0.95, max_tokens: 4096, enable_thinking: false, thinking_budget: -1,
+    input_rows: 2, include_tools: true, include_thinking: true,
+  });
+  const [soundSettings, setSoundSettings] = useState<SoundSettings>(() => {
+    try {
+      const saved = localStorage.getItem("rldeck_ap_sound");
+      return saved ? { ...DEFAULT_SOUND_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SOUND_SETTINGS;
+    } catch { return DEFAULT_SOUND_SETTINGS; }
+  });
+
+  // Persist sound settings
+  useEffect(() => {
+    try { localStorage.setItem("rldeck_ap_sound", JSON.stringify(soundSettings)); } catch {}
+  }, [soundSettings]);
+
+  const updateSound = useCallback((patch: Partial<SoundSettings>) => {
+    setSoundSettings(prev => ({ ...prev, ...patch }));
+  }, []);
+
+  const abortRef     = useRef<AbortController | null>(null);
+  const chatEndRef   = useRef<HTMLDivElement>(null);
+  const inputRef     = useRef<HTMLTextAreaElement>(null);
+
+  // ── Auto-scroll conversation ───────────────────────────────────────────────
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  // ── Keep focus on input — restore after streaming ends ──────────────────────
+  useEffect(() => {
+    if (!streaming && enabled) {
+      // Small timeout lets React flush state before focusing
+      const t = setTimeout(() => inputRef.current?.focus(), 50);
+      return () => clearTimeout(t);
+    }
+  }, [streaming, enabled]);
+
+  // ── Load sessions on mount ─────────────────────────────────────────────────
+  const loadSessionList = useCallback(async () => {
+    const d = await fetch(`${AP_BASE}/session`).then(r => r.json()).catch(() => ({ sessions: [] }));
+    setSessions(d.sessions ?? []);
+  }, []);
+
+  useEffect(() => { loadSessionList(); }, [loadSessionList]);
+
+  // ── Auto-enable when LLM server comes online ────────────────────────────────
+  const prevServerOnline = useRef(false);
+  useEffect(() => {
+    if (!soundSettings.autoEnable) return;
+    const check = async () => {
+      try {
+        const d = await fetch("/api/llm/server/status").then(r => r.json());
+        if (d.running && !prevServerOnline.current && !enabled) {
+          setEnabled(true);
+        }
+        prevServerOnline.current = !!d.running;
+      } catch {}
+    };
+    check();
+    const id = setInterval(check, 5000);
+    return () => clearInterval(id);
+  }, [soundSettings.autoEnable, enabled]);
+
+  // ── Sync inference opts to backend ─────────────────────────────────────────
+  const pushInferenceOpts = useCallback(async (opts: InferenceOpts) => {
+    const backendOpts = {
+      temperature: opts.temperature,
+      top_p: opts.top_p,
+      max_tokens: opts.max_tokens,
+      enable_thinking: opts.enable_thinking,
+      thinking_budget: opts.thinking_budget,
+    };
+    await fetch(`${AP_BASE}/inference`, {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ options: backendOpts }),
+    }).catch(() => {});
+  }, []);
+
+  // ── Sync guardrails to backend when they change ───────────────────────────
+  const pushGuardrails = useCallback(async (guardrails: Record<string, any>) => {
+    for (const [key, value] of Object.entries(guardrails)) {
+      await fetch(`${AP_BASE}/guardrails`, {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ key, value }),
+      }).catch(() => {});
+    }
+  }, []);
+
+  const handleInferenceChange = useCallback((patch: Partial<InferenceOpts>) => {
+    setInferenceOpts(prev => {
+      const next = { ...prev, ...patch };
+      pushInferenceOpts(next);
+      // If guardrails changed, sync those too
+      if ("guardrails" in patch && patch.guardrails) {
+        pushGuardrails(patch.guardrails as Record<string, any>);
+      }
+      return next;
+    });
+  }, [pushInferenceOpts, pushGuardrails]);
+
+  // ── Enable/disable ─────────────────────────────────────────────────────────
+  const handleToggleEnabled = useCallback(() => {
+    if (enabled) {
+      // Disable: abort any in-flight stream
+      abortRef.current?.abort();
+      abortRef.current = null;
+      setStreaming(false);
+    }
+    setEnabled(e => !e);
+  }, [enabled]);
+
+  // ── Toggle tool frame expand ───────────────────────────────────────────────
+  const handleToolToggle = useCallback((msgId: string) => {
+    setMessages(prev => prev.map(m =>
+      m.id === msgId && m.toolCall
+        ? { ...m, toolCall: { ...m.toolCall, expanded: !m.toolCall.expanded } }
+        : m
+    ));
+  }, []);
+
+  // ── Update a tool frame's result ───────────────────────────────────────────
+  const updateToolFrame = useCallback((callId: string, patch: Partial<ToolCallFrame>) => {
+    setMessages(prev => prev.map(m =>
+      m.toolCall?.id === callId
+        ? { ...m, toolCall: { ...m.toolCall!, ...patch } }
+        : m
+    ));
+  }, []);
+
+  // ── Main send function ─────────────────────────────────────────────────────
+  const handleSend = useCallback(async (overrideMessage?: string) => {
+    let text = (overrideMessage ?? input).trim();
+    if (inferenceOpts.enable_thinking && !overrideMessage) {
+      text += "\n\n(Please reason step-by-step. You MUST wrap your reasoning entirely inside <think> and </think> tags before providing your final answer.)";
+    }
+    if (!text || streaming) return;
+
+    setInput("");
+    setStreaming(true);
+
+    // Play start sound when sending a message that triggers a run (heuristic)
+    if (soundSettings.enabled && soundSettings.startFile &&
+        /start|launch|run|begin|train/i.test(text)) {
+      playSound(soundSettings.startFile);
+    }
+
+    // Add user message
+    const userMsgId = uid();
+    setMessages(prev => [...prev, { id: userMsgId, role: "user", content: text }]);
+
+    // Placeholder assistant message (streaming)
+    let currentAssistantMsgId = uid();
+    setMessages(prev => [...prev, { id: currentAssistantMsgId, role: "assistant", content: "", thinking: true }]);
+    let expectNewAssistantMsg = false;
+
+    // Create abort controller for this stream
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      const response = await fetch(`${AP_BASE}/chat`, {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ message: text, inference_options: inferenceOpts }),
+        signal:  controller.signal,
+      });
+
+      if (!response.ok || !response.body) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const reader  = response.body.getReader();
+      const decoder = new TextDecoder();
+      let   buffer  = "";
+
+      // Remove thinking indicator once first content arrives
+      let firstToken = true;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+
+        let event = "";
+        for (const line of lines) {
+          if (line.startsWith("event: ")) {
+            event = line.slice(7).trim();
+          } else if (line.startsWith("data: ")) {
+            const data = JSON.parse(line.slice(6));
+
+            if (event === "token" && expectNewAssistantMsg) {
+              currentAssistantMsgId = uid();
+              setMessages(prev => [...prev, { id: currentAssistantMsgId, role: "assistant", content: "", thinking: true }]);
+              expectNewAssistantMsg = false;
+            }
+
+            await handleSSEEvent(event, data, currentAssistantMsgId, firstToken);
+
+            if (event === "token") {
+              firstToken = false;
+            } else if (event === "tool_result" || event === "tool_confirm") {
+              expectNewAssistantMsg = true;
+              firstToken = true;
+            }
+          }
+        }
+      }
+
+    } catch (err: any) {
+      if (err.name !== "AbortError") {
+        setMessages(prev => prev.map(m =>
+          m.id === assistantMsgId
+            ? { ...m, content: `Error: ${err.message}`, thinking: false }
+            : m
+        ));
+      }
+    } finally {
+      setStreaming(false);
+      setLiveActivity(null);
+      setTokenRefresh(n => n + 1);
+      // Focus is restored via useEffect watching streaming (below)
+    }
+  }, [input, streaming, inferenceOpts]);
+
+  // ── SSE event handler ──────────────────────────────────────────────────────
+  const handleSSEEvent = useCallback(async (
+    event: string,
+    data:  any,
+    assistantMsgId: string,
+    isFirstToken: boolean,
+  ) => {
+    switch (event) {
+
+      case "token": {
+        setMessages(prev => prev.map(m => {
+          if (m.id === assistantMsgId) {
+            let appendText = data.content || "";
+            // If backend natively streams reasoning_content, inject <think> tags so the UI parses it
+            if (data.reasoning_content) {
+               if (!m.content.includes("<think>")) appendText = "<think>\n" + data.reasoning_content;
+               else appendText = data.reasoning_content;
+            }
+            return { ...m, content: m.content + appendText, thinking: false };
+          }
+          return m;
+        }));
+        break;
+      }
+
+      case "tool_start": {
+        const frame: ToolCallFrame = {
+          id:       data.id,
+          name:     data.name,
+          args:     data.args,
+          summary:  data.summary,
+          status:   "running",
+          expanded: false,
+        };
+        // Insert tool message after the current assistant message
+        setMessages(prev => {
+          // Remove thinking state from assistant message
+          const updated = prev.map(m =>
+            m.id === assistantMsgId ? { ...m, thinking: false } : m
+          );
+          return [...updated, { id: uid(), role: "tool" as MsgRole, content: "", toolCall: frame }];
+        });
+        setLiveActivity({
+          ts:     nowStr(),
+          name:   data.name,
+          summary: data.summary,
+          status: "done",
+        });
+        break;
+      }
+
+      case "tool_result": {
+        updateToolFrame(data.id, {
+          result:     data.result,
+          durationMs: data.duration_ms,
+          status:     data.result?.error ? "error" : "done",
+        });
+        const activity: ToolActivity = {
+          ts:          nowStr(),
+          name:        data.name,
+          summary:     data.summary,
+          durationMs:  data.duration_ms,
+          status:      data.result?.error ? "error" : "done",
+        };
+        setActivities(prev => [...prev, activity]);
+        setLiveActivity(null);
+        break;
+      }
+
+      case "tool_confirm": {
+        updateToolFrame(data.id, { status: "confirm" });
+        setPendingConfirm({
+          id:     data.id,
+          name:   data.name,
+          action: data.action,
+          detail: data.detail,
+        });
+        const activity: ToolActivity = {
+          ts:     nowStr(),
+          name:   data.name,
+          summary: "⚠ awaiting confirmation",
+          status: "confirm",
+        };
+        setActivities(prev => [...prev, activity]);
+        setLiveActivity(null);
+        break;
+      }
+
+      case "error": {
+        setMessages(prev => prev.map(m =>
+          m.id === assistantMsgId
+            ? { ...m, content: m.content + `\n\n⚠ ${data.message}`, thinking: false }
+            : m
+        ));
+        if (soundSettings.enabled && soundSettings.alertFile) {
+          playSound(soundSettings.alertFile);
+        }
+        break;
+      }
+
+      case "done": {
+        setMessages(prev => prev.map(m =>
+          m.id === assistantMsgId ? { ...m, thinking: false } : m
+        ));
+        if (soundSettings.enabled && soundSettings.finishFile) {
+          playSound(soundSettings.finishFile);
+        }
+        break;
+      }
+    }
+  }, [updateToolFrame]);
+
+  // ── Confirmation resolution ────────────────────────────────────────────────
+  const handleConfirm = useCallback(async (confirmed: boolean) => {
+    if (!pendingConfirm) return;
+    const action = pendingConfirm.action;
+    setPendingConfirm(null);
+
+    await fetch(`${AP_BASE}/confirm`, {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ action, confirmed }),
+    }).catch(() => {});
+
+    // Continue the agent loop with a follow-up
+    const followUp = confirmed
+      ? `The user confirmed the ${action}. Please continue.`
+      : `The user cancelled the ${action}. Do not retry this deletion.`;
+
+    await handleSend(followUp);
+  }, [pendingConfirm, handleSend]);
+
+  // ── Session management ─────────────────────────────────────────────────────
+  const handleSaveSession = useCallback(async () => {
+    const name = `session_${new Date().toISOString().slice(0, 16).replace("T", "_").replace(":", "-")}`;
+    await fetch(`${AP_BASE}/session/save`, {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({
+        name,
+        include_tools: inferenceOpts.include_tools,
+        include_thinking: inferenceOpts.include_thinking
+      }),
+    }).catch(() => {});
+    loadSessionList();
+  }, [loadSessionList, inferenceOpts.include_tools, inferenceOpts.include_thinking]);
+
+  const handleLoadSession = useCallback(async (name: string) => {
+    const d = await fetch(`${AP_BASE}/session/load`, {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ name }),
+    }).then(r => r.json()).catch(() => null);
+    if (d?.ok) {
+      setShowSessions(false);
+      // Reload history from backend context
+      const ctx = await fetch(`${AP_BASE}/context`).then(r => r.json()).catch(() => null);
+      setMessages([{
+        id:      uid(),
+        role:    "system",
+        content: `Session "${name}" loaded (${d.message_count} messages).`,
+      }]);
+      setTokenRefresh(n => n + 1);
+    }
+  }, []);
+
+  const handleClearHistory = useCallback(async () => {
+    await fetch(`${AP_BASE}/session`, { method: "DELETE" }).catch(() => {});
+    setMessages([]);
+    setActivities([]);
+    setTokenRefresh(n => n + 1);
+  }, []);
+
+  const handleCopyChat = useCallback(() => {
+    const text = messages
+      .map(m => {
+        if (m.role === "tool" && m.toolCall) {
+          return inferenceOpts.include_tools ? `[TOOL CALL: ${m.toolCall.name}]\nArgs: ${JSON.stringify(m.toolCall.args, null, 2)}\nResult: ${JSON.stringify(m.toolCall.result, null, 2)}` : null;
+        }
+        let c = m.content;
+        if (!inferenceOpts.include_thinking) {
+          c = c.replace(/<think>[\s\S]*?(?:<\/think>|$)/g, '').trim();
+        }
+        return c ? `[${m.role.toUpperCase()}] ${c}` : null;
+      })
+      .filter(Boolean)
+      .join("\n\n");
+    navigator.clipboard.writeText(text);
+    setCopyDone(true);
+    setTimeout(() => setCopyDone(false), 1500);
+  }, [messages, inferenceOpts.include_tools, inferenceOpts.include_thinking]);
+
+  // ── Input key handler ──────────────────────────────────────────────────────
+  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  }, [handleSend]);
+
+
+  const copyTooltip = `Copy conversation${inferenceOpts.include_tools || inferenceOpts.include_thinking ? ` (with ${[inferenceOpts.include_tools && "tools", inferenceOpts.include_thinking && "thinking"].filter(Boolean).join(" & ")})` : ""}`;
+  const saveTooltip = `Save session${inferenceOpts.include_tools || inferenceOpts.include_thinking ? ` (with ${[inferenceOpts.include_tools && "tools", inferenceOpts.include_thinking && "thinking"].filter(Boolean).join(" & ")})` : ""}`;
+
+  // ── Collapsed sidebar ──────────────────────────────────────────────────────
+  if (collapsed) {
+    return (
+      <div className="autopilot-panel autopilot-panel--collapsed" style={{ width: COLLAPSED_W, flexShrink: 0 }}>
+        <div className="autopilot-header">
+          <div className="autopilot-title">
+            <Zap size={12} className={cn("autopilot-icon", enabled && "autopilot-icon--active")} />
+          </div>
+          <button className="icon-btn" onClick={onExpand} title="Expand autopilot">
+            <ChevronLeft size={12} />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Full panel ─────────────────────────────────────────────────────────────
+  return (
+    <div className="autopilot-panel" style={{ width, flexShrink: 0, display: "flex", flexDirection: "column" }}>
+
+      {/* Header */}
+      <div className="autopilot-header">
+        <div className="autopilot-title">
+          <Zap size={12} className={cn("autopilot-icon", enabled && "autopilot-icon--active")} />
+          <span>Autopilot</span>
+        </div>
+        <div style={{ display: "flex", gap: 3, alignItems: "center" }}>
+          {/* Sound toggle */}
+          <button
+            className={cn("icon-btn", soundSettings.enabled && "icon-btn--active")}
+            style={{ fontSize: 12, padding: "0 3px" }}
+            title={soundSettings.enabled ? "Sounds ON — click to mute" : "Sounds OFF — click to enable"}
+            onClick={() => updateSound({ enabled: !soundSettings.enabled })}
+          >
+            {soundSettings.enabled ? "🔊" : "🔇"}
+          </button>
+          {/* Enable/disable toggle */}
+          <button
+            className={cn("toggle-switch", enabled && "toggle-switch--on")}
+            style={{ transform: "scale(0.8)", transformOrigin: "center" }}
+            onClick={handleToggleEnabled}
+            title={enabled ? "Disable autopilot" : "Enable autopilot"}
+          >
+            <span className="toggle-knob" />
+          </button>
+          <button className="icon-btn" onClick={onCollapse} title="Collapse autopilot">
+            <ChevronRight size={12} />
+          </button>
+        </div>
+      </div>
+
+      {/* Server status */}
+      <ServerStatusBar endpoint="http://127.0.0.1:8080" />
+
+      {/* Conversation — flex: 1, scrollable */}
+      <div className="ap-conversation">
+        {messages.length === 0 && (
+          <div className="ap-empty">
+            <Zap size={20} style={{ opacity: 0.2 }} />
+            <span>Send a message to start</span>
+          </div>
+        )}
+
+        {messages.map(msg => (
+          <MessageBubble key={msg.id} msg={msg} onToolToggle={handleToolToggle} />
+        ))}
+
+        {/* Confirmation dialog inline at bottom of conversation */}
+        {pendingConfirm && (
+          <ConfirmDialog
+            pending={pendingConfirm}
+            onConfirm={() => handleConfirm(true)}
+            onCancel={() => handleConfirm(false)}
+          />
+        )}
+
+        <div ref={chatEndRef} />
+      </div>
+
+      {/* Input area */}
+      <div className="ap-input-area">
+        <textarea
+          ref={inputRef}
+          className="ap-input"
+          value={input}
+          onChange={e => setInput(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder={enabled ? "Ask or instruct… (Enter to send)" : "Enable autopilot to chat"}
+          disabled={!enabled || streaming || !!pendingConfirm}
+          rows={inferenceOpts.input_rows}
+        />
+        <button
+          className={cn("ap-send-btn", (streaming || !input.trim() || !enabled) && "ap-send-btn--disabled")}
+          onClick={() => handleSend()}
+          disabled={streaming || !input.trim() || !enabled || !!pendingConfirm}
+          title="Send (Enter)"
+        >
+          {streaming
+            ? <span className="ap-send-spinner">⟳</span>
+            : <Send size={12} />}
+        </button>
+      </div>
+
+{/* Session toolbar */}
+      <div className="ap-session-bar">
+        <TokenCounter refreshKey={tokenRefresh} />
+        <div style={{ flex: 1 }} />
+        <Tooltip text={copyTooltip} position="top" align="right">
+          <button className="ap-session-btn" onClick={handleCopyChat}>
+            {copyDone ? <Check size={11} /> : <Copy size={11} />}
+          </button>
+        </Tooltip>
+        <Tooltip text={saveTooltip} position="top" align="right">
+          <button className="ap-session-btn" onClick={handleSaveSession}>
+            <Save size={11} />
+          </button>
+        </Tooltip>
+        <Tooltip text="Load session" position="top" align="right">
+          <button
+            className={cn("ap-session-btn", showSessions && "ap-session-btn--active")}
+            onClick={() => setShowSessions(s => !s)}
+          >
+            <FolderOpen size={11} />
+          </button>
+        </Tooltip>
+        <Tooltip text="Clear conversation" position="top" align="right">
+          <button className="ap-session-btn" onClick={handleClearHistory}>
+            <RotateCcw size={11} />
+          </button>
+        </Tooltip>
+      </div>
+
+      {/* Session picker dropdown */}
+      {showSessions && (
+        <div className="ap-session-list">
+          {sessions.length === 0 && <div className="ap-session-empty">No saved sessions</div>}
+          {sessions.map(s => (
+            <div key={s.name} className="ap-session-item" onClick={() => handleLoadSession(s.name)}>
+              <span className="ap-session-name">{s.name}</span>
+              <span className="ap-session-date">{s.modified.slice(0, 16)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Inference controls */}
+      <SettingsControls opts={inferenceOpts} onChange={handleInferenceChange} collapsed={collapsed} />
+
+      {/* Tool activity panel */}
+      <ToolActivityPanel activities={activities} liveActivity={liveActivity} />
+
+          </div>
+  );
+}
+
+export const AutopilotPanel = React.memo(AutopilotPanelBase);

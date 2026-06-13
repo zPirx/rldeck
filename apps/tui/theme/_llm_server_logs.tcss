@@ -1,0 +1,134 @@
+/* --- Styles for LLM, Server, and Logs Tabs --- */
+
+/* === LLM Autopilot Tab === */
+#llm_chat_log {
+    height: 2fr;
+    border: round $primary;
+    margin-bottom: 1;
+}
+
+#llm_tool_log {
+    height: 1fr;
+    border: round $secondary;
+    padding: 0 1;
+}
+
+/* === Model Server Tab === */
+#server-top-panel {
+    height: auto;
+    align: center middle;
+    margin-bottom: 1;
+}
+
+#server-top-panel > Label { width: auto; margin-right: 2; }
+#server-top-panel > Select { width: 1fr; }
+#server-top-panel > Button { width: auto; margin-left: 2; }
+
+#command-preview-container {
+    height: auto;
+    min-height: 5;
+    max-height: 7;
+    border: round $secondary;
+    padding: 0 1 1 1;
+    margin-bottom: 1;
+}
+
+#command_preview_log {
+    height: 1fr;
+    background: $surface-darken-2;
+}
+
+#server-main-content {
+    layout: horizontal;
+    height: 1fr;
+    min-height: 10;
+    margin-bottom: 1;
+}
+
+#server-params-table-container {
+    width: 1fr;
+    height: 100%;
+    border: round $primary;
+    padding: 0 1 1 1;
+}
+
+#server_params_table { height: 1fr; }
+
+#server-params-table-container > Label,
+#command-preview-container > Label {
+    text-align: center;
+    text-style: bold;
+    color: $text-muted;
+    width: 100%;
+    height: 1;
+    margin-bottom: 1;
+}
+
+#server-editor-panel {
+    width: 40%;
+    max-width: 50;
+    min-width: 40;
+    height: 100%;
+    padding: 1;
+    margin-left: 1;
+    border: round $secondary;
+}
+
+#server_editor_title {
+    text-style: bold underline;
+    text-align: center;
+    color: $text-muted;
+    margin-bottom: 1;
+}
+
+#server_editor_param_path {
+    color: $text-muted;
+    height: auto;
+    margin-bottom: 1;
+}
+
+#server_editor_param_value {
+    width: 100%;
+    margin-bottom: 1;
+}
+
+#server_editor_update_button { width: 100%; }
+
+#server_log {
+    height: 1fr;
+    min-height: 8;
+    border: round $primary;
+}
+
+/* === Unified Logs Tab === */
+LogsTab {
+    height: 1fr;
+    /* FIX: Removed padding-top: 1 which caused the unwanted gap */
+}
+
+/* Ensure the tab content switcher uses all available space */
+#log_tabs,
+#log_tabs > ContentSwitcher,
+#log_tabs > ContentSwitcher > TabPane {
+    height: 1fr;
+}
+
+#log_tabs > ContentSwitcher > TabPane {
+    padding: 0;
+}
+
+.log-container {
+    height: 100%;
+    layout: vertical;
+}
+
+.log-viewer {
+    height: 1fr;
+    border: round white;
+}
+
+.log-controls {
+    height: auto;
+    align: right middle;
+    padding-top: 1;
+}

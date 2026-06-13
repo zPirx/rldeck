@@ -1,0 +1,75 @@
+# apps/tui/theme/_dialogs.tcss
+/* --- Styles for Modal Dialogs --- */
+
+InputDialog,
+ConfirmationDialog,
+SavePresetDialog,
+EditPresetDialog,
+AddRuleDialog {
+    align: center middle;
+}
+
+PresetBrowserDialog {
+    align: center middle;
+}
+
+#dialog {
+    background: $surface;
+    border: thick $primary;
+    padding: 1 2;
+    width: 60;
+    height: auto;
+}
+
+#dialog_large {
+    background: $surface;
+    border: thick $primary;
+    padding: 1 2;
+    width: 90%;
+    height: 90%;
+}
+
+.dialog-title {
+    content-align: center middle;
+    width: 100%;
+    text-style: bold;
+    color: $text-muted;
+    padding-bottom: 1;
+}
+
+#dialog > .dialog-buttons,
+#dialog_large > .dialog-buttons {
+    width: 100%;
+    height: auto;
+    align: right middle;
+    padding-top: 1;
+}
+
+#dialog > .dialog-buttons > Button,
+#dialog_large > .dialog-buttons > Button {
+    width: auto;
+    margin-left: 2;
+}
+
+#confirm_prompt {
+    text-align: center;
+    width: 100%;
+}
+
+/* --- In-Tree Editor --- */
+.tree-editor {
+    position: absolute;
+    height: 1;
+    background: $primary;
+    color: $text;
+    border: none;
+    padding: 0;
+}
+
+.tree-editor > SelectCurrent {
+    padding: 0;
+}
+
+DeleteRunDialog, CleanOrphansDialog, CleanupManagerDialog { align: center middle; }
+
+DeleteRunDialog, CleanOrphansDialog, CleanupManagerDialog { align: center middle; }

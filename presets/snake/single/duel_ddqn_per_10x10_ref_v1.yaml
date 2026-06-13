@@ -1,0 +1,124 @@
+metadata:
+  game_name: snake
+  run_name_prefix: dueling-ddqn-per-canonical-v1
+  user_description: 'Canonical Dueling DDQN-PER. Separates state-value V(s) from advantage
+    A(s,a). Soft target updates only — hard updates caused crashes in every dueling
+    config in the history (v5, v6). All other settings aligned with canonical_v1.
+
+    '
+  status: exp
+  feature_tags:
+  - grid_10x10
+  - algo_ddqn_per
+  - no_noisy_nets
+  - epsilon_greedy
+  - per
+  - n_step_3
+  - single_env
+  - handcrafted_features
+  - dueling
+  tags:
+  - 10x10
+  - dueling
+  - ddqn
+  - per
+  performance:
+    last_updated: null
+    best_score: null
+    best_run_id: null
+    runs_recorded: 0
+    notes: ''
+    promotion_override: null
+  random_seed: 42
+game_setup:
+  grid_size: 10x10
+  ruleset_settings:
+    ruleset_id: snake_v1
+    reward_food: 15.0
+    reward_death: -15.0
+    reward_step: -0.01
+    reward_closer: 0.0
+    reward_further: 0.0
+    terminal_rewards_only: true
+    max_steps_food_factor: 2.0
+    potential_based_shaping: false
+    reward_survival_scaling: 0.0
+agent:
+  type: single
+  algorithm: ddqn_per
+  network: dueling_canonical_mlp
+  hyperparameters:
+    learning_rate: 0.00015
+    gamma: 0.99
+    n_step: 3
+    target_update_freq_steps: 1
+    target_network_update_tau: 0.01
+    epsilon_start: 1.0
+    epsilon_end: 0.05
+    epsilon_decay_rate: 0.9994
+    per_alpha: 0.4
+    per_beta_start: 0.5
+    per_beta_steps: 600000
+    clip_rewards_to_one: false
+  perception:
+    - type: DangerSensor-v1
+      params: {}
+    - type: FoodSensor-v1
+      params:
+        use_pathfinding_to_objective_exists: true
+    - type: BodySensor-v1
+      params:
+        use_available_space_norm: true
+        use_body_awareness_immediate: true
+        use_body_raycast_8_way_normalized: true
+        use_pathfinding_to_tail_exists: true
+        use_tail_distance_normalized: true
+        use_snake_length_normalized: true
+        use_steps_since_food_normalized: true
+networks:
+  dueling_canonical_mlp:
+    builder: feedforward
+    dense_layers:
+      layers:
+      - units: 256
+        activation: relu
+      - units: 256
+        activation: relu
+      - units: 128
+        activation: relu
+    dueling_head:
+      value_stream:
+        layers:
+        - units: 128
+          activation: relu
+      advantage_stream:
+        layers:
+        - units: 128
+          activation: relu
+training:
+  num_episodes: 8000
+  train_frequency_steps: 4
+  batch_size: 128
+  min_buffer_for_training: 10000
+  smoothing_window: 100
+  summary_log_interval_episodes: 100
+  device: auto
+  mixed_precision: false
+  replay_buffer:
+    type: prioritized
+    size: 200000
+  curriculum:
+    enabled: false
+  checkpointing:
+    checkpoint_mode: Keep All (Numbered Folders)
+    save_final_checkpoint: true
+    save_interim_checkpoints: true
+    checkpoint_interval_episodes: 1000
+  output:
+    base_dir: output
+    save_final_outputs: true
+    save_interim_outputs: true
+    video_saving_params:
+      snapshot_interval_episodes: 1000
+      output_resolution_str: 320x320
+      live_view_resolution: 320x320

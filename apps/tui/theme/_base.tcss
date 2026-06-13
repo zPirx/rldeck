@@ -1,0 +1,117 @@
+/* apps/tui/theme/_base.tcss: */
+
+/* --- Styles for Base App Layout & Globals --- */
+
+Screen {
+    background: #1e1e1e;
+}
+
+.-hidden {
+    display: none;
+}
+
+.sub-title {
+    padding: 1 0;
+    text-align: center;
+    text-style: bold;
+    color: #999999;
+    height: auto;
+}
+
+.box-title {
+    padding: 0 1;
+    width: 100%;
+    text-align: center;
+    text-style: bold underline;
+    color: #999999;
+    height: 1;
+}
+
+.placeholder-message {
+    width: 100%;
+    height: 100%;
+    content-align: center middle;
+    color: #666666;
+}
+
+/* === Main App Layout === */
+
+#main_app_container {
+    height: 100%;
+    width: 100%;
+}
+
+#main_content_area {
+    width: 1fr;
+    height: 1fr;
+    padding: 1;
+    layout: vertical;
+}
+
+/*
+   FIX: Force the tab container to fill the screen.
+   Without this, lazy-loaded content often collapses to 0 height.
+*/
+#main_tabs {
+    height: 1fr;
+}
+
+/*
+   FIX: This targets the internal container created by TabbedContent.
+   Crucial for the "empty tab" bug.
+*/
+#main_tabs > ContentSwitcher {
+    height: 1fr;
+}
+
+/*
+   FIX: Force each individual tab pane to be 100% of the switcher height.
+   Setting padding to 0 here prevents content from being pushed off the bottom.
+*/
+TabPane {
+    height: 100%;
+    padding: 0;
+    margin: 0;
+    overflow: hidden;
+}
+
+#right_sidebar {
+    width: 30%;
+    min-width: 40;
+    height: 100%;
+    padding: 0 1;
+    border-left: solid #eeeeee;
+    layout: vertical;
+    overflow-y: auto;
+}
+
+LiveConfigTreePreview {
+    height: 1fr;
+    border: round $primary;
+    padding: 1;
+}
+
+/* === Unified Button Style (Transparent by Default) === */
+
+Button {
+    width: 100%;
+    background: transparent;
+    border: round $primary;
+    color: $primary;
+}
+
+Button:hover {
+    background: $primary-darken-2;
+    border: round $primary-darken-2;
+    color: $text;
+}
+
+Button.-primary { border: round $primary; color: $primary; }
+Button.-success { border: round $success; color: $success; }
+Button.-warning { border: round $warning; color: $warning; }
+Button.-error { border: round $error; color: $error; }
+
+Button.-primary:hover { background: $primary; color: $text; }
+Button.-success:hover { background: $success; color: $text; }
+Button.-warning:hover { background: $warning; color: $text; }
+Button.-error:hover { background: $error; color: $text; }

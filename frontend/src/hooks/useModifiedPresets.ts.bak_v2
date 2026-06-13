@@ -1,0 +1,63 @@
+import { useCallback, useEffect, useState } from "react";
+
+const STORAGE_KEY = "rldeck_modified_presets_v1";
+
+function load(): Record<string, boolean> {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function save(state: Record<string, boolean>): void {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+}
+
+export function useModifiedPresets() {
+  const [state, setState] = useState<Record<string, boolean>>(load);
+
+  useEffect(() => {
+    const handler = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEY) setState(load());
+    };
+    window.addEventListener("storage", handler);
+    return () => window.removeEventListener("storage", handler);
+  }, []);
+
+  const isModified = useCallback(
+    (name: string | null | undefined) => !!(name && state[name]),
+    [state]
+  );
+
+  const markModified = useCallback((name: string | null | undefined) => {
+    if (!name) return;
+    setState(prev => {
+      if (prev[name]) return prev;
+      const next = { ...prev, [name]: true };
+      save(next);
+      return next;
+    });
+  }, []);
+
+  const clearModified = useCallback((name: string | null | undefined) => {
+    if (!name) return;
+    setState(prev => {
+      if (!prev[name]) return prev;
+      const next = { ...prev };
+      delete next[name];
+      save(next);
+      return next;
+    });
+  }, []);
+
+  const clearAll = useCallback(() => {
+    setState({});
+    save({});
+  }, []);
+
+  return { isModified, markModified, clearModified, clearAll };
+}

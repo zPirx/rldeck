@@ -1,0 +1,45 @@
+/* --- Logs Tab Styles --- */
+
+LogsTab {
+    height: 100%;
+    padding: 0;
+}
+
+/* Ensure the sub-tabs inside LogsTab fill the screen */
+LogsTab #log_tabs {
+    height: 1fr;
+}
+
+/* Force the ContentSwitcher inside the sub-tabs to expand */
+LogsTab #log_tabs > ContentSwitcher {
+    height: 1fr;
+}
+
+/* Targets the panes inside the Logs Tab */
+LogsTab TabPane {
+    height: 100%;
+    padding: 1; /* Give the log text some breathing room from the edge */
+}
+
+.log-container {
+    height: 100%;
+    layout: vertical;
+}
+
+/* The actual text area */
+.log-viewer {
+    height: 1fr;
+    border: round $primary;
+    background: $surface;
+}
+
+/* The button bar at the bottom of the log */
+.log-controls {
+    height: 3;
+    align: right middle;
+    margin-top: 1;
+}
+
+.log-controls > Button {
+    width: auto;
+}

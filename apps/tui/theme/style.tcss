@@ -1,0 +1,19 @@
+# apps/tui/theme/style.tcss
+/* tui_app/theme/style.tcss */
+/*
+ * SnakeAI V2 - Main Theme
+ * -----------------------
+ * This file imports all the component-specific stylesheets.
+ * The order of imports matters, with base styles loaded first.
+ */
+
+@import url("_base.tcss");
+@import url("_dialogs.tcss");
+@import url("_run_setup.tcss");
+@import url("_configuration.tcss");
+@import url("_live_session.tcss");
+@import url("_llm_server_logs.tcss");
+@import url("_arena.tcss");
+@import url("_settings.tcss");
+@import url("_workspace.tcss");
+@import url("_benchmark_hub.tcss");

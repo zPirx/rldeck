@@ -1,0 +1,106 @@
+metadata:
+  game_name: snake
+  user_description: DDQN with PER and High-Level Vector features (Flood-fill/BFS)
+    using body-length curriculum.
+  status: exp
+  feature_tags:
+  - grid_10x10
+  - algo_ddqn_per
+  - no_noisy_nets
+  - epsilon_greedy
+  - per
+  - n_step_3
+  - single_env
+  - curriculum
+  - handcrafted_features
+  - distance_shaping
+  tags:
+  - 10x10
+  - ddqn-per
+  - vector-features
+  - curriculum
+  performance:
+    last_updated: null
+    best_score: null
+    best_run_id: null
+    runs_recorded: 0
+    notes: ''
+    promotion_override: null
+  random_seed: 42
+game_setup:
+  grid_size: 10x10
+  ruleset_settings:
+    ruleset_id: snake_v1
+    reward_food: 10.0
+    reward_death: -10.0
+    reward_step: 0.0
+    max_steps_food_factor: 2.5
+    reward_closer: 0.1
+    reward_further: -0.1
+agent:
+  type: single
+  algorithm: ddqn_per
+  network: mlp_large_capacity
+  hyperparameters:
+    learning_rate: 0.00025
+    gamma: 0.99
+    n_step: 3
+    target_update_freq_steps: 1
+    epsilon_start: 1.0
+    epsilon_end: 0.02
+    epsilon_decay_rate: 0.9998
+    per_alpha: 0.6
+    per_beta_start: 0.4
+    per_beta_steps: 200000
+  perception:
+    - type: DangerSensor-v1
+    - type: FoodSensor-v1
+    - type: BodySensor-v1
+      params:
+        use_tail_distance_normalized: true
+        use_body_awareness_immediate: true
+        use_snake_length_normalized: true
+        use_steps_since_food_normalized: true
+        use_available_space_norm: true
+        use_pathfinding_to_tail_exists: true
+networks:
+  mlp_large_capacity:
+    builder: feedforward
+    dense_layers:
+      layers:
+      - units: 512
+        activation: relu
+      - units: 512
+        activation: relu
+      - units: 256
+        activation: relu
+      - units: 128
+        activation: relu
+    q_head_config:
+      layers:
+      - units: 128
+        activation: relu
+      - units: 64
+        activation: relu
+training:
+  num_episodes: 5000
+  train_frequency_steps: 4
+  batch_size: 256
+  min_buffer_for_training: 2500
+  summary_log_interval_episodes: 200
+  curriculum:
+    enabled: true
+    stages:
+    - start_length: 3
+      promotion_threshold: 5.0
+    - start_length: 8
+      promotion_threshold: 12.0
+    - start_length: 15
+      promotion_threshold: 20.0
+    - start_length: 22
+      promotion_threshold: 30.0
+    - start_length: 30
+      promotion_threshold: 999.0
+  replay_buffer:
+    type: prioritized
+    size: 200000
