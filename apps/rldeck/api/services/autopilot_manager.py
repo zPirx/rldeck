@@ -499,6 +499,7 @@ class AutopilotManager:
         self._session_name: str = f"session_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
         self._system_prompt: str = self._load_system_prompt()
         self._pending_confirmation: Optional[Dict[str, Any]] = None
+        self._last_prompt_tokens: int = 0  # patch007: server-exact prompt_tokens (last turn)
         self._inference_options: Dict[str, Any] = {
             "temperature":    0.6,
             "top_p":          0.95,
@@ -541,6 +542,7 @@ class AutopilotManager:
 
     def clear_history(self) -> None:
         self._session_history = []
+        self._last_prompt_tokens = 0  # patch007
 
     def save_session(self, name: Optional[str] = None) -> str:
         SESSIONS_DIR.mkdir(parents=True, exist_ok=True)
@@ -561,6 +563,7 @@ class AutopilotManager:
             raise FileNotFoundError(f"Session not found: {path}")
         payload = json.loads(path.read_text(encoding="utf-8"))
         self._session_history = payload.get("history", [])
+        self._last_prompt_tokens = 0  # patch007: prior-session count is meaningless
         saved_prompt = payload.get("system_prompt")
         if saved_prompt:
             self._system_prompt = saved_prompt
@@ -626,13 +629,38 @@ class AutopilotManager:
     # ── Token estimation ───────────────────────────────────────────────────────
 
     def estimate_tokens(self) -> Dict[str, int]:
-        sys_chars  = len(self._system_prompt)
-        chat_chars = sum(len(str(m.get("content", ""))) for m in self._session_history)
+        # patch006: real tokenizer counts (Qwen3 vocab when cached, calibrated
+        # len/k otherwise) replacing chars//4. Counts tool_call name+args too
+        # (the old estimate ignored them). Never raises -> chars//4 fallback.
+        try:
+            from apps.rldeck.api.services.autopilot.context.tokenizer import get_counter
+            counter   = get_counter("qwen3")
+            sys_toks  = counter.count_text(self._system_prompt)
+            chat_toks = sum(counter.count_message(m) for m in self._session_history)
+        except Exception:
+            sys_toks  = len(self._system_prompt) // 4
+            chat_toks = sum(len(str(m.get("content", ""))) for m in self._session_history) // 4
+        _exact = getattr(self, "_last_prompt_tokens", 0) or 0
         return {
-            "system_prompt": sys_chars // 4,
-            "conversation":  chat_chars // 4,
-            "total":         (sys_chars + chat_chars) // 4,
+            "system_prompt": sys_toks,
+            "conversation":  chat_toks,
+            "estimate_total": sys_toks + chat_toks,
+            "server_exact":  _exact or None,
+            "total":         _exact or (sys_toks + chat_toks),
+            "source":        "server_exact" if _exact else "estimate",
         }
+
+    def record_prompt_tokens(self, n: Any) -> None:
+        """patch007: store the server exact prompt_tokens from the last
+        completion usage chunk. estimate_tokens prefers it (it includes the
+        chat-template + tool-schema overhead the estimate cannot see). Reset
+        on clear_history / load_session."""
+        try:
+            n = int(n)
+            if n > 0:
+                self._last_prompt_tokens = n
+        except (TypeError, ValueError):
+            pass
 
     # ── Guardrails ─────────────────────────────────────────────────────────────
 

@@ -31,6 +31,7 @@ class LlamaCppAdapter(BaseLLMAdapter):
             "messages": messages,
             "temperature": options.get("temperature", 0.7),
             "stream": True,
+            "stream_options": {"include_usage": True},
         }
 
         if tools:
@@ -60,6 +61,9 @@ class LlamaCppAdapter(BaseLLMAdapter):
                             if data.get("choices"):
                                 delta = data["choices"][0].get("delta", {})
                                 yield delta
+                            if data.get("usage"):
+                                # patch007: emit trailing usage chunk (empty choices)
+                                yield {"usage": data["usage"]}
                         except (json.JSONDecodeError, IndexError):
                             continue
         except httpx.RequestError as e:

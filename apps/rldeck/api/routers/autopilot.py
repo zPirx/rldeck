@@ -284,6 +284,13 @@ async def _run_agent_loop(
                 if delta.get("finish_reason"):
                     finish_reason = delta["finish_reason"]
 
+                # patch007: server-exact prompt token count (trailing usage chunk)
+                if delta.get("usage"):
+                    try:
+                        manager.record_prompt_tokens(delta["usage"].get("prompt_tokens"))
+                    except Exception:
+                        pass
+
             # Safely close the think block if stream terminates early
             if in_thinking_block:
                 close_tag = "\n</think>\n\n"

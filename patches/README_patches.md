@@ -3,6 +3,27 @@
 Greppable record of every numbered patch. Line-initial uppercase-colon tags
 (`grep "^ROOT:"` / `^GOTCHA:` / `^LESSON:`). Newest batch on top. Format: READ_FIRST s11.
 
+## 2026-06-13 - patches 006..007 (autopilot token counter - dev-center context port, step 1)
+
+### 006 - real token counter (tokenizer port) replaces chars//4
+ROOT:   estimate_tokens summed only message content//4 - ignored tool_calls + the chat template; no real tokenizer.
+FIX:    copied dev-center tokenizer.py into apps/rldeck/api/services/autopilot/context/; count_message made tolerant of OpenAI-dict messages; estimate_tokens counts via the tokenizer (Qwen3 vocab/calibrated), never-raises chars//4 fallback.
+ANCHOR: role = getattr(m, "role", "") ; the estimate_tokens chars//4 body.
+SMOKE:  count_text + dict-assistant count_message + AutopilotManager(None).estimate_tokens() headless, all >0.
+LESSON: a new file copied from a frozen reference is a cp + in-place edit, not an artifact rewrite - reuse the on-disk source.
+
+### 007 - server-exact prompt_tokens (include_usage)
+ROOT:   the llama.cpp adapter never requested/parsed usage, so the true prompt size (system + TOOL SCHEMAS + template) was invisible; the estimate undercounts ~3x.
+FIX:    adapter sends stream_options.include_usage + yields the trailing usage chunk; the SSE loop hands prompt_tokens to manager.record_prompt_tokens; estimate_tokens prefers server-exact, resets on clear/load.
+ANCHOR: "stream": True, ; yield delta ; the finish_reason block ; the estimate_tokens return block.
+SMOKE:  headless record_prompt_tokens flips source to server_exact then clear resets to estimate; live /context after a turn shows source server_exact.
+GOTCHA: a backgrounded restart races an immediate curl - empty body makes json.tool throw "Expecting value"; poll /api/train/status first.
+LESSON: server-exact shows the real per-turn floor is ~3.5k tok (estimate said ~1.2k) - 21 tool schemas + system prompt, invisible to the estimate. Compaction threshold (port patch 3) budgets off server-exact.
+
+### NOT done (deliberate)
+- agent_types + the spine (port patch 2) -> own session, ROADMAP s8 Phase 0/4.
+- stream_options guard for older llama.cpp builds -> only if one ever 400s (verified on qwen3.6-27B).
+
 ## 2026-06-13 - patches 004..005 (session_start polish + dev-center transfer source)
 
 ### 004 - session_start.sh: expand KEY FILES to the real spine + fix ruff summary
