@@ -3,6 +3,28 @@
 Greppable record of every numbered patch. Line-initial uppercase-colon tags
 (`grep "^ROOT:"` / `^GOTCHA:` / `^LESSON:`). Newest batch on top. Format: READ_FIRST s11.
 
+## 2026-06-13 - patches 004..005 (session_start polish + dev-center transfer source)
+
+### 004 - session_start.sh: expand KEY FILES to the real spine + fix ruff summary
+ROOT:   KEY FILES listed only the 5 import-assert files; the census missed the
+        training/rust/frontend/backend spine. ruff line tail-1'd the wrong summary.
+FIX:    appended ~18 spine files to the KEY FILES loop (single-line anchor append);
+        ruff line greps 'Found N' now.
+ANCHOR: "  apps/rldeck/api/routers/autopilot.py ; do"
+SMOKE:  ./session_start.sh -> 28 KEY FILES all OK; ruff shows 'Found 1502 errors'.
+LESSON: KEY FILES = a load-bearing-file census (existence + line count), SEPARATE
+        from the import-asserts; it grows with the project.
+
+### 005 - roadmap Phase 0: pin the dev-center transfer SOURCE path + grep targets
+ROOT:   next session loses the pasted dev-center artifacts; the live repo is on disk
+        and must be named in the roadmap to survive context loss.
+FIX:    TRANSFER SOURCE block added to ROADMAP s8 Phase 0 (/home/dave/Progs/dev-center
+        + priority ports + the docs/dev_center_ref/ target).
+ANCHOR: "audit), each adapted to rldeck, not copied:"
+SMOKE:  grep -c 'home/dave/Progs/dev-center' docs/ROADMAP_V1.md == 1
+LESSON: knowledge living only in a chat context must be pinned to an on-disk path in
+        the roadmap before checkout, or it's lost.
+
 ## 2026-06-13 - patches 001..003 (workflow scaffold: roadmap seeding)
 
 ### 001 - roadmap: log graph-panel resize-stutter fix (FIX-ASAP)
