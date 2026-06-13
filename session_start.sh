@@ -57,14 +57,24 @@ for f in docs/ROADMAP_V1.md docs/READ_FIRST_CLAUDE.md docs/USER_TODO.md \
   patches/README_patches.md \
   src/config/schema.py src/utils/metadata_manager.py src/utils/conflict_evaluator.py \
   src/services/llm/llm_connector.py apps/rldeck/api/services/autopilot_manager.py \
-  apps/rldeck/api/routers/autopilot.py ; do
+  apps/rldeck/api/routers/autopilot.py \
+  pyproject.toml \
+  src/core/component_registry.py src/core/preset_manager.py \
+  src/utils/llm_tool_generator.py src/services/llm/preset_generator.py \
+  src/training/base_trainer.py src/training/session_builder.py src/training/events.py \
+  src/training/metrics_manager.py src/training/output_manager.py \
+  apps/rldeck/api/main.py apps/rldeck/api/services/training_manager.py \
+  apps/rldeck/api/websockets/metrics_ws.py \
+  rldeck_engine/Cargo.toml rldeck_engine/src/lib.rs \
+  frontend/src/App.tsx frontend/src/components/workshop/AutopilotPanel.tsx \
+  frontend/package.json ; do
   if [ -f "$f" ]; then printf "  OK  %5s  %s\n" "$(wc -l < "$f")" "$f"
   else                 printf "  ??  %5s  %s\n" "-" "$f"; fi
 done
 echo
 
 echo "=== LINT BASELINE (report only, NOT gated) ==="
-if command -v ruff >/dev/null 2>&1; then echo "  ruff:  $(ruff check src apps 2>/dev/null | tail -1)"
+if command -v ruff >/dev/null 2>&1; then echo "  ruff:  $(ruff check src apps 2>/dev/null | grep -m1 Found || echo clean)"
 else echo "  ruff:  not installed in this env (pip install ruff)"; fi
 if command -v black >/dev/null 2>&1; then echo "  black: $(black --check . 2>&1 | tail -1)"
 else echo "  black: not installed"; fi
