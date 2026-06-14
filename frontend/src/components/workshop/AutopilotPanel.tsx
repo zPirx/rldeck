@@ -253,9 +253,14 @@ function MessageBubble({ msg, onToolToggle }: {
   msg: Message;
   onToolToggle?: (msgId: string) => void;
 }) {
+  const toolRef = useRef<HTMLDivElement>(null);
+  const toolExpanded = msg.role === "tool" && !!msg.toolCall?.expanded;
+  useEffect(() => {
+    if (toolExpanded) toolRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [toolExpanded]);
   if (msg.role === "tool" && msg.toolCall) {
     return (
-      <div className="ap-msg ap-msg--tool">
+      <div ref={toolRef} className="ap-msg ap-msg--tool">
         <ToolFrame frame={msg.toolCall} onToggle={() => onToolToggle?.(msg.id)} />
       </div>
     );
@@ -436,7 +441,15 @@ function SettingsControls({
       <div className="ap-inference-header" onClick={() => setOpen(false)} style={{ cursor: "pointer" }}>
         <Settings size={10} />
         <span>Settings</span>
-        <ChevronDown size={11} style={{ marginLeft: "auto" }} />
+        <button
+          className="ap-session-btn"
+          style={{ marginLeft: "auto", fontSize: 8, padding: "0 4px" }}
+          title="Restore default settings"
+          onClick={(e) => { e.stopPropagation(); onChange(DEFAULT_INFERENCE); }}
+        >
+          Reset
+        </button>
+        <ChevronDown size={11} style={{ marginLeft: 6 }} />
       </div>
 
       <div className="ap-inference-rows">
@@ -606,11 +619,16 @@ function SettingsControls({
 
 // ── Main AutopilotPanel ───────────────────────────────────────────────────────
 
+const DEFAULT_INFERENCE: InferenceOpts = {
+  temperature: 0.6, top_p: 0.95, max_tokens: 4096, enable_thinking: false, thinking_budget: -1,
+  input_rows: 2, include_tools: true, include_thinking: true,
+};
+
 function AutopilotPanelBase({ isRunning, width, onCollapse, onExpand }: Props) {
   const collapsed = width <= COLLAPSED_W + 10;
 
   // ── Core state ──────────────────────────────────────────────────────────────
-  const [enabled,       setEnabled]       = useState(false);
+  const [enabled,       setEnabled]       = useState(true);  // patch026: always-on
   const [messages,      setMessages]      = useState<Message[]>([]);
   const [activities,    setActivities]    = useState<ToolActivity[]>([]);
   const [liveActivity,  setLiveActivity]  = useState<ToolActivity | null>(null);
@@ -621,9 +639,11 @@ function AutopilotPanelBase({ isRunning, width, onCollapse, onExpand }: Props) {
   const [showSessions,  setShowSessions]  = useState(false);
   const [tokenRefresh,  setTokenRefresh]  = useState(0);
   const [copyDone,      setCopyDone]      = useState(false);
-  const [inferenceOpts, setInferenceOpts] = useState<InferenceOpts>({
-    temperature: 0.6, top_p: 0.95, max_tokens: 4096, enable_thinking: false, thinking_budget: -1,
-    input_rows: 2, include_tools: true, include_thinking: true,
+  const [inferenceOpts, setInferenceOpts] = useState<InferenceOpts>(() => {
+    try {
+      const saved = localStorage.getItem("rldeck_ap_inference");
+      return saved ? { ...DEFAULT_INFERENCE, ...JSON.parse(saved) } : DEFAULT_INFERENCE;
+    } catch { return DEFAULT_INFERENCE; }
   });
   const [soundSettings, setSoundSettings] = useState<SoundSettings>(() => {
     try {
@@ -637,6 +657,11 @@ function AutopilotPanelBase({ isRunning, width, onCollapse, onExpand }: Props) {
     try { localStorage.setItem("rldeck_ap_sound", JSON.stringify(soundSettings)); } catch {}
   }, [soundSettings]);
 
+  // patch025: persist inference/panel settings (input rows, thinking, etc.)
+  useEffect(() => {
+    try { localStorage.setItem("rldeck_ap_inference", JSON.stringify(inferenceOpts)); } catch {}
+  }, [inferenceOpts]);
+
   const updateSound = useCallback((patch: Partial<SoundSettings>) => {
     setSoundSettings(prev => ({ ...prev, ...patch }));
   }, []);
@@ -646,9 +671,10 @@ function AutopilotPanelBase({ isRunning, width, onCollapse, onExpand }: Props) {
   const inputRef     = useRef<HTMLTextAreaElement>(null);
 
   // ── Auto-scroll conversation ───────────────────────────────────────────────
+  const lastMsgLen = messages.length ? (messages[messages.length - 1].content?.length ?? 0) : 0;
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages.length, lastMsgLen, streaming]);  // patch029: not on in-place tool toggles
 
   // ── Keep focus on input — restore after streaming ends ──────────────────────
   useEffect(() => {
@@ -666,6 +692,39 @@ function AutopilotPanelBase({ isRunning, width, onCollapse, onExpand }: Props) {
   }, []);
 
   useEffect(() => { loadSessionList(); }, [loadSessionList]);
+
+  // patch029: restore durable conversation on mount, INCLUDING tool frames
+  useEffect(() => {
+    fetch(`${AP_BASE}/history`)
+      .then(r => r.json())
+      .then(d => {
+        const hist: Message[] = [];
+        const calls: Record<string, { name: string; args: any }> = {};
+        let i = 0;
+        for (const m of (d.history ?? [])) {
+          if (m.role === "user" && (m.content ?? "").trim()) {
+            hist.push({ id: `h${i++}`, role: "user", content: m.content });
+          } else if (m.role === "assistant") {
+            if ((m.content ?? "").trim()) hist.push({ id: `h${i++}`, role: "assistant", content: m.content });
+            for (const tc of (m.tool_calls ?? [])) {
+              const fn = tc.function ?? {};
+              let args: any = {};
+              try { args = fn.arguments ? JSON.parse(fn.arguments) : {}; } catch {}
+              calls[tc.id] = { name: fn.name, args };
+            }
+          } else if (m.role === "tool") {
+            const c = calls[m.tool_call_id] ?? { name: "tool", args: {} };
+            let result: any = undefined;
+            try { result = m.content ? JSON.parse(m.content) : undefined; } catch { result = { output: m.content }; }
+            hist.push({ id: `h${i++}`, role: "tool", content: "",
+              toolCall: { id: m.tool_call_id, name: c.name, args: c.args, summary: "",
+                          result, status: result && result.error ? "error" : "done", expanded: false } });
+          }
+        }
+        if (hist.length) setMessages(hist);
+      })
+      .catch(() => {});
+  }, []);
 
   // ── Auto-enable when LLM server comes online ────────────────────────────────
   const prevServerOnline = useRef(false);
@@ -1090,15 +1149,6 @@ function AutopilotPanelBase({ isRunning, width, onCollapse, onExpand }: Props) {
             onClick={() => updateSound({ enabled: !soundSettings.enabled })}
           >
             {soundSettings.enabled ? "🔊" : "🔇"}
-          </button>
-          {/* Enable/disable toggle */}
-          <button
-            className={cn("toggle-switch", enabled && "toggle-switch--on")}
-            style={{ transform: "scale(0.8)", transformOrigin: "center" }}
-            onClick={handleToggleEnabled}
-            title={enabled ? "Disable autopilot" : "Enable autopilot"}
-          >
-            <span className="toggle-knob" />
           </button>
           <button className="icon-btn" onClick={onCollapse} title="Collapse autopilot">
             <ChevronRight size={12} />

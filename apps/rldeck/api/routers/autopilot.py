@@ -446,18 +446,18 @@ async def confirm_action(req: ConfirmRequest):
 
 @router.get("/session")
 async def list_sessions():
-    return {"sessions": get_manager().list_sessions()}
+    return {"sessions": [{"name": s, "modified": ""} for s in get_manager().list_store_sessions()]}
 
 
 @router.post("/session/save")
 async def save_session(req: SaveSessionRequest):
-    path = get_manager().save_session(req.name)
+    path = get_manager().save_current_session_as(req.name)
     return {"ok": True, "path": path}
 
 
 @router.post("/session/load")
 async def load_session(req: LoadSessionRequest):
-    history = get_manager().load_session(req.name)
+    history = get_manager().load_store_session(req.name)
     return {"ok": True, "message_count": len(history)}
 
 
@@ -465,6 +465,12 @@ async def load_session(req: LoadSessionRequest):
 async def clear_session():
     get_manager().clear_history()
     return {"ok": True}
+
+
+@router.get("/history")
+async def get_chat_history():
+    """Full conversation history (durable spine) for restore-on-refresh."""
+    return {"history": get_manager().get_history()}
 
 
 @router.get("/context")

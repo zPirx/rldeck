@@ -84,6 +84,18 @@ def load_turns(session_id):
         c.close()
 
 
+def rename_session(old_id, new_id):
+    """Re-key all events old_id -> new_id (append-only: turns preserved,
+    only their session_id changes). Returns rows moved."""
+    c = connect()
+    try:
+        cur = c.execute("UPDATE events SET session_id=? WHERE session_id=?", (new_id, old_id))
+        c.commit()
+        return cur.rowcount
+    finally:
+        c.close()
+
+
 def list_sessions():
     """Distinct session_ids, most-recently-active first."""
     c = connect()

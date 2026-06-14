@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 from apps.rldeck.api.services.autopilot.codec import convert_to_llm, from_llm_dict
 from apps.rldeck.api.services.autopilot.store.history import (
-    save_turns, load_turns, list_sessions as _store_list_sessions,
+    save_turns, load_turns, rename_session, list_sessions as _store_list_sessions,
 )
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
@@ -585,6 +585,14 @@ class AutopilotManager:
             return _store_list_sessions()
         except Exception:
             return []
+
+    def save_current_session_as(self, name: str) -> str:
+        """Option 1: name the live spine session (re-key its turns)."""
+        name = (name or "").strip() or self._session_id
+        if name != self._session_id:
+            rename_session(self._session_id, name)
+            self._session_id = name
+        return name
 
     def save_session(self, name: Optional[str] = None) -> str:
         SESSIONS_DIR.mkdir(parents=True, exist_ok=True)
