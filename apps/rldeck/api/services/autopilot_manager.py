@@ -22,6 +22,11 @@ from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
+from apps.rldeck.api.services.autopilot.codec import convert_to_llm, from_llm_dict
+from apps.rldeck.api.services.autopilot.store.history import (
+    save_turns, load_turns, list_sessions as _store_list_sessions,
+)
+
 # ── Paths ─────────────────────────────────────────────────────────────────────
 SESSIONS_DIR      = Path("workspace/sessions")
 SYSTEM_PROMPT_FILE = SESSIONS_DIR / "system_prompt.txt"
@@ -514,6 +519,9 @@ class AutopilotManager:
         # Guardrails (loaded from ui_config.json if present, else defaults)
         self._guardrails: Dict[str, Any] = self._load_guardrails()
         SESSIONS_DIR.mkdir(parents=True, exist_ok=True)
+        # patch021: durable spine session id + resume most-recent on boot
+        self._session_id: str = "default"
+        self._restore_from_store()
 
     # ── System prompt ──────────────────────────────────────────────────────────
 
@@ -539,10 +547,44 @@ class AutopilotManager:
 
     def append_message(self, message: Dict[str, Any]) -> None:
         self._session_history.append(message)
+        try:
+            save_turns([from_llm_dict(message)], self._session_id)
+        except Exception as e:
+            logger.warning("[spine] save_turns failed (session=%s): %s", self._session_id, e)
 
     def clear_history(self) -> None:
         self._session_history = []
         self._last_prompt_tokens = 0  # patch007
+        # patch021: append-only - old turns stay in the store; fresh session id
+        self._session_id = f"session_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+
+    # -- Durable spine sessions (autopilot_store.db) --------------------------
+    def _restore_from_store(self) -> None:
+        """On boot, resume the most-recent stored session (or 'default')."""
+        try:
+            sessions = _store_list_sessions()
+            self._session_id = sessions[0] if sessions else "default"
+            if sessions:
+                self._session_history = convert_to_llm(load_turns(self._session_id))
+                self._last_prompt_tokens = 0
+                logger.info("[spine] resumed session=%s (%d turns)",
+                            self._session_id, len(self._session_history))
+        except Exception as e:
+            logger.warning("[spine] restore skipped: %s", e)
+            self._session_id = "default"
+
+    def load_store_session(self, session_id: str) -> List[Dict[str, Any]]:
+        """Switch to a stored session and reload its history into memory."""
+        self._session_id = session_id
+        self._session_history = convert_to_llm(load_turns(session_id))
+        self._last_prompt_tokens = 0
+        return self._session_history
+
+    def list_store_sessions(self) -> List[str]:
+        try:
+            return _store_list_sessions()
+        except Exception:
+            return []
 
     def save_session(self, name: Optional[str] = None) -> str:
         SESSIONS_DIR.mkdir(parents=True, exist_ok=True)
