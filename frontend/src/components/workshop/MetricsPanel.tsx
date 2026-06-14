@@ -1,9 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { usePersistentState } from "@/hooks/usePersistentState";
-import {
-  LineChart, Line, XAxis, YAxis, Tooltip,
-  ResponsiveContainer, CartesianGrid,
-} from "recharts";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 import { cn } from "@/lib/utils";
@@ -28,89 +24,57 @@ const SERIES = [
 
 const INTERVAL_OPTIONS = [1, 10, 25, 50, 100, 200, 500];
 
-// MiniChart — single-series recharts (grid view, unchanged).
-function MiniChart({ data, series, showFullHistory }: {
-  data:         ChartPoint[];
-  series:       typeof SERIES[0];
-  showFullHistory: boolean;
-}) {
-  const chartData = data
-    .map(p => ({ ep: p.ep, v: (p as any)[series.key] }))
-    .filter(p => p.v !== undefined && p.v !== null);
-
-  const isEpsilon = series.key === "epsilon";
-  let domain:[any, any];
-  if (isEpsilon) {
-    domain = [0, 1];
-  } else {
-    domain = showFullHistory ? [0, "auto"] :["auto", "auto"];
-  }
-
-  return (
-    <div className="mini-chart">
-      <div className="mini-chart-label" style={{ color: series.color }}>{series.label}</div>
-      <ResponsiveContainer width="100%" height="100%" debounce={100}>
-        <LineChart data={chartData} margin={{ top: 4, right: 4, bottom: 4, left: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
-          <XAxis dataKey="ep" tick={{ fontSize: 8, fill: "var(--text3)" }}
-            tickLine={false} axisLine={false} minTickGap={30} />
-          <YAxis
-            key={`y-${series.key}-${showFullHistory}`}
-            domain={domain}
-            tick={{ fontSize: 8, fill: "var(--text3)" }}
-            tickLine={false} axisLine={false} width={28}
-          />
-          <Tooltip
-            contentStyle={{ background: "#0f1117", border: "1px solid #1e2535", borderRadius: 4, fontSize: 10 }}
-            labelStyle={{ color: "#6b7280" }}
-            itemStyle={{ color: series.color }}
-            formatter={(v: any) =>[typeof v === "number" ? v.toFixed(4) : v, series.label]}
-            labelFormatter={(ep) => `Ep ${ep}`}
-          />
-          <Line type="monotone" dataKey="v" stroke={series.color}
-            strokeWidth={1.5} dot={false} isAnimationActive={false} />
-        </LineChart>
-      </ResponsiveContainer>
-    </div>
-  );
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
-// UPlotChart — canvas renderer (combined view).
-//
-// Flexbox-safe mount: uPlot lives in an ABSOLUTE inset:0 child so its DOM is out
-// of flow and can never feed its own size back into the observed host -> no
-// infinite-resize loop. Built-in legend is OFF (it added out-of-canvas height,
-// the loop's fuel, and looked wrong on dark); hover values come from a custom
-// tooltip fed by the setCursor hook, mapping the hovered point back to RAW values.
+// UPlotChart — shared canvas renderer. Absolute-mounted (no resize feedback),
+// x pinned flush, tooltip edge-flips. yFixed01 -> [0,1]; else yRange (a stable
+// domain from the parent, read live via a ref so Ep/pt never rebuilds/rescales).
 // ─────────────────────────────────────────────────────────────────────────────
-function UPlotChart({ data, series, fmt }: {
-  data:   any;                                  // uPlot AlignedData: [xs, ...ys]
-  series: { label: string; color: string }[];
-  fmt?:   (seriesIdx: number, dataIdx: number | null) => string;
+function UPlotChart({ data, series, fmt, yFixed01, yRange, compact }: {
+  data:     any;
+  series:   { label: string; color: string }[];
+  fmt?:     (seriesIdx: number, dataIdx: number | null) => string;
+  yFixed01?: boolean;
+  yRange?:   [number, number];
+  compact?:  boolean;
 }) {
-  const host   = useRef<HTMLDivElement>(null);  // relative; the ONLY observed box
-  const mount  = useRef<HTMLDivElement>(null);  // absolute inset:0; uPlot mounts here
-  const tip    = useRef<HTMLDivElement>(null);  // hover tooltip
+  const host   = useRef<HTMLDivElement>(null);
+  const mount  = useRef<HTMLDivElement>(null);
+  const tip    = useRef<HTMLDivElement>(null);
   const plot   = useRef<uPlot | null>(null);
   const fmtRef = useRef(fmt);
+  const rngRef = useRef(yRange);
   useEffect(() => { fmtRef.current = fmt; });
+  useEffect(() => { rngRef.current = yRange; plot.current?.redraw(); }, [yRange?.[0], yRange?.[1]]);
 
   const sig = series.map(s => s.label + s.color).join("|");
 
   useEffect(() => {
-    const h = host.current, m = mount.current, tp = tip.current;
+    const h = host.current, m = mount.current;
     if (!h || !m) return;
+    if (plot.current) { plot.current.destroy(); plot.current = null; }  // guard: one instance only
+    m.innerHTML = "";
+    const fontPx = compact ? 8 : 10;
+    const yScale: any = yFixed01
+      ? { range: [0, 1] }
+      : { range: (_u: any, dmin: number, dmax: number) => {
+          const r = rngRef.current;
+          return r ? [r[0], r[1]] : [dmin, dmax];
+        } };
     const opts: any = {
       width:  h.clientWidth  || 600,
       height: h.clientHeight || 300,
       legend: { show: false },
+      padding: compact ? [3, 6, null, null] : [6, 10, null, null],
       cursor: { drag: { x: false, y: false }, points: { size: 5 } },
-      scales: { x: { time: false }, y: { range: [0, 1] } },
+      scales: {
+        x: { time: false, range: (_u: any, dmin: number, dmax: number) => [dmin, dmax] },
+        y: yScale,
+      },
       axes: [
-        { stroke: "#6b7280", font: "10px sans-serif",
+        { stroke: "#6b7280", font: fontPx + "px sans-serif", size: compact ? 24 : 34,
+          space: compact ? 40 : 60,
           grid: { stroke: "rgba(255,255,255,0.05)" }, ticks: { stroke: "rgba(255,255,255,0.08)" } },
-        { stroke: "#6b7280", font: "10px sans-serif",
+        { stroke: "#6b7280", font: fontPx + "px sans-serif", size: compact ? 30 : 40,
           grid: { stroke: "rgba(255,255,255,0.05)" }, ticks: { stroke: "rgba(255,255,255,0.08)" } },
       ],
       series: [
@@ -119,7 +83,8 @@ function UPlotChart({ data, series, fmt }: {
       ],
       hooks: {
         setCursor: [(u: any) => {
-          if (!tp) return;
+          const tp = tip.current, hostEl = host.current;
+          if (!tp || !hostEl) return;
           const idx = u.cursor.idx;
           if (idx == null) { tp.style.display = "none"; return; }
           const rows = series.map((s, i) =>
@@ -127,7 +92,15 @@ function UPlotChart({ data, series, fmt }: {
           ).join("");
           tp.innerHTML = `<div style="color:#6b7280;margin-bottom:3px">Ep ${u.data[0][idx]}</div>${rows}`;
           tp.style.display = "block";
-          tp.style.transform = `translate(${(u.cursor.left ?? 0) + 12}px, ${(u.cursor.top ?? 0) + 8}px)`;
+          const cl = u.cursor.left ?? 0, ct = u.cursor.top ?? 0;
+          const tw = tp.offsetWidth, th = tp.offsetHeight;
+          const hw = hostEl.clientWidth, hh = hostEl.clientHeight;
+          let x = cl + 12, y = ct + 8;
+          if (x + tw > hw) x = cl - tw - 12;
+          if (y + th > hh) y = ct - th - 8;
+          if (x < 0) x = 2;
+          if (y < 0) y = 2;
+          tp.style.transform = `translate(${x}px, ${y}px)`;
         }],
       },
     };
@@ -140,7 +113,7 @@ function UPlotChart({ data, series, fmt }: {
     ro.observe(h);
     return () => { ro.disconnect(); u.destroy(); plot.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sig]);
+  }, [sig, yFixed01, compact]);
 
   useEffect(() => { plot.current?.setData(data); }, [data]);
 
@@ -156,8 +129,48 @@ function UPlotChart({ data, series, fmt }: {
   );
 }
 
-// Per-series normalization for the combined view (each series scaled to [0,1] by
-// its own observed min/max; raw values kept in *_raw for the tooltip).
+// MiniChart — single raw series; y-domain comes from full-res data (stable vs Ep/pt).
+function MiniChart({ data, series, showFullHistory, range }: {
+  data:         ChartPoint[];
+  series:       typeof SERIES[0];
+  showFullHistory: boolean;
+  range:        { min: number; max: number };
+}) {
+  const isEpsilon = series.key === "epsilon";
+
+  const uplotData = useMemo(() => {
+    const xs = data.map(p => p.ep);
+    const ys = data.map(p => {
+      const v = (p as any)[series.key];
+      return (typeof v === "number" && !isNaN(v)) ? v : null;
+    });
+    return [xs, ys];
+  }, [data, series.key]);
+
+  const fmt = (_si: number, di: number | null) => {
+    if (di == null) return "—";
+    const v = (uplotData[1] as any[])[di];
+    return typeof v === "number" ? v.toFixed(4) : "—";
+  };
+
+  const yRange: [number, number] | undefined = isEpsilon ? undefined
+    : showFullHistory ? [0, range.max] : [range.min, range.max];
+
+  return (
+    <div className="mini-chart">
+      <div className="mini-chart-label" style={{ color: series.color }}>{series.label}</div>
+      <UPlotChart
+        data={uplotData}
+        series={[{ label: series.label, color: series.color }]}
+        fmt={fmt}
+        yFixed01={isEpsilon}
+        yRange={yRange}
+        compact
+      />
+    </div>
+  );
+}
+
 function buildNormalized(
   data: ChartPoint[],
   keys: string[],
@@ -280,6 +293,20 @@ function MetricsPanelBase({ metrics, chartData: liveData, selectedRunId, isRunni
     return rawData.slice(-1000);
   }, [rawData, showFullHistory, isRunning, selectedRunId]);
 
+  // Stable per-series y-domain from FULL-RES data (so Ep/pt smooths lines, never moves axes).
+  const fullRanges = useMemo(() => {
+    const r: Record<string, { min: number; max: number }> = {};
+    for (const s of SERIES) {
+      let mn = Infinity, mx = -Infinity, seen = false;
+      for (const p of displayData) {
+        const v = (p as any)[s.key];
+        if (typeof v === "number" && !isNaN(v)) { if (v < mn) mn = v; if (v > mx) mx = v; seen = true; }
+      }
+      r[s.key] = seen ? { min: mn, max: mx === mn ? mn + 1 : mx } : { min: 0, max: 1 };
+    }
+    return r;
+  }, [displayData]);
+
   const data = downsample(displayData, intervalSize);
   const visibleSeries = SERIES.filter(s => visible[s.key]);
 
@@ -301,6 +328,12 @@ function MetricsPanelBase({ metrics, chartData: liveData, selectedRunId, isRunni
     if (!s) return "—";
     const raw = normData[di]?.[`${s.key}_raw`];
     return typeof raw === "number" ? raw.toFixed(4) : "—";
+  };
+
+  const stepInterval = (dir: number) => {
+    const i = INTERVAL_OPTIONS.indexOf(intervalSize);
+    const ni = Math.min(INTERVAL_OPTIONS.length - 1, Math.max(0, (i < 0 ? 0 : i) + dir));
+    setIntervalSize(INTERVAL_OPTIONS[ni]);
   };
 
   return (
@@ -325,15 +358,20 @@ function MetricsPanelBase({ metrics, chartData: liveData, selectedRunId, isRunni
         <button className={cn("pill", showFullHistory && "pill--active")}
           onClick={() => setShowFullHistory(z => !z)}>Full</button>
 
-        <div className="toolbar-pills" style={{ alignItems: "center" }}>
+        <div className="toolbar-pills" style={{ alignItems: "center", gap: 4 }}>
           <span style={{ fontSize: 9, color: "var(--text3)", marginRight: 2 }}>Ep/pt</span>
-          {INTERVAL_OPTIONS.map(n => (
-            <button key={n}
-              className={cn("pill", intervalSize === n && "pill--active")}
-              onClick={() => setIntervalSize(n)}>
-              {n}
-            </button>
-          ))}
+          <select
+            value={intervalSize}
+            onChange={e => setIntervalSize(Number(e.target.value))}
+            onWheel={e => { e.preventDefault(); e.stopPropagation(); stepInterval(e.deltaY < 0 ? 1 : -1); }}
+            style={{
+              background: "#0f1117", color: "var(--text2, #cbd5e1)",
+              border: "1px solid #1e2535", borderRadius: 4,
+              fontSize: 10, padding: "2px 6px", outline: "none", cursor: "pointer",
+            }}
+          >
+            {INTERVAL_OPTIONS.map(n => <option key={n} value={n}>{n}</option>)}
+          </select>
         </div>
 
         <div className="series-toggles">
@@ -361,13 +399,14 @@ function MetricsPanelBase({ metrics, chartData: liveData, selectedRunId, isRunni
           visibleSeries.length === 0
             ? <div className="charts-empty">Select at least one metric above</div>
             : visibleSeries.map(s => (
-                <MiniChart key={s.key} data={data} series={s} showFullHistory={showFullHistory} />
+                <MiniChart key={s.key} data={data} series={s} showFullHistory={showFullHistory} range={fullRanges[s.key]} />
               ))
         ) : (
           <UPlotChart
             data={uplotData}
             series={visibleSeries.map(s => ({ label: s.label, color: s.color }))}
             fmt={uplotFmt}
+            yFixed01
           />
         )}
       </div>

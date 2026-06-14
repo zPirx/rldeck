@@ -77,3 +77,35 @@ LESSON: a freshly-added roadmap claim can go stale in the SAME session - re-veri
 ### NOT done (deliberate)
 - interactive_trainer.py:90 syntax fix -> ROADMAP s9 (offered as patch 004, Phase 1).
 - ruff `[tool.ruff.lint]` config migration + the 456 auto-fixes -> Phase 1.
+
+## 2026-06-14 - patches 008..012 + metrics uPlot migration (smooth metrics charts)
+
+### 008 - recharts ResponsiveContainer debounce
+ROOT:   resize fired a full recharts SVG re-measure/redraw every frame (FIX-ASAP).
+FIX:    debounce={100} on both ResponsiveContainers (commit redraw on settle).
+ANCHOR: <ResponsiveContainer width="100%" height="100%">
+SMOKE:  drag the right handle - chart holds during drag, redraws on release.
+LESSON: ResponsiveContainer debounces its own ResizeObserver - one prop covers all resize sources.
+NOTE:   superseded - MetricsPanel later migrated off recharts entirely.
+
+### 010 - READ_FIRST live-frontend / hot-reload workflow
+ROOT:   confusing install handoffs; server start/stop left implicit.
+FIX:    +s2.2 (server stays up; Vite HMR / uvicorn reload; restart only on new dep / entrypoint); s1 heredoc-over-artifact for rewrites; s14 scar.
+ANCHOR: "the running server IS the seam." / "= an inline ARTIFACT; the human saves it."
+SMOKE:  grep "2.2 LIVE FRONTEND" docs/READ_FIRST_CLAUDE.md
+
+### metrics: recharts -> uPlot (canvas) migration  [cat-rewrites, .bak chain in docs/.bak/]
+ROOT:   SVG-DOM reconcile of 10k-14k pts x N series can't resize/redraw at 60fps; point-cap rejected (lossy), spline rejected (overshoot).
+FIX:    MetricsPanel on uPlot canvas (combined + grid). Flexbox-safe: uPlot mounts ABSOLUTE inset:0, observe a separate host -> no infinite-resize loop. Legend off + custom setCursor tooltip (raw values, edge-flip). x pinned flush. Per-series y-domain from FULL-RES data (Ep/pt smooths line, never moves axis). Ep/pt as a wheel-able select. recharts dropped from this file.
+SMOKE:  14k run, Combined + Grid - live-smooth resize, crisp, hover; Ep/pt does NOT rescale axes.
+GOTCHA: uPlot in flex grows to infinity if sized off the element its ResizeObserver watches - mount absolute, observe host.
+GOTCHA: uPlot draws straight segments; recharts used type="monotone" (smoothed) - raw spiky data looks "doubled" (up+down strokes), not a bug.
+LESSON: stop guess-patching a chart - probe the data (the "axis vs highscore" mismatch was a different score field, not the chart).
+
+### 012 - ROADMAP checkout amend
+FIX:    FIX-ASAP moved s8 Phase 1 -> s4 baseline; s9 += KPI-panel UX + uplot dep/011/bak debt.
+
+### NOT done (deliberate)
+- 009 point cap (REVERTED) -> user keeps full data + Ep/pt control. logged ROADMAP s9.
+- 011 uPlot spline -> optional, NOT adopted (lines linear). patch file kept.
+- [UX] KPI panel tracks last-finished run, not gallery selection -> ROADMAP s9 (user to rethink).
