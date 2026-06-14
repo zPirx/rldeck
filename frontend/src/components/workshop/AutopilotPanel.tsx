@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "../Tooltip";
+import { AutopilotServerLog } from "./AutopilotServerLog";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const COLLAPSED_W   = 36;
@@ -82,6 +83,7 @@ interface InferenceOpts {
   input_rows:     number;
   include_tools:  boolean;
   include_thinking: boolean;
+  compact_threshold: number;
 }
 
 interface SoundSettings {
@@ -89,7 +91,6 @@ interface SoundSettings {
   startFile:    string;
   finishFile:   string;
   alertFile:    string;
-  autoEnable:   boolean;   // auto-enable autopilot when server comes online
   confirmDelete: boolean;  // require confirmation before destructive tool calls
 }
 
@@ -98,7 +99,6 @@ const DEFAULT_SOUND_SETTINGS: SoundSettings = {
   startFile:     "",
   finishFile:    "",
   alertFile:     "",
-  autoEnable:    false,
   confirmDelete: true,
 };
 
@@ -266,6 +266,15 @@ function MessageBubble({ msg, onToolToggle }: {
     );
   }
 
+  if (msg.role === "system") {
+    return (
+      <div className="ap-msg ap-msg--system"
+           style={{ fontSize: 9, color: "var(--text3)", fontFamily: "var(--font-mono)", padding: "2px 10px", opacity: 0.85 }}>
+        {msg.content}
+      </div>
+    );
+  }
+
   const isUser      = msg.role === "user";
   const isThinking  = msg.thinking;
 
@@ -378,10 +387,10 @@ function ToolActivityPanel({
   // Expanded: full log
   return (
     <div className="ap-activity-panel">
-      <div className="ap-activity-header">
+      <div className="ap-activity-header" onClick={() => setExpanded(false)} style={{ cursor: "pointer" }}>
         <span className="ap-activity-title">Tool Activity</span>
         <span className="ap-activity-count">{activities.length}</span>
-        <button className="ap-activity-collapse" onClick={() => setExpanded(false)}>
+        <button className="ap-activity-collapse" onClick={(e) => { e.stopPropagation(); setExpanded(false); }}>
           <ChevronDown size={10} />
         </button>
       </div>
@@ -460,6 +469,7 @@ function SettingsControls({
           { label: "Top-P",       key: "top_p"       as const, min: 0,   max: 1,     step: 0.05 },
           { label: "Max Tokens",  key: "max_tokens"  as const, min: 256, max: 16384, step: 256  },
           { label: "Input Rows",  key: "input_rows"  as const, min: 1,   max: 15,    step: 1    },
+          { label: "Compact at (tok)", key: "compact_threshold" as const, min: 2000, max: 60000, step: 1000 },
         ].map(p => (
           <div key={p.key} className="ap-inference-row">
             <span className="ap-inference-label">{p.label}</span>
@@ -544,18 +554,6 @@ function SettingsControls({
             letterSpacing: "0.07em", borderTop: "1px solid var(--border)", marginTop: 6 }}>
           Behaviour
         </div>
-        <div className="ap-inference-row">
-          <span className="ap-inference-label" title="Automatically enable autopilot when the LLM server comes online">
-            Auto-enable with server
-          </span>
-          <button
-            className={cn("toggle-switch", (opts as any).autoEnable_setting && "toggle-switch--on")}
-            style={{ transform: "scale(0.85)", transformOrigin: "right" }}
-            onClick={() => onChange({ autoEnable_setting: !(opts as any).autoEnable_setting } as any)}
-          >
-            <span className="toggle-knob" />
-          </button>
-        </div>
 
         {/* ── Guardrails ── */}
         <div style={{ padding: "8px 8px 4px", fontSize: 9, color: "var(--text3)", textTransform: "uppercase",
@@ -622,6 +620,7 @@ function SettingsControls({
 const DEFAULT_INFERENCE: InferenceOpts = {
   temperature: 0.6, top_p: 0.95, max_tokens: 4096, enable_thinking: false, thinking_budget: -1,
   input_rows: 2, include_tools: true, include_thinking: true,
+  compact_threshold: 24000,
 };
 
 function AutopilotPanelBase({ isRunning, width, onCollapse, onExpand }: Props) {
@@ -722,27 +721,12 @@ function AutopilotPanelBase({ isRunning, width, onCollapse, onExpand }: Props) {
           }
         }
         if (hist.length) setMessages(hist);
+        else setMessages([{ id: uid(), role: "system", content: "Connected - autopilot ready." }]);
       })
       .catch(() => {});
   }, []);
 
   // ── Auto-enable when LLM server comes online ────────────────────────────────
-  const prevServerOnline = useRef(false);
-  useEffect(() => {
-    if (!soundSettings.autoEnable) return;
-    const check = async () => {
-      try {
-        const d = await fetch("/api/llm/server/status").then(r => r.json());
-        if (d.running && !prevServerOnline.current && !enabled) {
-          setEnabled(true);
-        }
-        prevServerOnline.current = !!d.running;
-      } catch {}
-    };
-    check();
-    const id = setInterval(check, 5000);
-    return () => clearInterval(id);
-  }, [soundSettings.autoEnable, enabled]);
 
   // ── Sync inference opts to backend ─────────────────────────────────────────
   const pushInferenceOpts = useCallback(async (opts: InferenceOpts) => {
@@ -995,6 +979,11 @@ function AutopilotPanelBase({ isRunning, width, onCollapse, onExpand }: Props) {
         };
         setActivities(prev => [...prev, activity]);
         setLiveActivity(null);
+        break;
+      }
+
+      case "system": {
+        setMessages(prev => [...prev, { id: uid(), role: "system" as MsgRole, content: data.content || "" }]);
         break;
       }
 
@@ -1255,6 +1244,7 @@ function AutopilotPanelBase({ isRunning, width, onCollapse, onExpand }: Props) {
 
       {/* Tool activity panel */}
       <ToolActivityPanel activities={activities} liveActivity={liveActivity} />
+      <AutopilotServerLog />
 
           </div>
   );

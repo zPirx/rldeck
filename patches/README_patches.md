@@ -173,3 +173,54 @@ LESSON: global autoscroll for new/streaming, per-element scroll for in-place rev
 ### NOT done (deliberate)
 - session_start.sh V1->V2 ref-sweep -> owed (needs the script source).
 - context-spine completion (compaction/eviction) -> ROADMAP V2 Phase 2 (frontier).
+
+## 2026-06-14 - patches 030-036 (Phase 2: context compaction spine + autopilot UI)
+
+### 030 - compaction pure-module port
+ROOT:   Phase 2 frontier needed the compaction spine; dev-center source present but AUTOPILOT_PORT_PLAN.md absent on disk.
+FIX:    ported compaction.py (find_cut_point/estimate_tokens/serialize_conversation) -> autopilot/context/compaction.py; store_compaction subset (load_active_context/save_compaction_summary/_summary_message_from_row, active_restore_ceiling stubbed) -> autopilot/store/store_compaction.py. Imports rewired to rldeck store_db + autopilot.context.tokenizer; sync summarizer + skills-token fns NOT ported.
+ANCHOR: new files (cat heredoc).
+SMOKE:  find_cut_point synthetic + load_active_context(default) exercises summaries/chat_turns columns + TF-free.
+LESSON: the manager owns the single size number (006/007); compaction stays per-message-estimate only.
+
+### 031a - the fold engine
+FIX:    mark_out_of_context (in_context=0 writer) -> history.py; async compact_messages(injected summarizer) -> store_compaction.py (segmented: prior summaries stand, never re-summarized).
+SMOKE:  synthetic over-threshold session folds 5->3, summary persisted, raw evicted, TF-free.
+GOTCHA: the smoke wrote into the LIVE autopilot_store.db (cleaned in 032).
+
+### 031b - pre-call loop wiring
+FIX:    maybe_compact_history manager method (connector-backed async summarizer + load_active_context reload) + guarded call at the top of routers/autopilot.py _run_agent_loop.
+ANCHOR: "if await manager.maybe_compact_history", "def record_prompt_tokens".
+SMOKE:  stub-connector fold over/under threshold; dict-native reload.
+GOTCHA: model hard context (n_ctx) not surfaced in the autopilot layer -> used a soft compact_threshold (24000) instead of compute_suspend_floor; hard-aware floor deferred (s9).
+
+### 032 - cleanup smoke sessions (maintenance)
+ROOT:   030/031 state-mutating smokes wrote __*smoke*__ sessions into the live db; global seq outranked 'default'; resume-most-recent loaded a SMOKE session into the live agent (the stuck "29,972" / blank token count).
+FIX:    backup db + DELETE %smoke% sessions across events/chat_turns/summaries; reload default.
+GOTCHA: "python patches/NN.py" puts patches/ (not repo root) on sys.path -> first version's "import apps" failed; compute the db path directly from __file__.
+LESSON: state-mutating smokes must target an ISOLATED db; patch scripts importing apps/src need sys.path.insert(0, ROOT). (READ_FIRST s14)
+
+### 033 - compaction setting + auto-enable cleanup (frontend)
+FIX:    "Compact at (tok)" slider on inferenceOpts (rides /chat -> 031b); removed the inert "Auto-enable with server" switch + its effect/field/default.
+ANCHOR: include_thinking/input_rows; autoEnable_setting; prevServerOnline.
+
+### 034 - system messages (C)
+FIX:    backend _sse("system") after a fold; frontend system render branch + case "system" dispatch + welcome on empty-history mount.
+ANCHOR: maybe_compact_history block; "const isUser"; 'case "error"'; "if (hist.length)".
+
+### 035 - wire AutopilotServerLog (frontend)
+FIX:    new AutopilotServerLog strip polling /server/logs, mounted below ToolActivityPanel; rows/font controls added to LLMServerTab.
+GOTCHA: number inputs broken + per-component delta-state (both fixed in 036).
+
+### 036 - shared server-log + spinners + clickable headers
+ROOT:   each panel held the log in local state + its own poller; unmount wiped state and the delta endpoint consumed lines once -> both panels blank on tab switch.
+FIX:    module-level useServerLog hook (one buffer + one poller, survives unmount); LLMServerTab uses it (dropped its poller); dark NumSpin stepper (mousewheel + buttons); whole expanded headers clickable to collapse.
+ANCHOR: usePersistentState import; logLines useState; the isRunning log effect; ServerLog onClear; ServerLog fn def; the input block; ap-activity-header.
+LESSON: a controlled number input that clamps every keystroke jumps to garbage (empty->NaN->min); use a stepper.
+
+### NOT done (deliberate)
+- Phase 2 patch 4: manifest + evict/restore/drop as AGENT tools + inspector-panel backend -> ROADMAP s8 (now the frontier).
+- hard-aware compute_suspend_floor (needs n_ctx surfaced) -> ROADMAP s9.
+- guardrails (confirm delete/start/stop/edit) -> "pending approvals" panel + in-chat confirm dialogs (Phase 4 one-gate/registry + Phase 6 pending_diffs) -> ROADMAP s8/s9.
+- enrich the compaction system message with N->M token counts -> ROADMAP s9.
+- orphan "// Poll log lines when running" comment left in LLMServerTab (anchor-ASCII tradeoff) -> ROADMAP s9.

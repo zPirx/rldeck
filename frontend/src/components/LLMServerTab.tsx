@@ -15,6 +15,7 @@
 //   GET  /api/llm/server/logs      → { lines: string[] }   (new lines since last poll)
 
 import { usePersistentState } from "@/hooks/usePersistentState";
+import { useServerLog } from "@/hooks/useServerLog";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Play, Square, Save, RefreshCw, Copy, Check, Wifi, WifiOff, AlertTriangle, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -214,6 +215,31 @@ function CommandPreview({ command, workDir }: { command: string; workDir?: strin
 
 // ── Server log ─────────────────────────────────────────────────────────────────
 
+function NumSpin({ value, onChange, min, max }: { value: number; onChange: (v: number) => void; min: number; max: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const clamp = (v: number) => Math.max(min, Math.min(max, v));
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => { e.preventDefault(); onChange(clamp(value + (e.deltaY < 0 ? 1 : -1))); };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [value]);
+  const btn: React.CSSProperties = {
+    background: "var(--surface3, var(--surface2))", border: "none", color: "var(--text2)",
+    cursor: "pointer", width: 16, height: 16, fontSize: 11, lineHeight: "14px", padding: 0,
+  };
+  return (
+    <span ref={ref} title="scroll to adjust"
+      style={{ display: "inline-flex", alignItems: "center", border: "1px solid var(--border)",
+               borderRadius: 3, background: "var(--surface2, var(--bg))", overflow: "hidden", height: 16 }}>
+      <button style={btn} onClick={() => onChange(clamp(value - 1))}>-</button>
+      <span style={{ minWidth: 20, textAlign: "center", color: "var(--text)", fontSize: 10, fontFamily: "var(--font-mono)" }}>{value}</span>
+      <button style={btn} onClick={() => onChange(clamp(value + 1))}>+</button>
+    </span>
+  );
+}
+
 function ServerLog({ lines, onClear, height }: { lines: string[]; onClear: () => void; height: number }) {
   const [copied, setCopied]   = useState(false);
   const [autoScroll, setAutoScroll] = useState(true);
@@ -270,11 +296,13 @@ function ServerLog({ lines, onClear, height }: { lines: string[]; onClear: () =>
 export function LLMServerTab() {
   const [models, setModels]         = useState<ModelConfig[]>([]);
   const [lastModelName, setLastModelName] = usePersistentState("rldeck_llm_model", "");
+  const [apLogRows, setApLogRows] = usePersistentState("rldeck_serverlog_rows", 8);
+  const [apLogFont, setApLogFont] = usePersistentState("rldeck_serverlog_font", 9);
   const [config, setConfig]         = useState<ModelConfig | null>(null);
   const [params, setParams]         = useState<Record<string, string>>({});
   const [serverState, setServerState] = useState<ServerState>("stopped");
   const [serverStatus, setServerStatus] = useState<ServerStatus>({ running: false, pid: null, uptime_s: null });
-  const [logLines, setLogLines]     = useState<string[]>([]);
+  const [logLines, clearLog]        = useServerLog();
   const [loadingModels, setLoadingModels] = useState(false);
   const [saving, setSaving]         = useState(false);
   const [saveOk, setSaveOk]         = useState(false);
@@ -352,14 +380,7 @@ export function LLMServerTab() {
   }, []);
 
   // ── Poll log lines when running ───────────────────────────────────────────
-  useEffect(() => {
-    if (!isRunning) return;
-    const id = setInterval(async () => {
-      const data = await fetch("/api/llm/server/logs").then(r => r.json()).catch(() => null);
-      if (data?.lines?.length) setLogLines(l => [...l, ...data.lines].slice(-2000));
-    }, 400);
-    return () => clearInterval(id);
-  }, [isRunning]);
+
 
   // ── Actions ───────────────────────────────────────────────────────────────
   const startServer = async () => {
@@ -504,7 +525,14 @@ export function LLMServerTab() {
 
       {/* ── Bottom: server log ── */}
       <div className="resize-handle-h" onMouseDown={startLogResize} />
-      <ServerLog lines={logLines} onClear={() => setLogLines([])} height={logHeight} />
+      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "2px 8px", fontSize: 9, color: "var(--text3)", fontFamily: "var(--font-mono)" }}>
+        <span>Autopilot log strip:</span>
+        <label style={{ display: "flex", alignItems: "center", gap: 4 }}>rows
+          <NumSpin value={apLogRows} min={3} max={40} onChange={setApLogRows} /></label>
+        <label style={{ display: "flex", alignItems: "center", gap: 4 }}>font
+          <NumSpin value={apLogFont} min={7} max={16} onChange={setApLogFont} /></label>
+      </div>
+      <ServerLog lines={logLines} onClear={clearLog} height={logHeight} />
     </div>
   );
 }

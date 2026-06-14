@@ -105,3 +105,23 @@ def list_sessions():
             "GROUP BY e.session_id ORDER BY MAX(e.seq) DESC").fetchall()]
     finally:
         c.close()
+
+
+def mark_out_of_context(turn_ids, session_id):
+    """patch031a: fold raw turns into a summary by setting in_context=0.
+    Append-only - rows stay, only the flag flips (reversible). Returns the
+    count of turns updated."""
+    if not turn_ids:
+        return 0
+    from apps.rldeck.api.services.autopilot.store.store_db import connect
+    c = connect()
+    try:
+        n = 0
+        for tid in turn_ids:
+            cur = c.execute(
+                "UPDATE chat_turns SET in_context=0 WHERE event_id=?", (tid,))
+            n += cur.rowcount
+        c.commit()
+        return n
+    finally:
+        c.close()

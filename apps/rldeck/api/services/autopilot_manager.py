@@ -700,6 +700,56 @@ class AutopilotManager:
             "source":        "server_exact" if _exact else "estimate",
         }
 
+    async def maybe_compact_history(self, connector, options=None):
+        """patch031b: fold the active context when it exceeds the soft
+        threshold; returns True if a fold happened (caller refreshes history).
+        Soft threshold only - the model hard context size (n_ctx) is not
+        surfaced in the autopilot layer yet, so the hard-aware suspend floor
+        (compute_suspend_floor) is deferred (ROADMAP s9). Best-effort: a
+        summarizer/LLM failure raises out and the caller proceeds unfolded."""
+        from apps.rldeck.api.services.autopilot.store.store_compaction import (
+            load_active_context, compact_messages,
+        )
+        from apps.rldeck.api.services.autopilot.context.compaction import estimate_tokens
+        from apps.rldeck.api.services.autopilot.codec import convert_to_llm
+
+        opts = options or {}
+        threshold = int(opts.get("compact_threshold", 24000))
+        keep_recent = int(opts.get("keep_recent_tokens", 20000))
+        keep_head = int(opts.get("keep_head_turns", 2))
+
+        msgs = load_active_context(self._session_id)
+        current = getattr(self, "_last_prompt_tokens", 0) or sum(
+            estimate_tokens(m) for m in msgs)
+        if current <= threshold:
+            return False
+
+        async def _summarize(text):
+            prompt = ("Summarize the following conversation history. Focus "
+                      "strictly on: 1) the user's original goal 2) decisions "
+                      "made 3) current progress 4) important context "
+                      "discovered.\n\nCONVERSATION:\n" + text)
+            sopts = {"temperature": 0.3, "enable_thinking": False, "max_tokens": 2048}
+            acc = []
+            async for delta in connector.stream_completion_async(
+                    messages=[{"role": "user", "content": prompt}],
+                    tools=None, options=sopts):
+                piece = delta.get("content")
+                if piece:
+                    acc.append(piece)
+            return "".join(acc) or "[summary unavailable]"
+
+        new_msgs = await compact_messages(
+            msgs, _summarize, self._session_id,
+            keep_recent_tokens=keep_recent, keep_head_turns=keep_head)
+        if len(new_msgs) >= len(msgs):
+            return False
+        self._session_history = convert_to_llm(load_active_context(self._session_id))
+        self._last_prompt_tokens = 0
+        logger.info("[autopilot] compacted session %s: %d -> %d msgs",
+                    self._session_id, len(msgs), len(new_msgs))
+        return True
+
     def record_prompt_tokens(self, n: Any) -> None:
         """patch007: store the server exact prompt_tokens from the last
         completion usage chunk. estimate_tokens prefers it (it includes the

@@ -237,6 +237,14 @@ async def _run_agent_loop(
 
     while round_count < max_tool_rounds:
         round_count += 1
+        # patch031b: pre-call context compaction (fold long sessions)
+        try:
+            if await manager.maybe_compact_history(connector, opts):
+                history = manager.get_history()
+                yield _sse("system", {"content": "Context compacted - older turns summarized to free space."})
+        except Exception as _ce:
+            import logging
+            logging.getLogger("autopilot").warning("compaction skipped: %s", _ce)
         accumulator   = _ToolCallAccumulator()
         text_buffer   = ""
         finish_reason = "stop"
