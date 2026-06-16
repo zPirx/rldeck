@@ -357,3 +357,17 @@ LESSON: confirm a column exists on disk before SELECTing it.
 - n_ctx surfacing + budget gauge + suspend floor -> ROADMAP s8/s9 (n_ctx not surfaced; LLM server down -> unverifiable now).
 - compact-now endpoint + autopilot-header compact/suspend controls -> ROADMAP s8.
 - token memo (per-turn %), Files index, Skills section, evict/restore/pin endpoints -> ROADMAP s8.
+
+## 2026-06-17 - patch 057 (LLM panel Start fix)
+
+### 057 - LLM panel Start hung on 'starting', never POSTed
+ROOT:   startServer/stopServer called setLogLines, but useServerLog() returns [logLines, clearLog] (no setter) -> ReferenceError aborted the handler before fetch().
+FIX:    removed the 5 dead setLogLines(...) calls (line-based, indentation-safe).
+ANCHOR: substring 'setLogLines(' x5.
+SMOKE:  reload panel -> click Start -> spawn watcher sees /bin/sh -c ./llama-server; panel goes Online; useServerLog streams llama.cpp output.
+GOTCHA: a backend curl to /server/start ALWAYS worked - the bug was frontend-only; the browser Console named it in one click. A passing backend probe != the UI works.
+LESSON: for a 'panel/button fails' report, reproduce the UI path (Console/Network) before trusting an equivalent curl.
+
+### NOT done (deliberate)
+- serverState never times out of 'starting'; orphan-lockout/empty-log; [system] msgs dropped -> ROADMAP s9.
+- patches 055 (orphan-takeover, wrong cause) + 056 (dup const) reverted + removed.
