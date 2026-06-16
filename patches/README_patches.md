@@ -224,3 +224,24 @@ LESSON: a controlled number input that clamps every keystroke jumps to garbage (
 - guardrails (confirm delete/start/stop/edit) -> "pending approvals" panel + in-chat confirm dialogs (Phase 4 one-gate/registry + Phase 6 pending_diffs) -> ROADMAP s8/s9.
 - enrich the compaction system message with N->M token counts -> ROADMAP s9.
 - orphan "// Poll log lines when running" comment left in LLMServerTab (anchor-ASCII tradeoff) -> ROADMAP s9.
+
+## 2026-06-16 - patches 037-038 (context eviction overlay + workflow)
+
+### 037 - eviction overlay store module
+ROOT:   Phase 2 eviction half needs the producers; load_active_context already honors in_context=2 + stub.
+FIX:    new autopilot/store/store_files.py - evict_turns/restore_evicted (verbatim minus the absent memo) + evicted_stubs/evicted_turn_ids reads.
+ANCHOR: new file (no anchor); ast.parse + no-clobber guard in --dry-run.
+SMOKE:  isolated db copy - evict flips 1->2 + sets stub with content verbatim; restore 2->1 clears stub, bytes intact.
+GOTCHA: dev-center invalidate_loaded_files_memo is absent here (loaded-files index is Phase 5) - dropped from the port.
+LESSON: the baton said "unstub active_restore_ceiling" but that stub is the snapshot-restore ceiling, NOT eviction - eviction needs no ceiling; left stubbed.
+
+### 038 - READ_FIRST recon convention
+ROOT:   recon delivery convention unpinned; a /tmp scratch script broke an auto-send terminal.
+FIX:    s1 bullet (recon runs as a bash-over-stdin heredoc; only patches/NN.py written to disk) + matching s14 scar.
+ANCHOR: the "1.1 Single-clipboard heredoc" header + the s14 always-on-toggle scar line.
+GOTCHA: first cut's anchor spanned an on-disk line wrap (65/66) -> 0 matches; re-anchored on the header (cat -A scar).
+
+### NOT done (deliberate)
+- context_manifest -> patch 5 (needs estimate_tokens). ROADMAP s8 Phase 2.
+- drop_turns -> needs set_turn_status_range (unported). ROADMAP s9.
+- evict/restore tool registration -> patch 5 (needs the execute_tool dispatch probe). ROADMAP s8.
