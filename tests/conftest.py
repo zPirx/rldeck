@@ -1,33 +1,21 @@
-# tests/conftest.py
-
+"""Shared fixtures. The isolated-store fixture is the spine of the suite:
+state-mutating tests NEVER touch the live autopilot_store.db (s14 ghost scar)."""
+import sys
+from pathlib import Path
 import pytest
 
-@pytest.fixture(scope="session", autouse=True)
-def register_all_components():
-    """
-    This fixture runs once per test session and automatically imports all
-    modules containing component registrations. This ensures that all global
-    registries (for environments, agents, algorithms, etc.) are populated
-    before any tests that might need them are executed.
-    """
-    try:
-        # Core environment and ruleset registrations
-        import src.engine.environments.grid_world.grid_world_env
-        import src.engine.rulesets.snake.snake_ruleset
-        import src.engine.rules.food_spawner
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
-        # Feature extractor registrations
-        import src.engine.features.core_grid.extractor
-        import src.engine.features.multi_agent.extractor
-        import src.engine.features.objective.extractor
-        import src.engine.features.snake_body.extractor
 
-        # Agent and Algorithm registrations
-        import src.agents.dqn.dqn_agent
-        import src.agents.marl.maddpg_agent
-        import src.agents.ppo.ppo_agent
-        import src.agents.dqn.algorithms
-        import src.agents.ppo.ppo_algorithm
-
-    except ImportError as e:
-        pytest.fail(f"Failed to import a module required for component registration: {e}")
+@pytest.fixture
+def store(tmp_path, monkeypatch):
+    """Throwaway autopilot store. store_db.db_path() reads RLDECK_PROJECT_ROOT
+    at call time, so pointing it here gives each test a fresh schema; connect()
+    runs _migrate on first open."""
+    monkeypatch.setenv("RLDECK_PROJECT_ROOT", str(tmp_path))
+    (tmp_path / "data" / "db").mkdir(parents=True, exist_ok=True)
+    from apps.rldeck.api.services.autopilot.store import store_db
+    store_db.connect().close()  # force schema build against the isolated path
+    return tmp_path
