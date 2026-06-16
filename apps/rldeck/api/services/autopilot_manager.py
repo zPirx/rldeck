@@ -884,16 +884,28 @@ class AutopilotManager:
 
     # ── Tool: get_status ──────────────────────────────────────────────────────
 
+    def _refresh_active_context(self) -> None:
+        """patch060: rebuild the live in-memory context from the store after a
+        context-mutating tool (evict/restore) so the change applies on the NEXT
+        LLM round, not next turn, and estimate_tokens/get_context reflect it at
+        once. Mirrors maybe_compact_history's post-fold refresh."""
+        from apps.rldeck.api.services.autopilot.store.store_compaction import load_active_context
+        from apps.rldeck.api.services.autopilot.codec import convert_to_llm
+        self._session_history = convert_to_llm(load_active_context(self._session_id))
+        self._last_prompt_tokens = 0
+
     async def _tool_evict_context(self, args: Dict[str, Any]) -> Dict[str, Any]:
         from apps.rldeck.api.services.autopilot.store.store_files import evict_turns
         turn_ids = args.get("turn_ids") or []
         n = evict_turns(turn_ids, self._session_id, stub=args.get("stub"))
+        self._refresh_active_context()
         return {"evicted": n, "turn_ids": turn_ids}
 
     async def _tool_restore_context(self, args: Dict[str, Any]) -> Dict[str, Any]:
         from apps.rldeck.api.services.autopilot.store.store_files import restore_evicted
         turn_ids = args.get("turn_ids") or []
         n = restore_evicted(turn_ids, self._session_id)
+        self._refresh_active_context()
         return {"restored": n, "turn_ids": turn_ids}
 
     def get_context_manifest(self) -> List[Dict[str, Any]]:

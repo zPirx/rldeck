@@ -101,6 +101,30 @@ async def get_server_status():
         uptime = time.time() - p.create_time() if is_orphan else (time.time() - server_state.start_time if server_state.start_time else 0)
         return {"running": True, "pid": p.pid, "uptime_s": int(uptime), "orphaned": is_orphan}
     return {"running": False, "pid": None, "uptime_s": None}
+
+@router.get("/server/props")
+async def get_server_props():
+    """patch059: surface real n_ctx from llama.cpp /props for the context gauge
+    denominator. Degrades to n_ctx=None when the server is down (no 500)."""
+    import json
+    import asyncio
+    import urllib.request
+
+    base = os.environ.get("RLDECK_LLAMA_URL", "http://localhost:8080")
+
+    def _fetch():
+        with urllib.request.urlopen(f"{base}/props", timeout=3) as r:
+            return json.loads(r.read().decode("utf-8"))
+
+    try:
+        data = await asyncio.to_thread(_fetch)
+    except Exception:
+        return {"running": False, "n_ctx": None}
+    gen = data.get("default_generation_settings", {}) or {}
+    n_ctx = gen.get("n_ctx", data.get("n_ctx"))
+    return {"running": True, "n_ctx": n_ctx}
+
+
 @router.post("/server/start")
 async def start_server(req: StartServerRequest):
     """Spawns the llama.cpp server and wires up the logging thread."""
