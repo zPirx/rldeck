@@ -386,7 +386,6 @@ export function LLMServerTab() {
   const startServer = async () => {
     if (!command) return;
     setServerState("starting");
-    setLogLines(["[system] Launching server…"]);
     try {
       const res = await fetch("/api/llm/server/start", {
         method: "POST",
@@ -396,14 +395,11 @@ export function LLMServerTab() {
       if (res.pid) {
         setServerState("running");
         setServerStatus(s => ({ ...s, running: true, pid: res.pid }));
-        setLogLines(l => [...l, `[system] Started · PID ${res.pid}`]);
       } else {
         setServerState("error");
-        setLogLines(l => [...l, `[error] Start failed: ${res.detail ?? "unknown"}`]);
       }
     } catch (e) {
       setServerState("error");
-      setLogLines(l => [...l, `[error] ${e}`]);
     }
   };
 
@@ -412,7 +408,6 @@ export function LLMServerTab() {
       await fetch("/api/llm/server/stop", { method: "POST" });
       setServerState("stopped");
       setServerStatus(s => ({ ...s, running: false, pid: null }));
-      setLogLines(l => [...l, "[system] Server stopped."]);
     } catch {}
   };
 
