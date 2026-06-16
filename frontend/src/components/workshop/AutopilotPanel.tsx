@@ -175,12 +175,15 @@ function TokenCounter({ refreshKey }: { refreshKey: number }) {
   const [tokens, setTokens] = useState({ system_prompt: 0, conversation: 0, total: 0 });
 
   useEffect(() => {
-    fetch(`${AP_BASE}/context`).then(r => r.json()).then(d => setTokens(d.tokens)).catch(() => {});
+    const load = () => fetch(`${AP_BASE}/context`).then(r => r.json()).then(d => setTokens(d.tokens)).catch(() => {});
+    load();
+    const _id = window.setInterval(load, 5000);
+    return () => window.clearInterval(_id);
   }, [refreshKey]);
 
   return (
-    <div className="ap-token-counter" title={`System: ~${tokens.system_prompt} · Chat: ~${tokens.conversation}`}>
-      ~{tokens.total.toLocaleString()} tokensens
+    <div className="ap-token-counter" title={`System: ${tokens.system_prompt} · Chat: ${tokens.conversation}`}>
+      {tokens.total.toLocaleString()} tokens
     </div>
   );
 }

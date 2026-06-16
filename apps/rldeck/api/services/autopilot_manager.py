@@ -728,12 +728,19 @@ class AutopilotManager:
             sys_toks  = len(self._system_prompt) // 4
             chat_toks = sum(len(str(m.get("content", ""))) for m in self._session_history) // 4
         _exact = getattr(self, "_last_prompt_tokens", 0) or 0
+        try:
+            import json as _json
+            from apps.rldeck.api.services.autopilot.context.tokenizer import get_counter
+            tool_toks = get_counter("qwen3").count_text(_json.dumps(TOOL_SCHEMAS))
+        except Exception:
+            tool_toks = 2576  # patch061: qwen3 schema-floor fallback (24 schemas)
         return {
             "system_prompt": sys_toks,
             "conversation":  chat_toks,
-            "estimate_total": sys_toks + chat_toks,
+            "tools":         tool_toks,
+            "estimate_total": sys_toks + chat_toks + tool_toks,
             "server_exact":  _exact or None,
-            "total":         _exact or (sys_toks + chat_toks),
+            "total":         _exact or (sys_toks + chat_toks + tool_toks),
             "source":        "server_exact" if _exact else "estimate",
         }
 
