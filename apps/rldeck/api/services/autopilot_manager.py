@@ -1694,7 +1694,7 @@ class AutopilotManager:
             try:
                 from src.utils.metadata_manager import MetadataManager
                 mm = MetadataManager()
-                mm.delete_run(run_id)
+                mm.delete_training_run(run_id)
                 # Also attempt to remove output folder
                 output_dir = _find_output_dir(run_id)
                 if output_dir and output_dir.exists():

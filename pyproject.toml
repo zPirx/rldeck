@@ -37,7 +37,7 @@ ignore = ["E501"]
 testpaths = ["tests"]
 python_files = "test_*.py"
 asyncio_mode = "auto"
-addopts = "-p no:warnings --strict-markers"
+addopts = "-p no:warnings --strict-markers --ignore=tests/tui"
 
 [build-system]
 requires = ["maturin>=1.4,<2.0"]

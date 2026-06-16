@@ -299,3 +299,38 @@ LESSON: a misfiled doc (port plan under dev_center_ref/) cost a re-paste - sessi
 - Froze 24 dev-center modules into docs/dev_center_ref/code/ before /home/dave/Progs/dev-center goes out of reach: gate=tool_registry.py, sandbox=sandbox_policy.py, redaction=secret_scan.py, skills=store_skills.py + patches 190..208, loop=ai_client.py, full store family.
 - docs/AGENT_PIPELINE_REF.md maps ported-vs-owed + the 3-layer security model (path jail + secret redaction + mode/skill-authority).
 - Removed 3 venv name-collision impostors (codec/tokenizer/skills .py).
+
+## 2026-06-16 - patches 047-050 (manifest endpoint + autopilot test lane)
+
+### 047 - manifest endpoint
+ROOT:   panel needs per-turn context state but only /context (tokens) was exposed
+FIX:    GET /api/autopilot/manifest -> manager.get_context_manifest() -> store_cleanup.context_manifest (one data path)
+ANCHOR: "async def _tool_context_manifest", '@router.get("/system_prompt")'
+SMOKE:  curl /api/autopilot/manifest -> items[] with state/pinned/is_duplicate_of
+LESSON: reuse the tool's backend for the HTTP read - no second data path (0.3 spirit)
+
+### 048 - spine test suite
+ROOT:   no autopilot tests (Phase 1 owed); persistence/eviction invariants unverified
+FIX:    isolated-store fixture (RLDECK_PROJECT_ROOT=tmp) + persistence/eviction/manifest tests (6)
+ANCHOR: new files tests/conftest.py + tests/test_autopilot_spine.py
+SMOKE:  pytest tests/test_autopilot_spine.py -> 6 passed
+GOTCHA: every state-mutating test MUST set RLDECK_PROJECT_ROOT (s14 ghost) - the fixture is the spine
+LESSON: drive turns through from_llm_dict/convert_to_llm, not raw dataclasses - tests survive schema churn
+
+### 049 - dispatch/guardrail tests + delete-run fix
+ROOT:   execute_confirmed_action called mm.delete_run (nonexistent) -> AttributeError on confirmed delete
+FIX:    inline sed mm.delete_run -> mm.delete_training_run (line 1697); + one-gate dispatch/guardrail tests
+ANCHOR: inline sed 'mm\.delete_run('
+SMOKE:  pytest dispatch -> gate routes/rejects unknown, delete pauses for confirmation
+GOTCHA: the GATE path (_tool_delete_run) was already correct; only the confirmed-execute path was broken
+
+### 050 - async-lane fix + TUI quarantine + delete regression
+ROOT:   pytest-asyncio absent -> async tests had no runner; frozen-TUI tests broke collection
+FIX:    asyncio.run wrappers (plugin-independent lane); addopts += --ignore=tests/tui; +confirmed-delete regression test
+ANCHOR: cat> tests/test_autopilot_dispatch.py rewrite; sed '--strict-markers"'
+SMOKE:  pytest spine+dispatch -> 11 passed
+LESSON: asyncio.run keeps the cheap lane self-contained - immune to the s2 plugin-absent-inert scar
+
+### NOT done (deliberate)
+- 6 core-test collection errors (agents/core/features/training) -> ROADMAP s9 (PyO3/TF env debt, Phase 1)
+- confirmed-delete regression mocks MetadataManager + _find_output_dir -> no real run / output dir touched
