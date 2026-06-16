@@ -492,6 +492,13 @@ async def get_context():
     }
 
 
+@router.get("/manifest")
+async def get_manifest():
+    """Per-turn context manifest (state/dedup/pin) - the ONE data path the
+    Context Management panel reads. Reuses store_cleanup.context_manifest."""
+    return {"items": get_manager().get_context_manifest()}
+
+
 @router.get("/system_prompt")
 async def get_system_prompt():
     return {"system_prompt": get_manager().get_system_prompt()}

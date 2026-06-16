@@ -896,6 +896,11 @@ class AutopilotManager:
         n = restore_evicted(turn_ids, self._session_id)
         return {"restored": n, "turn_ids": turn_ids}
 
+    def get_context_manifest(self) -> List[Dict[str, Any]]:
+        """Public read for GET /api/autopilot/manifest (panel data path)."""
+        from apps.rldeck.api.services.autopilot.store.store_cleanup import context_manifest
+        return context_manifest(self._session_id)
+
     async def _tool_context_manifest(self, args: Dict[str, Any]) -> Dict[str, Any]:
         from apps.rldeck.api.services.autopilot.store.store_cleanup import context_manifest
         return {"items": context_manifest(self._session_id)}
