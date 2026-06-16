@@ -137,6 +137,14 @@ TOOL_SCHEMAS: List[Dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "context_manifest",
+            "description": "List the turns in the current session with their context state (active/evicted/folded), pinned flag, and a short preview. Use this to choose event_ids to pass to evict_context or restore_context.",
+            "parameters": {"type": "object", "properties": {}, "required": []},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "evict_context",
             "description": "Evict one or more turns from the active context to reclaim tokens (reversible). The turn's raw content is preserved; a short stub is shown in its place until restored. Pass event_ids from the context manifest.",
             "parameters": {
@@ -840,6 +848,7 @@ class AutopilotManager:
     async def execute_tool(self, name: str, args: Dict[str, Any]) -> Dict[str, Any]:
         """Dispatch a tool call by name. Returns a structured result dict."""
         dispatch = {
+            "context_manifest":            self._tool_context_manifest,
             "evict_context":               self._tool_evict_context,
             "restore_context":             self._tool_restore_context,
             "get_status":                  self._tool_get_status,
@@ -886,6 +895,10 @@ class AutopilotManager:
         turn_ids = args.get("turn_ids") or []
         n = restore_evicted(turn_ids, self._session_id)
         return {"restored": n, "turn_ids": turn_ids}
+
+    async def _tool_context_manifest(self, args: Dict[str, Any]) -> Dict[str, Any]:
+        from apps.rldeck.api.services.autopilot.store.store_cleanup import context_manifest
+        return {"items": context_manifest(self._session_id)}
 
     async def _tool_get_status(self, args: Dict[str, Any]) -> Dict[str, Any]:
         status = self._training_manager.get_status()
