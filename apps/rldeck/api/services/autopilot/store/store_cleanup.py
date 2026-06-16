@@ -1,14 +1,17 @@
-"""Context manifest read (manifest v0). The destructive cleanup family
+"""Context manifest read (manifest v0 + dedup). The destructive cleanup family
 (drop/delete) is deferred - it needs set_turn_status_range, still unported (s9).
 This file holds only the pure-read manifest for now. One-way dep on the spine."""
+import hashlib
 from apps.rldeck.api.services.autopilot.store.store_db import connect
 
 
 def context_manifest(session_id):
     """One cheap read: each chat turn's assembly flags so the agent (and later the
     inspector panel) can choose eviction targets - feeds evict_context. Pure read,
-    never raises. Subset of dev-center's manifest; token/dedup/staleness fields are
-    added when the inspector backend lands."""
+    never raises. is_duplicate_of = exact (length, sha1) match to the LOWEST-seq
+    identical body (deterministic algorithm, not a heuristic), so the agent can
+    evict redundant copies. Token/in_assembler/staleness fields are added when the
+    inspector backend lands (needs the assembler's _message_from_row)."""
     c = connect()
     try:
         rows = c.execute(
@@ -22,15 +25,24 @@ def context_manifest(session_id):
     finally:
         c.close()
     items = []
+    seen = {}  # (len, sha1) -> lowest-seq event_id with that exact body
     for eid, seq, role, in_ctx, pinned, status, stub, content in rows:
         state = "active" if in_ctx == 1 else ("evicted" if in_ctx == 2 else "folded")
+        body = content or ""
         try:
-            prev = (content or "").strip().replace("\n", " ")[:80]
+            prev = body.strip().replace("\n", " ")[:80]
         except Exception:
             prev = ""
+        dup_of = None
+        if body:
+            key = (len(body), hashlib.sha1(body.encode("utf-8", "replace")).hexdigest())
+            if key in seen:
+                dup_of = seen[key]
+            else:
+                seen[key] = eid
         items.append({
             "event_id": eid, "seq": seq, "role": role, "status": status,
             "in_context": in_ctx, "state": state, "pinned": bool(pinned),
-            "evict_stub": stub, "preview": prev,
+            "evict_stub": stub, "preview": prev, "is_duplicate_of": dup_of,
         })
     return items
