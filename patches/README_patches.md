@@ -245,3 +245,39 @@ GOTCHA: first cut's anchor spanned an on-disk line wrap (65/66) -> 0 matches; re
 - context_manifest -> patch 5 (needs estimate_tokens). ROADMAP s8 Phase 2.
 - drop_turns -> needs set_turn_status_range (unported). ROADMAP s9.
 - evict/restore tool registration -> patch 5 (needs the execute_tool dispatch probe). ROADMAP s8.
+
+## 2026-06-16 - patches 039-043 (eviction tools + manifest + panel decision)
+
+### 039 - evict_context / restore_context tools
+ROOT:   producers shipped (037) but no agent-facing way to call them.
+FIX:    two _tool_ methods + schemas + dispatch entries, all through the one execute_tool gate (0.3).
+ANCHOR: TOOL_SCHEMAS list head; "dispatch = {"; "_tool_get_status" (insert before).
+SMOKE:  isolated db; AutopilotManager.__new__ + execute_tool drives evict 1->2 and restore 2->1 end-to-end.
+LESSON: a producer without a gate entry is invisible to the agent - ship the tool in the same batch.
+
+### 040 - context_manifest v0 store module
+ROOT:   evict_context needs targets; the agent had no way to enumerate context.
+FIX:    new store_cleanup.py - context_manifest(session_id) pure read (state/pinned/preview per turn).
+ANCHOR: new file; ast.parse + no-clobber.
+GOTCHA: drop/delete family deferred - needs set_turn_status_range, unported (s9).
+
+### 041 - context_manifest tool
+FIX:    schema + dispatch + _tool_context_manifest through the one gate.
+ANCHOR: same three as 039 (unchanged lines, still 1x each).
+SMOKE:  gate returns {items:[...]}; discover->evict reflects state in the manifest.
+
+### 042 - context_manifest is_duplicate_of (dedup)
+ROOT:   redundant turn bodies (repeat reads / tool results) bloat context invisibly.
+FIX:    exact (length, sha1) match -> lowest-seq canonical event_id; deterministic algorithm per the dev-center spec.
+ANCHOR: .bak-guarded full-module rewrite (small owned file); idempotent on "is_duplicate_of".
+SMOKE:  every flagged dup points at a strictly-earlier canonical turn (7/41 in the live copy).
+
+### 043 - ROADMAP s2: Context Management / Skills panel decision
+FIX:    settled - ONE merged Context panel (background/compact, expandable manifest); Skills panel separate from RULE_REGISTRY.
+ANCHOR: "- **TUI is frozen.**" (insert before); idempotent.
+
+### NOT done (deliberate)
+- drop_turns -> needs set_turn_status_range (unported). ROADMAP s9.
+- manifest tokens/in_assembler -> needs the assembler's _message_from_row. ROADMAP s9 / baton 007 probe.
+- Context Management React panel -> next-session frontier (baton 007).
+- pin setter (manifest reports pinned; nothing flips it). ROADMAP s9.
