@@ -5,6 +5,32 @@ import hashlib
 from apps.rldeck.api.services.autopilot.store.store_db import connect
 
 
+def list_summaries(session_id):
+    # Compactions panel read: segmented-compaction summaries for a session.
+    # Pure read, never raises. Excludes in_context (absent from CREATE TABLE - s9).
+    c = connect()
+    try:
+        rows = c.execute(
+            "SELECT s.event_id, s.level, s.covers_from_seq, s.covers_to_seq, s.body "
+            "FROM summaries s JOIN events e ON e.id = s.event_id "
+            "WHERE e.session_id = ? AND e.stream = 'chat' "
+            "ORDER BY s.covers_from_seq ASC", (session_id,)).fetchall()
+    except Exception:
+        return []
+    finally:
+        c.close()
+    items = []
+    for eid, level, cf, ct, body in rows:
+        b = body or ""
+        prev = b.strip().replace(chr(10), " ")[:160]
+        items.append({
+            "event_id": eid, "level": level,
+            "covers_from_seq": cf, "covers_to_seq": ct,
+            "preview": prev, "length": len(b),
+        })
+    return items
+
+
 def context_manifest(session_id):
     """One cheap read: each chat turn's assembly flags so the agent (and later the
     inspector panel) can choose eviction targets - feeds evict_context. Pure read,

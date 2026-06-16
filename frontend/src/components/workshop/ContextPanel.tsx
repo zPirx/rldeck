@@ -1,0 +1,234 @@
+// Context Management - foldable sections, per-section tokens + % composition.
+// Data: /context (tokens split), /manifest (chat), /system_prompt (editable),
+// /summaries (compactions). n_ctx budget gauge deferred (n_ctx not surfaced).
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+
+const AP_BASE = "/api/autopilot";
+
+type Tokens = { system_prompt: number; conversation: number; total: number; source: string };
+type Ctx = { tokens: Tokens | null; message_count: number };
+type ManifestItem = {
+  event_id: string; seq: number; role: string;
+  state: "active" | "evicted" | "folded"; pinned: boolean;
+  preview: string; is_duplicate_of: string | null;
+};
+type Summary = {
+  event_id: string; level: number;
+  covers_from_seq: number; covers_to_seq: number; preview: string; length: number;
+};
+
+const STATE_COLOR: Record<string, string> = { active: "#3ba776", evicted: "#a86b3b", folded: "#6b6b8a" };
+const fmt = (n: number) => n.toLocaleString();
+
+function useResizable(initial: number) {
+  const [h, setH] = useState(initial);
+  const hRef = useRef(h);
+  hRef.current = h;
+  const onDown = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    const startY = e.clientY;
+    const startH = hRef.current;
+    const move = (ev: MouseEvent) => setH(Math.max(90, startH + (ev.clientY - startY)));
+    const up = () => {
+      window.removeEventListener("mousemove", move);
+      window.removeEventListener("mouseup", up);
+    };
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", up);
+  }, []);
+  return { h, onDown };
+}
+
+function Section({ title, meta, defaultOpen, dim, children }: {
+  title: string; meta?: ReactNode; defaultOpen?: boolean; dim?: boolean; children: ReactNode;
+}) {
+  const [open, setOpen] = useState(!!defaultOpen);
+  return (
+    <div className={`cm-sec${dim ? " cm-sec--dim" : ""}`}>
+      <div className="cm-sec-head" onClick={() => setOpen((o) => !o)}>
+        <span className="cm-chev" style={{ transform: open ? "rotate(90deg)" : "none" }}>&#9656;</span>
+        <span className="cm-sec-title">{title}</span>
+        {meta != null ? <span className="cm-sec-meta">{meta}</span> : null}
+      </div>
+      {open ? <div className="cm-sec-body">{children}</div> : null}
+    </div>
+  );
+}
+
+export function ContextPanel() {
+  const [items, setItems] = useState<ManifestItem[]>([]);
+  const [summaries, setSummaries] = useState<Summary[]>([]);
+  const [ctx, setCtx] = useState<Ctx>({ tokens: null, message_count: 0 });
+  const [sysPrompt, setSysPrompt] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  const instr = useResizable(200);
+  const chat = useResizable(320);
+
+  const refresh = useCallback(() => {
+    fetch(`${AP_BASE}/manifest`).then((r) => r.json()).then((d) => setItems(Array.isArray(d.items) ? d.items : [])).catch(() => {});
+    fetch(`${AP_BASE}/summaries`).then((r) => r.json()).then((d) => setSummaries(Array.isArray(d.items) ? d.items : [])).catch(() => {});
+    fetch(`${AP_BASE}/context`).then((r) => r.json()).then((d) =>
+      setCtx({ tokens: d.tokens && typeof d.tokens.total === "number" ? d.tokens : null, message_count: Number(d.message_count) || 0 })
+    ).catch(() => {});
+    fetch(`${AP_BASE}/system_prompt`).then((r) => r.json()).then((d) => setSysPrompt(typeof d.system_prompt === "string" ? d.system_prompt : "")).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    refresh();
+    const id = window.setInterval(refresh, 6000);
+    const onActivity = () => refresh();
+    window.addEventListener("autopilot-activity", onActivity);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener("autopilot-activity", onActivity);
+    };
+  }, [refresh]);
+
+  const saveSys = () => {
+    setSaving(true);
+    fetch(`${AP_BASE}/system_prompt`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ new_prompt: draft }) })
+      .then((r) => r.json()).then(() => { setEditing(false); refresh(); }).catch(() => {}).finally(() => setSaving(false));
+  };
+
+  const counts = items.reduce((a, it) => {
+    a[it.state] = (a[it.state] || 0) + 1;
+    if (it.is_duplicate_of != null) a.dup += 1;
+    return a;
+  }, { active: 0, evicted: 0, folded: 0, dup: 0 } as Record<string, number>);
+  const tk = ctx.tokens;
+  const pct = (n: number) => (tk && tk.total ? Math.round((n / tk.total) * 100) : 0);
+
+  return (
+    <div className="ctxmgr">
+      <style>{`
+        .ctxmgr { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; font-size: 12px; color: var(--text, #ddd); box-sizing: border-box; }
+        .cm-header { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.08); flex-shrink: 0; }
+        .cm-tline { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+        .cm-tok { font-size: 19px; font-weight: 600; }
+        .cm-sub { opacity: 0.55; font-size: 11px; }
+        .cm-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: rgba(255,255,255,0.06); }
+        .cm-seg { height: 100%; }
+        .cm-sec { border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; overflow: hidden; flex-shrink: 0; }
+        .cm-sec--dim { opacity: 0.7; }
+        .cm-sec-head { display: flex; align-items: center; gap: 8px; padding: 7px 10px; cursor: pointer; background: rgba(255,255,255,0.03); user-select: none; }
+        .cm-sec-head:hover { background: rgba(255,255,255,0.06); }
+        .cm-chev { display: inline-block; opacity: 0.7; transition: transform .15s; font-size: 11px; }
+        .cm-sec-title { font-weight: 600; }
+        .cm-sec-meta { opacity: 0.6; font-size: 11px; margin-left: auto; display: flex; gap: 8px; align-items: center; }
+        .cm-scroll { overflow: auto; padding: 8px 10px; }
+        .cm-pending { opacity: 0.6; font-style: italic; font-size: 11px; padding: 8px 10px; }
+        .cm-prose { white-space: pre-wrap; opacity: 0.88; font-size: 11px; line-height: 1.55; }
+        .cm-ta { width: 100%; box-sizing: border-box; font-family: var(--mono, monospace); font-size: 11px; line-height: 1.5; background: rgba(0,0,0,0.25); color: inherit; border: 1px solid var(--border2, rgba(255,255,255,0.12)); border-radius: 6px; padding: 6px; resize: none; }
+        .cm-actions { display: flex; gap: 6px; padding: 6px 10px; align-items: center; }
+        .cm-btn { background: rgba(255,255,255,0.07); border: none; color: inherit; padding: 3px 11px; border-radius: 6px; cursor: pointer; font-size: 11px; }
+        .cm-btn:hover { background: rgba(255,255,255,0.13); }
+        .cm-table { width: 100%; border-collapse: collapse; }
+        .cm-table th, .cm-table td { text-align: left; padding: 3px 6px; border-bottom: 1px solid rgba(255,255,255,0.06); white-space: nowrap; }
+        .cm-row { cursor: pointer; }
+        .cm-row:hover td { background: rgba(255,255,255,0.04); }
+        .cm-prev { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 460px; opacity: 0.8; }
+        .cm-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+        .cm-badge { padding: 0 5px; border-radius: 4px; font-size: 10px; margin-left: 3px; }
+        .cm-pin { background: rgba(255,210,90,0.18); }
+        .cm-dup { background: rgba(120,160,255,0.18); cursor: help; }
+        .cm-detail { white-space: pre-wrap; font-size: 11px; line-height: 1.5; opacity: 0.85; padding: 6px 8px; background: rgba(255,255,255,0.03); border-radius: 6px; }
+        .cm-sumrow { padding: 5px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+        .cm-sumhead { font-size: 11px; opacity: 0.85; }
+        .cm-sumprev { font-size: 11px; opacity: 0.7; white-space: pre-wrap; }
+      `}</style>
+
+      <div className="cm-header">
+        <div className="cm-tline">
+          <span className="cm-tok">{tk ? `${fmt(tk.total)} tokens` : "tokens: -"}</span>
+          {tk ? <span className="cm-sub">{tk.source === "exact" ? "server-exact" : "estimate"} · {ctx.message_count} msgs · budget gauge pending n_ctx</span> : null}
+        </div>
+        {tk ? (
+          <div className="cm-bar" title={`instructions ${pct(tk.system_prompt)}% · chat ${pct(tk.conversation)}%`}>
+            <div className="cm-seg" style={{ width: `${pct(tk.system_prompt)}%`, background: "#5b8fb0" }} />
+            <div className="cm-seg" style={{ width: `${pct(tk.conversation)}%`, background: "#3ba776" }} />
+          </div>
+        ) : null}
+      </div>
+
+      <Section title="Instructions" defaultOpen meta={tk ? `${fmt(tk.system_prompt)} tok · ${pct(tk.system_prompt)}%` : "system prompt"}>
+        {editing ? (
+          <>
+            <div className="cm-scroll" style={{ height: instr.h }}>
+              <textarea className="cm-ta" style={{ height: "100%" }} value={draft} onChange={(e) => setDraft(e.target.value)} />
+            </div>
+            <div className="drag-handle" onMouseDown={instr.onDown}><div className="drag-handle-bar" /></div>
+            <div className="cm-actions">
+              <button className="cm-btn" onClick={saveSys} disabled={saving}>{saving ? "saving..." : "save"}</button>
+              <button className="cm-btn" onClick={() => setEditing(false)}>cancel</button>
+              <span className="cm-sub">applies next turn, no restart</span>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="cm-scroll cm-prose" style={{ height: instr.h }}>{sysPrompt || "(empty)"}</div>
+            <div className="drag-handle" onMouseDown={instr.onDown}><div className="drag-handle-bar" /></div>
+            <div className="cm-actions"><button className="cm-btn" onClick={() => { setDraft(sysPrompt); setEditing(true); }}>edit</button></div>
+          </>
+        )}
+      </Section>
+
+      <Section title="Files" meta="loaded presets / runs / logs" dim>
+        <div className="cm-pending">Pending the loaded-artifacts index (adapt of loaded_files_in_context).</div>
+      </Section>
+
+      <Section title="Skills" meta="context contribution" dim>
+        <div className="cm-pending">Managed in the separate Skill Store panel; context contribution lands with the skill port.</div>
+      </Section>
+
+      <Section title="Chat" defaultOpen meta={
+        <>
+          {tk ? <span>{fmt(tk.conversation)} tok · {pct(tk.conversation)}%</span> : null}
+          <span>{items.length} turns</span>
+          <span>{counts.evicted} evic / {counts.folded} fold / {counts.dup} dup</span>
+        </>
+      }>
+        <div className="cm-scroll" style={{ height: chat.h }}>
+          <table className="cm-table">
+            <thead><tr><th>seq</th><th>role</th><th>state</th><th>flags</th><th>preview</th></tr></thead>
+            <tbody>
+              {items.map((it) => (
+                <>
+                  <tr key={it.event_id} className="cm-row" onClick={() => setExpandedId((id) => (id === it.event_id ? null : it.event_id))}>
+                    <td>{it.seq}</td>
+                    <td>{it.role}</td>
+                    <td><span className="cm-dot" style={{ background: STATE_COLOR[it.state] || "#888" }} />{it.state}</td>
+                    <td>
+                      {it.pinned ? <span className="cm-badge cm-pin">pin</span> : null}
+                      {it.is_duplicate_of != null ? <span className="cm-badge cm-dup" title={`duplicate of ${it.is_duplicate_of}`}>dup</span> : null}
+                    </td>
+                    <td className="cm-prev" title={it.preview}>{it.preview}</td>
+                  </tr>
+                  {expandedId === it.event_id ? <tr key={`${it.event_id}-d`}><td colSpan={5}><div className="cm-detail">{it.preview || "(no stored preview)"}</div></td></tr> : null}
+                </>
+              ))}
+              {items.length === 0 ? <tr><td colSpan={5} className="cm-pending">no turns yet</td></tr> : null}
+            </tbody>
+          </table>
+        </div>
+        <div className="drag-handle" onMouseDown={chat.onDown}><div className="drag-handle-bar" /></div>
+      </Section>
+
+      <Section title="Compactions" defaultOpen={summaries.length > 0} meta={`${summaries.length} summaries`}>
+        {summaries.length === 0 ? (
+          <div className="cm-pending">No compactions yet (session under the fold threshold).</div>
+        ) : (
+          summaries.map((s) => (
+            <div key={s.event_id} className="cm-sumrow">
+              <div className="cm-sumhead">L{s.level} · seq {s.covers_from_seq}&#8594;{s.covers_to_seq} · {fmt(s.length)} chars</div>
+              <div className="cm-sumprev">{s.preview}</div>
+            </div>
+          ))
+        )}
+      </Section>
+    </div>
+  );
+}

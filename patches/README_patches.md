@@ -334,3 +334,26 @@ LESSON: asyncio.run keeps the cheap lane self-contained - immune to the s2 plugi
 ### NOT done (deliberate)
 - 6 core-test collection errors (agents/core/features/training) -> ROADMAP s9 (PyO3/TF env debt, Phase 1)
 - confirmed-delete regression mocks MetadataManager + _find_output_dir -> no real run / output dir touched
+
+## 2026-06-16 - patches 052-053 (Context Management panel + summaries)
+
+### 052 - Context Management panel (three-mode Workshop mount)
+ROOT:   /manifest had a data path but no UI; the eviction-half frontier needed the panel.
+FIX:    added 'context' as a third Workshop center mode (button + ternary branch) rendering ContextPanel; ContextPanel = single-column foldable sections (Instructions w/ inline /system_prompt edit, Files/Skills reserved, Chat manifest w/ resize handles, Compactions) + header token composition % bar; 6s auto-poll + autopilot-activity event, no refresh button.
+ANCHOR: usePersistentState<"dashboard" | "studio">; Preset Studio</button>; onStopRun={handleStop} + the studio ternary close; the PresetStudio import line.
+SMOKE:  three buttons render; Context Management shows the panel full-width; header shows 5,502 tokens; instructions editable via POST /system_prompt (applies next turn, no restart).
+GOTCHA: first mount wrapped the panel INSIDE the studio branch (wrong) - reverted. /context returns tokens as an OBJECT {system_prompt,conversation,total}, not a number. .center-column is a bounded flex column, so the panel root must be flex:1;min-height:0;overflow-y:auto (NOT height:100%) to scroll.
+LESSON: probe the live endpoint shape AND the parent layout CSS before styling - the assembled view lied twice (mount placement, token type).
+
+### 053 - GET /api/autopilot/summaries (Compactions section)
+ROOT:   the Compactions section had no backend read.
+FIX:    list_summaries(session_id) in store_cleanup (mirrors context_manifest's connect() pattern) -> manager.get_summaries() -> GET /api/autopilot/summaries; panel Compactions section consumes it.
+ANCHOR: def context_manifest(session_id):; return context_manifest(self._session_id); return {"items": get_manager().get_context_manifest()}.
+SMOKE:  curl /summaries -> {"items": []} (session under the 24k fold threshold; correct, not a failure).
+GOTCHA: summaries CREATE TABLE has NO in_context column though the assembler SELECTs s.in_context (s9 debt) - list_summaries avoids it.
+LESSON: confirm a column exists on disk before SELECTing it.
+
+### NOT done (deliberate)
+- n_ctx surfacing + budget gauge + suspend floor -> ROADMAP s8/s9 (n_ctx not surfaced; LLM server down -> unverifiable now).
+- compact-now endpoint + autopilot-header compact/suspend controls -> ROADMAP s8.
+- token memo (per-turn %), Files index, Skills section, evict/restore/pin endpoints -> ROADMAP s8.

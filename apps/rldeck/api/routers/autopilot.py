@@ -499,6 +499,12 @@ async def get_manifest():
     return {"items": get_manager().get_context_manifest()}
 
 
+@router.get("/summaries")
+async def get_summaries():
+    """Compaction summaries for the active session (Compactions panel section)."""
+    return {"items": get_manager().get_summaries()}
+
+
 @router.get("/system_prompt")
 async def get_system_prompt():
     return {"system_prompt": get_manager().get_system_prompt()}

@@ -901,6 +901,11 @@ class AutopilotManager:
         from apps.rldeck.api.services.autopilot.store.store_cleanup import context_manifest
         return context_manifest(self._session_id)
 
+    def get_summaries(self) -> List[Dict[str, Any]]:
+        """Public read for GET /api/autopilot/summaries (Compactions section)."""
+        from apps.rldeck.api.services.autopilot.store.store_cleanup import list_summaries
+        return list_summaries(self._session_id)
+
     async def _tool_context_manifest(self, args: Dict[str, Any]) -> Dict[str, Any]:
         from apps.rldeck.api.services.autopilot.store.store_cleanup import context_manifest
         return {"items": context_manifest(self._session_id)}

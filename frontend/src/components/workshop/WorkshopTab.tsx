@@ -7,6 +7,7 @@ import { TuningPanel } from "./TuningPanel";
 import { RightKpiPanel } from "./RightKpiPanel";
 import { LogTerminal } from "./LogTerminal";
 import { PresetStudio } from "@/components/studio/PresetStudio";
+import { ContextPanel } from "./ContextPanel";
 import { useStudioState } from "@/components/studio/useStudioState";
 import { AutopilotPanel } from "./AutopilotPanel";
 import { RunGallery } from "./RunGallery";
@@ -56,7 +57,7 @@ function useAllTimeBest(metrics: MetricPayload | null) {
 }
 
 export function WorkshopTab({ metrics, chartData, status, logs, runConfig, wsConnected, layout, updateLayout: update }: any) {
-  const [centerMode, setCenterMode] = usePersistentState<"dashboard" | "studio">("rldeck_center_mode", "dashboard");
+  const [centerMode, setCenterMode] = usePersistentState<"dashboard" | "studio" | "context">("rldeck_center_mode", "dashboard");
   const [videoMinimized, setVideoMinimized] = usePersistentState("rldeck_ws_vid_min", false);
   const [rightWidth, setRightWidth] = usePersistentState("rldeck_ws_right_w", 220);
   const[logHeight, setLogHeight] = usePersistentState("rldeck_ws_log_h", 200);
@@ -271,6 +272,11 @@ export function WorkshopTab({ metrics, chartData, status, logs, runConfig, wsCon
                   disabled={!layout.selectedPreset}
                   title={!layout.selectedPreset ? "Select a preset first" : "Open Preset Studio"}
                 >🛠️ Preset Studio</button>
+                <button
+                  className={`mode-toggle-btn ${centerMode === "context" ? "mode-toggle-btn--active" : ""}`}
+                  onClick={() => setCenterMode("context")}
+                  title="Context Management"
+                >🧠 Context Management</button>
               </div>
 
               {centerMode === "studio" ? (
@@ -282,6 +288,8 @@ export function WorkshopTab({ metrics, chartData, status, logs, runConfig, wsCon
                   onStartRun={(overrides) => { handleStart(overrides); setCenterMode("dashboard"); }}
                   onStopRun={handleStop}
                 />
+              ) : centerMode === "context" ? (
+                <ContextPanel />
               ) : (
                 <>
                 <MetricsPanel
