@@ -281,3 +281,21 @@ ANCHOR: "- **TUI is frozen.**" (insert before); idempotent.
 - manifest tokens/in_assembler -> needs the assembler's _message_from_row. ROADMAP s9 / baton 007 probe.
 - Context Management React panel -> next-session frontier (baton 007).
 - pin setter (manifest reports pinned; nothing flips it). ROADMAP s9.
+
+## 2026-06-16 - patches 044-045 (checkout move + dev-center transfer)
+
+### 044 - ROADMAP checkout move (037-042 -> baseline)
+ROOT:   eviction half shipped; s8 frontier + s4 baseline + s9 debt needed reconciling.
+FIX:    s4 eviction-overlay baseline bullet; Phase 2 re-marked SHIPPED 037-042; s9 new-debt block.
+ANCHOR: Phase 2 header; "- SSE tool-calling loop"; "New debt (checkout 030-036)".
+
+### 045 - ROADMAP port-plan repath + transfer pointers
+ROOT:   port plan recreated at docs/ (was [MISSING]); dev-center source tree going out of reach.
+FIX:    repath refs -> docs/AUTOPILOT_PORT_PLAN.md; cleared the s9 MISSING debt; grep-pointers to docs/AGENT_PIPELINE_REF.md + frozen docs/dev_center_ref/code/; pinned the session-start-docs-in-docs rule (s2).
+ANCHOR: 5 anchors incl. the 2-line s9 MISSING bullet; idempotent on a sentinel.
+LESSON: a misfiled doc (port plan under dev_center_ref/) cost a re-paste - session-start docs live in docs/ (now an s2 rule).
+
+### Transfer (scan+copy, not a numbered patch)
+- Froze 24 dev-center modules into docs/dev_center_ref/code/ before /home/dave/Progs/dev-center goes out of reach: gate=tool_registry.py, sandbox=sandbox_policy.py, redaction=secret_scan.py, skills=store_skills.py + patches 190..208, loop=ai_client.py, full store family.
+- docs/AGENT_PIPELINE_REF.md maps ported-vs-owed + the 3-layer security model (path jail + secret redaction + mode/skill-authority).
+- Removed 3 venv name-collision impostors (codec/tokenizer/skills .py).
