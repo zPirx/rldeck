@@ -137,6 +137,35 @@ TOOL_SCHEMAS: List[Dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "evict_context",
+            "description": "Evict one or more turns from the active context to reclaim tokens (reversible). The turn's raw content is preserved; a short stub is shown in its place until restored. Pass event_ids from the context manifest.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "turn_ids": {"type": "array", "items": {"type": "string"}, "description": "event_ids of turns to evict"},
+                    "stub": {"type": "string", "description": "Optional short marker shown in place of the evicted turn"},
+                },
+                "required": ["turn_ids"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "restore_context",
+            "description": "Restore previously evicted turns back into the active context; the original bytes return verbatim.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "turn_ids": {"type": "array", "items": {"type": "string"}, "description": "event_ids of evicted turns to restore"},
+                },
+                "required": ["turn_ids"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "get_status",
             "description": "Returns the current training status: whether a run is active, current episode, preset name, and PID.",
             "parameters": {"type": "object", "properties": {}, "required": []},
@@ -811,6 +840,8 @@ class AutopilotManager:
     async def execute_tool(self, name: str, args: Dict[str, Any]) -> Dict[str, Any]:
         """Dispatch a tool call by name. Returns a structured result dict."""
         dispatch = {
+            "evict_context":               self._tool_evict_context,
+            "restore_context":             self._tool_restore_context,
             "get_status":                  self._tool_get_status,
             "update_live_hyperparameter":  self._tool_update_live_hyperparameter,
             "get_training_log":            self._tool_get_training_log,
@@ -843,6 +874,18 @@ class AutopilotManager:
             return {"error": str(e), "tool": name}
 
     # ── Tool: get_status ──────────────────────────────────────────────────────
+
+    async def _tool_evict_context(self, args: Dict[str, Any]) -> Dict[str, Any]:
+        from apps.rldeck.api.services.autopilot.store.store_files import evict_turns
+        turn_ids = args.get("turn_ids") or []
+        n = evict_turns(turn_ids, self._session_id, stub=args.get("stub"))
+        return {"evicted": n, "turn_ids": turn_ids}
+
+    async def _tool_restore_context(self, args: Dict[str, Any]) -> Dict[str, Any]:
+        from apps.rldeck.api.services.autopilot.store.store_files import restore_evicted
+        turn_ids = args.get("turn_ids") or []
+        n = restore_evicted(turn_ids, self._session_id)
+        return {"restored": n, "turn_ids": turn_ids}
 
     async def _tool_get_status(self, args: Dict[str, Any]) -> Dict[str, Any]:
         status = self._training_manager.get_status()
