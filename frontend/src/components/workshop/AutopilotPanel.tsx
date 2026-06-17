@@ -61,6 +61,7 @@ interface Message {
   coversTo?:   number;      // compaction: folded seq range end
   summaryTokens?: number;
   foldedTokens?:  number;
+  compTitle?:     string;
 }
 
 interface ToolActivity {
@@ -324,7 +325,7 @@ function CompactionContainer({ msg }: { msg: Message }) {
                       display: "flex", alignItems: "center", gap: 8, padding: "6px 10px",
                       background: "var(--bg2, #15171a)", color: "var(--accent)", borderBottom: open ? "1px solid rgba(255,255,255,0.08)" : "none" }}>
           <span style={{ width: 10 }}>{open ? "\u25be" : "\u25b8"}</span>
-          <span style={{ fontWeight: 600 }}>Compacted</span>
+          <span style={{ fontWeight: 600 }}>{msg.compTitle || "Compacted"}</span>
           <span style={{ opacity: 0.6 }}>seq {msg.coversFrom}{"\u2013"}{msg.coversTo}</span>
           <span style={{ marginLeft: "auto", opacity: 0.85 }}>{fmtK(msg.foldedTokens)} {"\u2192"} {fmtK(msg.summaryTokens)} tok</span>
         </div>
@@ -830,7 +831,8 @@ const el = convRef.current;
             const _c = comps[ci++] || {};
             hist.push({ id: `h${i++}`, role: "compaction", content: _c.content ?? "",
               coversFrom: _c.covers_from_seq, coversTo: _c.covers_to_seq,
-              summaryTokens: _c.summary_tokens, foldedTokens: _c.folded_tokens });
+              summaryTokens: _c.summary_tokens, foldedTokens: _c.folded_tokens,
+              compTitle: _c.title });
           } else if (m.role === "user" && (m.content ?? "").trim()) {
             hist.push({ id: `h${i++}`, role: "user", content: m.content });
           } else if (m.role === "assistant") {

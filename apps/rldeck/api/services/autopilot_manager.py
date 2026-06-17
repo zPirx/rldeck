@@ -787,7 +787,9 @@ class AutopilotManager:
             return False
 
         async def _summarize(text):
-            prompt = ("Summarize the following conversation history. Focus "
+            prompt = ("Summarize the following conversation history. Begin "
+                      "your response with a single line 'TITLE: ' followed by a "
+                      "3-5 word title, then a blank line, then the summary. Focus "
                       "strictly on: 1) the user's original goal 2) decisions "
                       "made 3) current progress 4) important context "
                       "discovered.\n\nCONVERSATION:\n" + text)

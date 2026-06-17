@@ -117,12 +117,19 @@ def history_ui(session_id):
                 "AND COALESCE(t.in_context,1) = 0",
                 (session_id, cf if cf is not None else -1,
                  ct if ct is not None else (1 << 62))).fetchone()[0]
+            _title = None
+            _b = body or ""
+            _parts = _b.split("\n", 1)
+            if _parts and _parts[0].strip().upper().startswith("TITLE:"):
+                _title = _parts[0].split(":", 1)[1].strip()
+                _b = _parts[1].lstrip("\n") if len(_parts) > 1 else ""
             out.append({"seq": sort_key, "kind": "compaction",
-                        "role": "compaction", "content": body or "",
+                        "role": "compaction", "content": _b,
+                        "title": _title,
                         "covers_from_seq": cf, "covers_to_seq": ct,
                         "level": level,
                         "folded_tokens": int(_ft or 0) // 4,
-                        "summary_tokens": len(body or "") // 4})
+                        "summary_tokens": len(_b) // 4})
         out.sort(key=lambda x: x["seq"])
         return out
     except Exception:
