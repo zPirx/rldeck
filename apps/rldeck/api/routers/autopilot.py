@@ -187,6 +187,14 @@ def _sse(event: str, data: Any) -> str:
 
 # ── Main agentic loop ──────────────────────────────────────────────────────────
 
+def _build_connector(llm_endpoint: str):
+    """Single LLM-connector construction path - shared by the agent loop
+    and the /compact endpoint (one build algorithm, not two)."""
+    from src.services.llm.adapters.llama_cpp_adapter import LlamaCppAdapter
+    from src.services.llm.llm_connector import LLMConnector
+    return LLMConnector(adapter=LlamaCppAdapter(server_url=llm_endpoint))
+
+
 async def _run_agent_loop(
     manager,
     user_message: str,
@@ -225,8 +233,7 @@ async def _run_agent_loop(
         settings_raw = None
 
     llm_endpoint = (settings_raw or {}).get("llm_endpoint", "http://127.0.0.1:8080")
-    adapter   = LlamaCppAdapter(server_url=llm_endpoint)
-    connector = LLMConnector(adapter=adapter)
+    connector = _build_connector(llm_endpoint)
 
     # Add user message
     manager.append_message({"role": "user", "content": user_message})
@@ -497,6 +504,26 @@ async def get_manifest():
     """Per-turn context manifest (state/dedup/pin) - the ONE data path the
     Context Management panel reads. Reuses store_cleanup.context_manifest."""
     return {"items": get_manager().get_context_manifest()}
+
+
+@router.post("/compact")
+async def compact_now():
+    """Force a compaction fold NOW (autopilot-header 'compact now' button).
+    Reuses maybe_compact_history - NOT a second fold path."""
+    import os
+    manager = get_manager()
+    settings_raw = None
+    try:
+        settings_path = "workspace/sessions/.ui_settings.json"
+        if os.path.exists(settings_path):
+            with open(settings_path) as f:
+                settings_raw = json.load(f)
+    except Exception:
+        settings_raw = None
+    llm_endpoint = (settings_raw or {}).get("llm_endpoint", "http://127.0.0.1:8080")
+    connector = _build_connector(llm_endpoint)
+    await manager.maybe_compact_history(connector, None)
+    return {"ok": True}
 
 
 @router.get("/summaries")
