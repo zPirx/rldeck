@@ -551,7 +551,7 @@ function SettingsControls({
           pointerEvents: opts.enable_thinking ? "auto" : "none",
           transition: "opacity 0.2s ease",
         }}>
-          <span className="ap-inference-label" style={{ width: 80, fontSize: 8 }}>Token Budget</span>
+          <span className="ap-inference-label" style={{ width: 80, fontSize: 8 }}>Thinking Budget</span>
           {opts.thinking_budget === -1 ? (
             <span className="ap-inference-val" style={{ flex: 1, textAlign: "left", color: "var(--text3)" }}>Unlimited</span>
           ) : (
