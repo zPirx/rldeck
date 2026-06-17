@@ -110,10 +110,19 @@ def history_ui(session_id):
             if in_ctx == 0:
                 continue
             sort_key = (cf - 0.5) if cf is not None else float(seq)
+            _ft = c.execute(
+                "SELECT COALESCE(SUM(LENGTH(t.content)),0) "
+                "FROM chat_turns t JOIN events e ON e.id = t.event_id "
+                "WHERE e.session_id = ? AND e.seq BETWEEN ? AND ? "
+                "AND COALESCE(t.in_context,1) = 0",
+                (session_id, cf if cf is not None else -1,
+                 ct if ct is not None else (1 << 62))).fetchone()[0]
             out.append({"seq": sort_key, "kind": "compaction",
                         "role": "compaction", "content": body or "",
                         "covers_from_seq": cf, "covers_to_seq": ct,
-                        "level": level})
+                        "level": level,
+                        "folded_tokens": int(_ft or 0) // 4,
+                        "summary_tokens": len(body or "") // 4})
         out.sort(key=lambda x: x["seq"])
         return out
     except Exception:

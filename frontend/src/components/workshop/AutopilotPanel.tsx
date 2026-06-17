@@ -59,6 +59,8 @@ interface Message {
   thinking?: boolean;       // streaming indicator
   coversFrom?: number;      // compaction: folded seq range start
   coversTo?:   number;      // compaction: folded seq range end
+  summaryTokens?: number;
+  foldedTokens?:  number;
 }
 
 interface ToolActivity {
@@ -300,33 +302,50 @@ function ConfirmDialog({ pending, onConfirm, onCancel }: {
 }
 
 function CompactionContainer({ msg }: { msg: Message }) {
+  const [open, setOpen] = useState(false);
   const [folded, setFolded] = useState<{ seq: number; role: string; content: string }[] | null>(null);
   const [loading, setLoading] = useState(false);
-  const title = (msg.content || "").trim().replace(/^[#*\d.\s]+/, "").split(/\s+/).slice(0, 6).join(" ");
+  const fmtK = (n?: number) => n == null ? "?" : n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + "k" : String(n);
   const showOriginal = () => {
     if (folded) { setFolded(null); return; }
     setLoading(true);
     fetch(`${AP_BASE}/folded_range?from_seq=${msg.coversFrom}&to_seq=${msg.coversTo}`)
       .then(r => r.json()).then(d => setFolded(d.items ?? [])).catch(() => setFolded([])).finally(() => setLoading(false));
   };
+  const summaryHtml = React.useMemo(() => {
+    try { if (typeof marked !== "undefined") return { __html: marked.parse(msg.content || "") }; } catch {}
+    return null;
+  }, [msg.content]);
   return (
     <div className="ap-msg" style={{ padding: "2px 10px" }}>
-      <details style={{ border: "1px solid var(--border, rgba(255,255,255,0.12))", borderRadius: 8, background: "rgba(255,255,255,0.03)", fontSize: 12 }}>
-        <summary style={{ cursor: "pointer", padding: "6px 10px", color: "var(--text3)", userSelect: "none" }}>
-          {"\u25be"} Compacted seq {msg.coversFrom}{"\u2192"}{msg.coversTo} \u00b7 <span style={{ opacity: 0.8 }}>{title}\u2026</span>
-        </summary>
-        <div style={{ padding: "8px 12px", borderTop: "1px solid rgba(255,255,255,0.08)" }}>
-          <div style={{ whiteSpace: "pre-wrap", opacity: 0.9 }}>{msg.content}</div>
-          <button onClick={showOriginal} className="ap-session-btn" style={{ marginTop: 8, fontSize: 11 }}>
-            {loading ? "loading\u2026" : folded ? "hide original" : `show original seq ${msg.coversFrom}\u2192${msg.coversTo}`}
-          </button>
-          {folded && folded.map((t, k) => (
-            <div key={k} style={{ marginTop: 6, paddingLeft: 8, borderLeft: "2px solid rgba(255,255,255,0.1)", opacity: 0.7 }}>
-              <span style={{ color: "var(--accent)" }}>{t.role}</span>: {t.content}
-            </div>
-          ))}
+      <div style={{ border: "1px solid var(--accent)", borderRadius: 8, overflow: "hidden", fontSize: 12, background: "rgba(255,255,255,0.02)" }}>
+        <div onClick={() => setOpen(o => !o)}
+             style={{ position: "sticky", top: 0, zIndex: 3, cursor: "pointer", userSelect: "none",
+                      display: "flex", alignItems: "center", gap: 8, padding: "6px 10px",
+                      background: "var(--bg2, #15171a)", color: "var(--accent)", borderBottom: open ? "1px solid rgba(255,255,255,0.08)" : "none" }}>
+          <span style={{ width: 10 }}>{open ? "\u25be" : "\u25b8"}</span>
+          <span style={{ fontWeight: 600 }}>Compacted</span>
+          <span style={{ opacity: 0.6 }}>seq {msg.coversFrom}{"\u2013"}{msg.coversTo}</span>
+          <span style={{ marginLeft: "auto", opacity: 0.85 }}>{fmtK(msg.foldedTokens)} {"\u2192"} {fmtK(msg.summaryTokens)} tok</span>
         </div>
-      </details>
+        {open && (
+          <div style={{ maxHeight: 340, overflowY: "auto", position: "relative" }}>
+            {summaryHtml
+              ? <div className="ap-markdown" style={{ padding: "8px 12px" }} dangerouslySetInnerHTML={summaryHtml} />
+              : <div style={{ padding: "8px 12px", whiteSpace: "pre-wrap" }}>{msg.content}</div>}
+            {folded && folded.map((t, k) => (
+              <div key={k} style={{ margin: "4px 12px", paddingLeft: 8, borderLeft: "2px solid rgba(255,255,255,0.12)", opacity: 0.75 }}>
+                <span style={{ color: "var(--accent)" }}>{t.role}</span>: {t.content}
+              </div>
+            ))}
+            <div style={{ position: "sticky", bottom: 0, background: "var(--bg2, #15171a)", padding: "6px 10px", borderTop: "1px solid rgba(255,255,255,0.1)" }}>
+              <button onClick={showOriginal} className="ap-session-btn" style={{ width: "100%", whiteSpace: "nowrap", fontSize: 11 }}>
+                {loading ? "loading\u2026" : folded ? "hide original turns" : `show original (seq ${msg.coversFrom}\u2013${msg.coversTo})`}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -810,7 +829,8 @@ const el = convRef.current;
           } else if (m.role === "user" && (m.content ?? "").startsWith("[System: Summary of earlier conversation]")) {
             const _c = comps[ci++] || {};
             hist.push({ id: `h${i++}`, role: "compaction", content: _c.content ?? "",
-              coversFrom: _c.covers_from_seq, coversTo: _c.covers_to_seq });
+              coversFrom: _c.covers_from_seq, coversTo: _c.covers_to_seq,
+              summaryTokens: _c.summary_tokens, foldedTokens: _c.folded_tokens });
           } else if (m.role === "user" && (m.content ?? "").trim()) {
             hist.push({ id: `h${i++}`, role: "user", content: m.content });
           } else if (m.role === "assistant") {
