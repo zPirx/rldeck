@@ -744,7 +744,7 @@ class AutopilotManager:
             "source":        "server_exact" if _exact else "estimate",
         }
 
-    async def maybe_compact_history(self, connector, options=None):
+    async def maybe_compact_history(self, connector, options=None, force=False):
         """patch031b: fold the active context when it exceeds the soft
         threshold; returns True if a fold happened (caller refreshes history).
         Soft threshold only - the model hard context size (n_ctx) is not
@@ -765,7 +765,7 @@ class AutopilotManager:
         msgs = load_active_context(self._session_id)
         current = getattr(self, "_last_prompt_tokens", 0) or sum(
             estimate_tokens(m) for m in msgs)
-        if current <= threshold:
+        if not force and current <= threshold:
             return False
 
         async def _summarize(text):

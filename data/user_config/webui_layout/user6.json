@@ -1,0 +1,82 @@
+{
+  "presetWidth": 280,
+  "autopilotWidth": 300,
+  "autopilotExpanded": false,
+  "galleryHeight": 260,
+  "visibleCols": [
+    "algo",
+    "grid",
+    "spark"
+  ],
+  "logPosition": "right",
+  "logCollapsed": false,
+  "colWidths": {},
+  "selectedPreset": null,
+  "selectedRunId": "s_ddqn_per_10x10_0b1b",
+  "qpHeight": 240,
+  "tuningPanelHeight": 300,
+  "quickParamGroups": [
+    {
+      "id": "g_algo",
+      "name": "Algorithm & Network",
+      "isOpen": true,
+      "paths": [
+        "agent.algorithm",
+        "agent.hyperparameters.learning_rate",
+        "agent.hyperparameters.gamma",
+        "agent.hyperparameters.n_step",
+        "agent.hyperparameters.epsilon_start",
+        "agent.hyperparameters.noisy_layers"
+      ]
+    },
+    {
+      "id": "g_budget",
+      "name": "Training Budget",
+      "isOpen": true,
+      "paths": [
+        "training.num_episodes",
+        "training.train_frequency_steps",
+        "training.summary_log_interval_episodes",
+        "training.device",
+        "training.mixed_precision",
+        "training.batch_size",
+        "training.min_buffer_for_training",
+        "training.parallelism.enabled",
+        "training.parallelism.num_envs"
+      ]
+    },
+    {
+      "id": "g_game",
+      "name": "Game & Environment",
+      "isOpen": true,
+      "paths": [
+        "game_setup.grid_size",
+        "game_setup.ruleset_params.reward_food",
+        "game_setup.ruleset_params.reward_death",
+        "game_setup.ruleset_settings.terminal_rewards_only",
+        "game_setup.ruleset_settings.reward_survival_scaling",
+        "training.curriculum.enabled"
+      ]
+    },
+    {
+      "id": "g_perc",
+      "name": "Perception",
+      "isOpen": true,
+      "paths": [
+        "use_pathfinding_to_tail_exists",
+        "use_coord_conv",
+        "use_fading_body"
+      ]
+    }
+  ],
+  "tuningPinnedPaths": [
+    "agent.hyperparameters.learning_rate",
+    "agent.hyperparameters.epsilon_end",
+    "training.train_frequency_steps",
+    "training.num_episodes",
+    "game_setup.ruleset_settings.reward_closer",
+    "game_setup.ruleset_settings.reward_further",
+    "game_setup.ruleset_settings.terminal_rewards_only",
+    "game_setup.ruleset_settings.reward_survival_scaling"
+  ]
+}

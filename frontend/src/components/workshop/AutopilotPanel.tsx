@@ -226,7 +226,7 @@ function CompactButton({ onCompacted }: { onCompacted: () => void }) {
       .catch(() => setFlash("none"))
       .finally(() => { setBusy(false); window.setTimeout(() => setFlash(null), 2000); });
   };
-  const title = busy ? "Compacting..." : flash === "done" ? "Compacted" : flash === "none" ? "Nothing to compact yet (under fold threshold)" : "Compact context now";
+  const title = busy ? "Compacting..." : flash === "done" ? "Compacted" : flash === "none" ? "Already compact - nothing to fold" : "Compact context now";
   return (
     <button className="ap-session-btn" title={title} disabled={busy} onClick={click} style={{ marginLeft: 4 }}>
       {busy ? <span className="ap-send-spinner">⟳</span> : flash === "done" ? <Check size={11} /> : "⤓"}
