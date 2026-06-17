@@ -42,10 +42,11 @@ function useResizable(initial: number) {
 function Section({ title, meta, defaultOpen, dim, children }: {
   title: string; meta?: ReactNode; defaultOpen?: boolean; dim?: boolean; children: ReactNode;
 }) {
-  const [open, setOpen] = useState(!!defaultOpen);
+  const _k = `cm_sec_open_${title}`;
+  const [open, setOpen] = useState(() => { const v = localStorage.getItem(_k); return v === null ? !!defaultOpen : v === "1"; });
   return (
     <div className={`cm-sec${dim ? " cm-sec--dim" : ""}`}>
-      <div className="cm-sec-head" onClick={() => setOpen((o) => !o)}>
+      <div className="cm-sec-head" onClick={() => setOpen((o) => { const n = !o; localStorage.setItem(_k, n ? "1" : "0"); return n; })}>
         <span className="cm-chev" style={{ transform: open ? "rotate(90deg)" : "none" }}>&#9656;</span>
         <span className="cm-sec-title">{title}</span>
         {meta != null ? <span className="cm-sec-meta">{meta}</span> : null}
@@ -111,7 +112,7 @@ export function ContextPanel() {
     <div className="ctxmgr">
       <style>{`
         .ctxmgr { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; font-size: 12px; color: var(--text, #ddd); box-sizing: border-box; }
-        .cm-header { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.08); flex-shrink: 0; }
+        .cm-header { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; flex-shrink: 0; }
         .cm-tline { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
         .cm-tok { font-size: 19px; font-weight: 600; }
         .cm-sub { opacity: 0.55; font-size: 11px; }
@@ -150,13 +151,13 @@ export function ContextPanel() {
       <div className="cm-header">
         <div className="cm-tline">
           <span className="cm-tok">{tk ? `${fmt(tk.total)} tokens` : "tokens: -"}</span>
-          {tk ? <span className="cm-sub">{tk.source === "server_exact" ? "server-exact" : "estimate"} · {ctx.message_count} msgs · {nctx ? `of ${fmt(nctx)} ctx (${Math.round((tk.total / nctx) * 100)}%)` : "LLM server down"}</span> : null}
+          {tk ? <span className="cm-sub">compaction {fmt(threshold)}{nctx ? ` | max ${fmt(nctx)} (${Math.round((tk.total / nctx) * 100)}% of max)` : " | LLM server not running - start it for the budget gauge"}</span> : null}
         </div>
         {tk ? (
           <div className="cm-bar" title={`instructions ${pct(tk.system_prompt)}% · chat ${pct(tk.conversation)}%`}>
-            <div className="cm-seg" style={{ width: `${gpct(tk.system_prompt)}%`, background: "#5b8fb0" }} />
-            <div className="cm-seg" style={{ width: `${gpct(tk.conversation)}%`, background: "#3ba776" }} />
-            <div className="cm-seg" style={{ width: `${gpct(tk.tools || 0)}%`, background: "#7e8aa0" }} />
+            
+            <div className="cm-seg" style={{ width: `${gpct(tk.total)}%`, background: "#3ba776" }} />
+            
             {nctx && threshold ? <div className="cm-mark" style={{ left: `${gpct(threshold)}%` }} title={`compaction at ${fmt(threshold)}`} /> : null}
           </div>
         ) : null}

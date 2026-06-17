@@ -371,3 +371,57 @@ LESSON: for a 'panel/button fails' report, reproduce the UI path (Console/Networ
 ### NOT done (deliberate)
 - serverState never times out of 'starting'; orphan-lockout/empty-log; [system] msgs dropped -> ROADMAP s9.
 - patches 055 (orphan-takeover, wrong cause) + 056 (dup const) reverted + removed.
+
+## 2026-06-17 - patches 059-068 (n_ctx budget gauge + token honesty + chat scroll)
+
+### 059 - GET /api/llm/server/props
+ROOT:   n_ctx never surfaced in the autopilot layer (budget gauge blocked).
+FIX:    route reads llama.cpp :8080 /props (stdlib urllib in asyncio.to_thread), returns {running,n_ctx}; n_ctx=None when server down.
+ANCHOR: @router.post("/server/start")
+SMOKE:  curl /api/llm/server/props -> {"running":true,"n_ctx":65536}
+GOTCHA: no httpx/requests in the api pkg -> stdlib; base via RLDECK_LLAMA_URL (default :8080). Port hardcode OK; only n_ctx VALUE must stay real.
+
+### 060 - evict/restore liveness
+ROOT:   _tool_evict_context flipped store rows only; live _session_history + _last_prompt_tokens untouched -> evicted bodies re-sent next round, count rebounded ~5k.
+FIX:    _refresh_active_context() rebuilds _session_history from load_active_context + resets _last_prompt_tokens (mirrors maybe_compact_history); called by evict + restore.
+ANCHOR: async def _tool_evict_context ; return {"evicted"...}
+SMOKE:  evict active 18k tool_result -> /context 33509 -> 15590, manifest=evicted, no rebound.
+LESSON: a store-only context mutation is invisible to the live loop until _session_history is rebuilt - the count lied until refresh.
+
+### 061 - schema-aware estimate
+ROOT:   estimate_tokens blind to ~2.5k TOOL_SCHEMAS floor -> total jumped when source flipped estimate<->server_exact.
+FIX:    count_text(json.dumps(TOOL_SCHEMAS)) folded into estimate_total + a tools field (24 schemas -> 2544 tok).
+ANCHOR: _exact = getattr(... ; "estimate_total": sys_toks + chat_toks,
+
+### 062 - live header token counter
+ROOT:   TokenCounter fetched only on refreshKey (missed panel evicts/compaction) -> stale until reload.
+FIX:    5s /context poll; dropped '~'; fixed 'tokensens' typo.
+ANCHOR: setTokens(d.tokens)).catch ; ~{tokens.total...} tokensens
+
+### 063 - ContextPanel budget gauge
+ROOT:   header showed instructions:chat ratio, no n_ctx budget; source check =="exact" always false (backend returns server_exact).
+FIX:    used/n_ctx gauge (gpct), threshold tick, /server/props fetch, threshold from localStorage; source-label fix.
+ANCHOR: type Tokens ; .cm-bar CSS ; budget gauge pending n_ctx
+GOTCHA: compact_threshold lives in localStorage rldeck_ap_inference (per-request), not backend.
+
+### 064/065/066 - REVERTED (chat-scroll false starts)
+ROOT:   misdiagnosed remount autoscroll twice (didMount guard, then near-bottom guard).
+FIX:    reverted + removed; superseded by 067.
+LESSON: see 067.
+
+### 067 - chat scroll restore-after-history
+ROOT:   /history loads async AFTER mount -> restoring scrollTop on mount hit an EMPTY container (clamped to top); content-load then fired the smooth scroll.
+FIX:    restore once when messages first appear (instant, rAF); smooth only on later updates and only if near bottom; position+intent in sessionStorage.
+ANCHOR: chatEndRef.current?.scrollIntoView({ behavior: "smooth" }); <div className="ap-conversation">
+SMOKE:  probe (065) showed scrollTop climbing 6011->8172; after fix, position holds across tab switch.
+LESSON: restore-on-mount restores into NOTHING when content loads async - wait for content. Probe the DOM lifecycle, don't re-patch the symptom (cost ~3 rounds).
+
+### 068 - header polish + Section persist
+ROOT:   3-segment gauge confusing; estimate/msg-counter noise; gauge blank when server down; sections reset on remount; slim header border.
+FIX:    readout 'X tokens | compaction N | max n_ctx (P% of max)'; single used-fill + threshold tick; server-down note; Section open-state in localStorage by title; removed cm-header border.
+ANCHOR: cm-sub line ; gpct(tk.conversation) ; .cm-header { ; useState(!!defaultOpen)
+
+### NOT done (deliberate)
+- autopilot-header gauge + 'compact now' button + suspend -> ROADMAP s8 (next frontier)
+- compaction spinner + thousands toggle + 'compaction @' label -> ROADMAP s9
+- server-down note flicker; live input counter; cross-panel threshold sync -> ROADMAP s9

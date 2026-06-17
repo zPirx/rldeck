@@ -673,9 +673,22 @@ function AutopilotPanelBase({ isRunning, width, onCollapse, onExpand }: Props) {
   const inputRef     = useRef<HTMLTextAreaElement>(null);
 
   // ── Auto-scroll conversation ───────────────────────────────────────────────
+  const convRef = useRef<HTMLDivElement>(null);
+  const restoredRef = useRef(false);
+  const atBottomRef = useRef(sessionStorage.getItem("ap_at_bottom") !== "0");
   const lastMsgLen = messages.length ? (messages[messages.length - 1].content?.length ?? 0) : 0;
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+const el = convRef.current;
+    if (el && !restoredRef.current) {
+      if (messages.length === 0) return;            // wait for /history to render
+      restoredRef.current = true;
+      requestAnimationFrame(() => {
+        const saved = Number(sessionStorage.getItem("ap_scroll") || 0);
+        el.scrollTop = saved > 0 ? Math.min(saved, el.scrollHeight) : el.scrollHeight;
+      });
+      return;
+    }
+    if (atBottomRef.current) chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length, lastMsgLen, streaming]);  // patch029: not on in-place tool toggles
 
   // ── Keep focus on input — restore after streaming ends ──────────────────────
@@ -1152,7 +1165,7 @@ function AutopilotPanelBase({ isRunning, width, onCollapse, onExpand }: Props) {
       <ServerStatusBar endpoint="http://127.0.0.1:8080" />
 
       {/* Conversation — flex: 1, scrollable */}
-      <div className="ap-conversation">
+      <div className="ap-conversation" ref={convRef} onScroll={(e) => { const el = e.target as HTMLDivElement; const ab = el.scrollHeight - el.scrollTop - el.clientHeight < 80; atBottomRef.current = ab; sessionStorage.setItem("ap_scroll", String(el.scrollTop)); sessionStorage.setItem("ap_at_bottom", ab ? "1" : "0"); }}>
         {messages.length === 0 && (
           <div className="ap-empty">
             <Zap size={20} style={{ opacity: 0.2 }} />
