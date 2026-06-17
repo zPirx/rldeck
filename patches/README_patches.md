@@ -425,3 +425,71 @@ ANCHOR: cm-sub line ; gpct(tk.conversation) ; .cm-header { ; useState(!!defaultO
 - autopilot-header gauge + 'compact now' button + suspend -> ROADMAP s8 (next frontier)
 - compaction spinner + thousands toggle + 'compaction @' label -> ROADMAP s9
 - server-down note flicker; live input counter; cross-panel threshold sync -> ROADMAP s9
+
+## 2026-06-18 - patches 070-083 (autopilot compact-now + visual-expand compaction container)
+
+### 070 - POST /compact + one connector-build path
+ROOT:   no on-demand compaction; connector built only inside the SSE loop.
+FIX:    /compact -> maybe_compact_history; _build_connector shared by loop + endpoint.
+ANCHOR: async def _run_agent_loop( ; @router.get("/summaries")
+SMOKE:  curl -X POST /compact -> {"ok":true}
+
+### 071 - autopilot-header budget gauge + compact-now button
+FIX:    BudgetGauge (used/n_ctx + threshold tick, reuses /server/props) + compact button in the session bar.
+ANCHOR: // Inline tool call frame in conversation ; <TokenCounter refreshKey={tokenRefresh} />
+
+### 072 - /compact returns compacted bool + button feedback
+ROOT:   no-op fold read as "broken".
+FIX:    /compact -> {compacted}; CompactButton spinner/check/no-op tooltip; gauge spacing.
+
+### 073 - compact-now forces a fold
+ROOT:   a manual button mirroring the auto-threshold is pointless.
+FIX:    maybe_compact_history(force=) bypasses the soft threshold.
+LESSON: a "do X now" action must do what the automatic trigger won't.
+
+### 074 - forced fold tightens keep_recent
+ROOT:   keep_recent=20000 ~= session size -> no foldable middle.
+FIX:    force -> keep_recent=min(keep_recent,4000).
+GOTCHA: crude fixed window; retire for "keep N whole turns" (s9).
+
+### 075 - rename Token Budget -> Thinking Budget
+FIX:    label rename (was mislabeled vs the context gauge).
+
+### 076 - VISUAL-EXPAND backend
+FIX:    history_ui (tagged timeline + covers ranges) + load_folded_range (UI dicts) + /history_ui + /folded_range.
+GOTCHA: UI dicts dodge unported store_db._message_from_row.
+
+### 077 - in-chat compaction container
+ROOT:   folded summary rendered as a raw "[System: Summary...]" message.
+FIX:    restore reads /history (turns+frames) + /history_ui (ranges); CompactionContainer w/ show-original.
+
+### 078 - restore from the assembler (durability)
+ROOT:   _restore_from_store used load_turns (raw) -> folds LOST across restart.
+FIX:    restore via load_active_context (summaries-aware).
+LESSON: restore must reassemble via the assembler, not raw turns.
+
+### 079 - compaction token counts
+FIX:    history_ui adds folded_tokens + summary_tokens for the Nk->Mk header.
+
+### 080 - container redesign
+ROOT:   grey container; unicode rendered literally; 4-row button; no markdown.
+FIX:    sticky header + sticky full-width bottom button + markdown + token-delta header; fixed bare-JSX unicode.
+GOTCHA: unicode in bare JSX text renders literally - wrap in {"\uXXXX"} or a JS string.
+
+### 081 - agent-authored compaction title
+FIX:    summarizer emits "TITLE:" first line; history_ui peels it into a title field. New folds only.
+
+### 082 - live chat refresh after compact
+FIX:    extracted reloadHistory(); called on mount + after compact-now.
+
+### 083 - MessageBubble rules-of-hooks fix
+ROOT:   useMemo ran AFTER early returns; 082's list-replace reused an instance across a role change -> hook flip -> crash.
+FIX:    moved useMemo above all early returns; removed the misplaced one.
+LESSON: every hook before any conditional return; list-replace + positional keys exposes the violation.
+
+### 084 - checkout doc merge-patch
+FIX:    ROADMAP s4/s8/s9/s3 + READ_FIRST s14 hooks scar.
+
+### NOT done (deliberate)
+- tail pull-back / keep-whole-turns; no-op-compact chat message; dup cleanup button; Files index -> ROADMAP s9
+- suspend control (compute_suspend_floor); Input Rows reorder -> baton 012
