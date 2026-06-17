@@ -188,6 +188,52 @@ function TokenCounter({ refreshKey }: { refreshKey: number }) {
   );
 }
 
+function BudgetGauge({ refreshKey }: { refreshKey: number }) {
+  const [used, setUsed] = useState(0);
+  const [nctx, setNctx] = useState(0);
+  const [threshold, setThreshold] = useState(24000);
+  useEffect(() => {
+    const load = () => {
+      fetch(`${AP_BASE}/context`).then(r => r.json()).then(d => setUsed(Number(d.tokens?.total) || 0)).catch(() => {});
+      fetch(`/api/llm/server/props`).then(r => r.json()).then(d => setNctx(Number(d.n_ctx) || 0)).catch(() => setNctx(0));
+      try { const _inf = JSON.parse(localStorage.getItem("rldeck_ap_inference") || "{}"); setThreshold(Number(_inf.compact_threshold) || 24000); } catch {}
+    };
+    load();
+    const _id = window.setInterval(load, 5000);
+    return () => window.clearInterval(_id);
+  }, [refreshKey]);
+  if (!nctx) return null;
+  const frac = Math.min(1, used / nctx);
+  const tickPct = Math.min(100, (threshold / nctx) * 100);
+  const color = frac > 0.9 ? "var(--danger, #e5484d)" : frac > threshold / nctx ? "#e0a13a" : "#3fb950";
+  return (
+    <div title={`${used.toLocaleString()} / ${nctx.toLocaleString()} tokens (${Math.round(frac * 100)}% of max) | compaction @ ${threshold.toLocaleString()}`}
+         style={{ position: "relative", width: 64, height: 6, borderRadius: 3, background: "rgba(255,255,255,0.08)", flexShrink: 0, marginLeft: 8 }}>
+      <div style={{ height: "100%", width: `${frac * 100}%`, background: color, borderRadius: 3 }} />
+      <div style={{ position: "absolute", top: 0, bottom: 0, width: 2, left: `${tickPct}%`, background: "#e0a13a" }} />
+    </div>
+  );
+}
+
+function CompactButton({ onCompacted }: { onCompacted: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [flash, setFlash] = useState<null | "done" | "none">(null);
+  const click = () => {
+    setBusy(true); setFlash(null);
+    fetch(`${AP_BASE}/compact`, { method: "POST" })
+      .then(r => r.json())
+      .then(d => { setFlash(d.compacted ? "done" : "none"); onCompacted(); })
+      .catch(() => setFlash("none"))
+      .finally(() => { setBusy(false); window.setTimeout(() => setFlash(null), 2000); });
+  };
+  const title = busy ? "Compacting..." : flash === "done" ? "Compacted" : flash === "none" ? "Nothing to compact yet (under fold threshold)" : "Compact context now";
+  return (
+    <button className="ap-session-btn" title={title} disabled={busy} onClick={click} style={{ marginLeft: 4 }}>
+      {busy ? <span className="ap-send-spinner">⟳</span> : flash === "done" ? <Check size={11} /> : "⤓"}
+    </button>
+  );
+}
+
 // Inline tool call frame in conversation
 function ToolFrame({ frame, onToggle }: { frame: ToolCallFrame; onToggle: () => void }) {
   const statusIcon = frame.status === "running"  ? "⟳"
@@ -1216,6 +1262,8 @@ const el = convRef.current;
 {/* Session toolbar */}
       <div className="ap-session-bar">
         <TokenCounter refreshKey={tokenRefresh} />
+        <BudgetGauge refreshKey={tokenRefresh} />
+        <CompactButton onCompacted={() => { setTokenRefresh(n => n + 1); window.dispatchEvent(new Event("autopilot-activity")); }} />
         <div style={{ flex: 1 }} />
         <Tooltip text={copyTooltip} position="top" align="right">
           <button className="ap-session-btn" onClick={handleCopyChat}>

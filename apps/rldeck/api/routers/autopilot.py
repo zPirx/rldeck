@@ -522,8 +522,8 @@ async def compact_now():
         settings_raw = None
     llm_endpoint = (settings_raw or {}).get("llm_endpoint", "http://127.0.0.1:8080")
     connector = _build_connector(llm_endpoint)
-    await manager.maybe_compact_history(connector, None)
-    return {"ok": True}
+    compacted = await manager.maybe_compact_history(connector, None)
+    return {"ok": True, "compacted": bool(compacted)}
 
 
 @router.get("/summaries")
