@@ -582,6 +582,18 @@ class AutopilotManager:
     def get_history(self) -> List[Dict[str, Any]]:
         return list(self._session_history)
 
+    def get_history_ui(self) -> List[Dict[str, Any]]:
+        """Tagged UI timeline (turns + compaction containers w/ seq ranges)."""
+        from apps.rldeck.api.services.autopilot.store.store_compaction import history_ui
+        return history_ui(self._session_id)
+
+    def load_folded_range(self, from_seq, to_seq) -> List[Dict[str, Any]]:
+        """Raw turns a compaction folded (on-demand 'show original')."""
+        from apps.rldeck.api.services.autopilot.store.store_compaction import (
+            load_folded_range as _lfr)
+        return _lfr(self._session_id, from_seq, to_seq)
+
+
     def append_message(self, message: Dict[str, Any]) -> None:
         self._session_history.append(message)
         try:

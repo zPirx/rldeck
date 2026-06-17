@@ -75,6 +75,76 @@ def _summary_message_from_row(event_id, body, level,
                              covers_to_seq=covers_to_seq, level=level or 1)
 
 
+def history_ui(session_id):
+    """UI projection of the active timeline: raw in-context turns + standing
+    summaries (FULL body) tagged with kind + covered seq range, seq-ordered
+    (summary at covers_from_seq-0.5, its real position). Folded raw (in_context=0)
+    is omitted - it lives behind the container's 'show original'. Read-only;
+    mirrors load_active_context's visibility rules but emits dicts with seq+kind
+    for the chat render (the LLM path keeps using load_active_context)."""
+    c = connect()
+    try:
+        rows = c.execute(
+            "SELECT t.event_id, t.role, t.content, COALESCE(t.in_context,1), "
+            "       COALESCE(t.pinned,0), e.seq, t.evict_stub "
+            "FROM chat_turns t JOIN events e ON e.id = t.event_id "
+            "WHERE e.session_id = ? AND t.status = 'active' "
+            "ORDER BY e.seq ASC", (session_id,)).fetchall()
+        out = []
+        for (tid, role, content, in_ctx, pinned, seq, stub) in rows:
+            if role == "compaction":
+                continue
+            if in_ctx == 0 and not pinned:
+                continue
+            if in_ctx == 2 and not pinned:
+                content = stub or "[evicted from context]"
+            out.append({"seq": float(seq), "kind": "turn",
+                        "role": role, "content": content or ""})
+        srows = c.execute(
+            "SELECT s.event_id, s.body, s.level, s.covers_from_seq, "
+            "       s.covers_to_seq, COALESCE(s.in_context,1), e.seq "
+            "FROM summaries s JOIN events e ON e.id = s.event_id "
+            "WHERE e.session_id = ? AND e.stream = 'chat' "
+            "ORDER BY e.seq ASC", (session_id,)).fetchall()
+        for (sid_, body, level, cf, ct, in_ctx, seq) in srows:
+            if in_ctx == 0:
+                continue
+            sort_key = (cf - 0.5) if cf is not None else float(seq)
+            out.append({"seq": sort_key, "kind": "compaction",
+                        "role": "compaction", "content": body or "",
+                        "covers_from_seq": cf, "covers_to_seq": ct,
+                        "level": level})
+        out.sort(key=lambda x: x["seq"])
+        return out
+    except Exception:
+        return []
+    finally:
+        c.close()
+
+
+def load_folded_range(session_id, from_seq, to_seq):
+    """VISUAL-EXPAND read: the raw turns a compaction folded (in_context=0)
+    within [from_seq, to_seq], as UI dicts (seq/role/content). Pure read, no
+    context cost; never raises -> [] so the UI shows 'nothing to expand'."""
+    if from_seq is None and to_seq is None:
+        return []
+    c = connect()
+    try:
+        lo = from_seq if from_seq is not None else -1
+        hi = to_seq if to_seq is not None else (1 << 62)
+        rows = c.execute(
+            "SELECT t.role, t.content, e.seq "
+            "FROM chat_turns t JOIN events e ON e.id = t.event_id "
+            "WHERE e.session_id = ? AND e.seq BETWEEN ? AND ? "
+            "AND COALESCE(t.in_context,1) = 0 "
+            "ORDER BY e.seq ASC", (session_id, lo, hi)).fetchall()
+        return [{"seq": r[2], "role": r[0], "content": r[1] or ""} for r in rows]
+    except Exception:
+        return []
+    finally:
+        c.close()
+
+
 def load_active_context(session_id, include_hidden=False, max_seq=None):
     """THE assembler. Rebuild the live conversation honoring both axes: skip
     status!='active' (hide/drop), skip in_context=0 folded raw (unless pinned),

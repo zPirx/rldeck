@@ -526,6 +526,19 @@ async def compact_now():
     return {"ok": True, "compacted": bool(compacted)}
 
 
+@router.get("/history_ui")
+async def get_history_ui():
+    """Tagged UI timeline: turns + compaction containers (kind + seq range).
+    The chat renders compaction items as collapsible summary containers."""
+    return {"items": get_manager().get_history_ui()}
+
+
+@router.get("/folded_range")
+async def get_folded_range(from_seq: int | None = None, to_seq: int | None = None):
+    """The raw turns a compaction folded - on-demand expand, costs no context."""
+    return {"items": get_manager().load_folded_range(from_seq, to_seq)}
+
+
 @router.get("/summaries")
 async def get_summaries():
     """Compaction summaries for the active session (Compactions panel section)."""
