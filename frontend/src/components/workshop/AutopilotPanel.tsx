@@ -38,7 +38,7 @@ interface ServerStatus {
   error?:   string;
 }
 
-type MsgRole = "user" | "assistant" | "tool" | "system";
+type MsgRole = "user" | "assistant" | "tool" | "system" | "compaction";
 
 interface ToolCallFrame {
   id:          string;
@@ -57,6 +57,8 @@ interface Message {
   content:  string;
   toolCall?: ToolCallFrame; // present when role === "tool"
   thinking?: boolean;       // streaming indicator
+  coversFrom?: number;      // compaction: folded seq range start
+  coversTo?:   number;      // compaction: folded seq range end
 }
 
 interface ToolActivity {
@@ -297,6 +299,38 @@ function ConfirmDialog({ pending, onConfirm, onCancel }: {
   );
 }
 
+function CompactionContainer({ msg }: { msg: Message }) {
+  const [folded, setFolded] = useState<{ seq: number; role: string; content: string }[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const title = (msg.content || "").trim().replace(/^[#*\d.\s]+/, "").split(/\s+/).slice(0, 6).join(" ");
+  const showOriginal = () => {
+    if (folded) { setFolded(null); return; }
+    setLoading(true);
+    fetch(`${AP_BASE}/folded_range?from_seq=${msg.coversFrom}&to_seq=${msg.coversTo}`)
+      .then(r => r.json()).then(d => setFolded(d.items ?? [])).catch(() => setFolded([])).finally(() => setLoading(false));
+  };
+  return (
+    <div className="ap-msg" style={{ padding: "2px 10px" }}>
+      <details style={{ border: "1px solid var(--border, rgba(255,255,255,0.12))", borderRadius: 8, background: "rgba(255,255,255,0.03)", fontSize: 12 }}>
+        <summary style={{ cursor: "pointer", padding: "6px 10px", color: "var(--text3)", userSelect: "none" }}>
+          {"\u25be"} Compacted seq {msg.coversFrom}{"\u2192"}{msg.coversTo} \u00b7 <span style={{ opacity: 0.8 }}>{title}\u2026</span>
+        </summary>
+        <div style={{ padding: "8px 12px", borderTop: "1px solid rgba(255,255,255,0.08)" }}>
+          <div style={{ whiteSpace: "pre-wrap", opacity: 0.9 }}>{msg.content}</div>
+          <button onClick={showOriginal} className="ap-session-btn" style={{ marginTop: 8, fontSize: 11 }}>
+            {loading ? "loading\u2026" : folded ? "hide original" : `show original seq ${msg.coversFrom}\u2192${msg.coversTo}`}
+          </button>
+          {folded && folded.map((t, k) => (
+            <div key={k} style={{ marginTop: 6, paddingLeft: 8, borderLeft: "2px solid rgba(255,255,255,0.1)", opacity: 0.7 }}>
+              <span style={{ color: "var(--accent)" }}>{t.role}</span>: {t.content}
+            </div>
+          ))}
+        </div>
+      </details>
+    </div>
+  );
+}
+
 // A single chat message bubble
 function MessageBubble({ msg, onToolToggle }: {
   msg: Message;
@@ -313,6 +347,10 @@ function MessageBubble({ msg, onToolToggle }: {
         <ToolFrame frame={msg.toolCall} onToggle={() => onToolToggle?.(msg.id)} />
       </div>
     );
+  }
+
+  if (msg.role === "compaction") {
+    return <CompactionContainer msg={msg} />;
   }
 
   if (msg.role === "system") {
@@ -756,14 +794,24 @@ const el = convRef.current;
 
   // patch029: restore durable conversation on mount, INCLUDING tool frames
   useEffect(() => {
-    fetch(`${AP_BASE}/history`)
-      .then(r => r.json())
-      .then(d => {
+    Promise.all([
+      fetch(`${AP_BASE}/history`).then(r => r.json()).catch(() => ({ history: [] })),
+      fetch(`${AP_BASE}/history_ui`).then(r => r.json()).catch(() => ({ items: [] })),
+    ])
+      .then(([d, hui]: any[]) => {
+        const comps = (hui.items ?? []).filter((it: any) => it.kind === "compaction");
+        let ci = 0;
         const hist: Message[] = [];
         const calls: Record<string, { name: string; args: any }> = {};
         let i = 0;
         for (const m of (d.history ?? [])) {
-          if (m.role === "user" && (m.content ?? "").trim()) {
+          if (m.role === "user" && (m.content ?? "").startsWith("[Continuation of prior session")) {
+            continue;
+          } else if (m.role === "user" && (m.content ?? "").startsWith("[System: Summary of earlier conversation]")) {
+            const _c = comps[ci++] || {};
+            hist.push({ id: `h${i++}`, role: "compaction", content: _c.content ?? "",
+              coversFrom: _c.covers_from_seq, coversTo: _c.covers_to_seq });
+          } else if (m.role === "user" && (m.content ?? "").trim()) {
             hist.push({ id: `h${i++}`, role: "user", content: m.content });
           } else if (m.role === "assistant") {
             if ((m.content ?? "").trim()) hist.push({ id: `h${i++}`, role: "assistant", content: m.content });

@@ -614,7 +614,8 @@ class AutopilotManager:
             sessions = _store_list_sessions()
             self._session_id = sessions[0] if sessions else "default"
             if sessions:
-                self._session_history = convert_to_llm(load_turns(self._session_id))
+                from apps.rldeck.api.services.autopilot.store.store_compaction import load_active_context as _lac
+                self._session_history = convert_to_llm(_lac(self._session_id))
                 self._last_prompt_tokens = 0
                 logger.info("[spine] resumed session=%s (%d turns)",
                             self._session_id, len(self._session_history))
