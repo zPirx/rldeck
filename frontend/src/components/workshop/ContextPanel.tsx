@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 
 const AP_BASE = "/api/autopilot";
 
-type Tokens = { system_prompt: number; conversation: number; total: number; source: string };
+type Tokens = { system_prompt: number; conversation: number; tools?: number; total: number; source: string };
 type Ctx = { tokens: Tokens | null; message_count: number };
 type ManifestItem = {
   event_id: string; seq: number; role: string;
@@ -59,6 +59,8 @@ export function ContextPanel() {
   const [items, setItems] = useState<ManifestItem[]>([]);
   const [summaries, setSummaries] = useState<Summary[]>([]);
   const [ctx, setCtx] = useState<Ctx>({ tokens: null, message_count: 0 });
+  const [nctx, setNctx] = useState(0);
+  const [threshold, setThreshold] = useState(24000);
   const [sysPrompt, setSysPrompt] = useState("");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -75,6 +77,8 @@ export function ContextPanel() {
       setCtx({ tokens: d.tokens && typeof d.tokens.total === "number" ? d.tokens : null, message_count: Number(d.message_count) || 0 })
     ).catch(() => {});
     fetch(`${AP_BASE}/system_prompt`).then((r) => r.json()).then((d) => setSysPrompt(typeof d.system_prompt === "string" ? d.system_prompt : "")).catch(() => {});
+    fetch(`/api/llm/server/props`).then((r) => r.json()).then((d) => setNctx(Number(d.n_ctx) || 0)).catch(() => setNctx(0));
+    try { const _inf = JSON.parse(localStorage.getItem("rldeck_ap_inference") || "{}"); setThreshold(Number(_inf.compact_threshold) || 24000); } catch { setThreshold(24000); }
   }, []);
 
   useEffect(() => {
@@ -101,6 +105,7 @@ export function ContextPanel() {
   }, { active: 0, evicted: 0, folded: 0, dup: 0 } as Record<string, number>);
   const tk = ctx.tokens;
   const pct = (n: number) => (tk && tk.total ? Math.round((n / tk.total) * 100) : 0);
+  const gpct = (n: number) => (nctx ? Math.min(100, (n / nctx) * 100) : 0);
 
   return (
     <div className="ctxmgr">
@@ -110,7 +115,8 @@ export function ContextPanel() {
         .cm-tline { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
         .cm-tok { font-size: 19px; font-weight: 600; }
         .cm-sub { opacity: 0.55; font-size: 11px; }
-        .cm-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: rgba(255,255,255,0.06); }
+        .cm-bar { position: relative; display: flex; height: 8px; border-radius: 3px; overflow: hidden; background: rgba(255,255,255,0.06); }
+        .cm-mark { position: absolute; top: 0; bottom: 0; width: 2px; background: #e0a13a; z-index: 2; }
         .cm-seg { height: 100%; }
         .cm-sec { border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; overflow: hidden; flex-shrink: 0; }
         .cm-sec--dim { opacity: 0.7; }
@@ -144,12 +150,14 @@ export function ContextPanel() {
       <div className="cm-header">
         <div className="cm-tline">
           <span className="cm-tok">{tk ? `${fmt(tk.total)} tokens` : "tokens: -"}</span>
-          {tk ? <span className="cm-sub">{tk.source === "exact" ? "server-exact" : "estimate"} · {ctx.message_count} msgs · budget gauge pending n_ctx</span> : null}
+          {tk ? <span className="cm-sub">{tk.source === "server_exact" ? "server-exact" : "estimate"} · {ctx.message_count} msgs · {nctx ? `of ${fmt(nctx)} ctx (${Math.round((tk.total / nctx) * 100)}%)` : "LLM server down"}</span> : null}
         </div>
         {tk ? (
           <div className="cm-bar" title={`instructions ${pct(tk.system_prompt)}% · chat ${pct(tk.conversation)}%`}>
-            <div className="cm-seg" style={{ width: `${pct(tk.system_prompt)}%`, background: "#5b8fb0" }} />
-            <div className="cm-seg" style={{ width: `${pct(tk.conversation)}%`, background: "#3ba776" }} />
+            <div className="cm-seg" style={{ width: `${gpct(tk.system_prompt)}%`, background: "#5b8fb0" }} />
+            <div className="cm-seg" style={{ width: `${gpct(tk.conversation)}%`, background: "#3ba776" }} />
+            <div className="cm-seg" style={{ width: `${gpct(tk.tools || 0)}%`, background: "#7e8aa0" }} />
+            {nctx && threshold ? <div className="cm-mark" style={{ left: `${gpct(threshold)}%` }} title={`compaction at ${fmt(threshold)}`} /> : null}
           </div>
         ) : null}
       </div>
