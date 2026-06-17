@@ -361,6 +361,17 @@ function MessageBubble({ msg, onToolToggle }: {
   useEffect(() => {
     if (toolExpanded) toolRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [toolExpanded]);
+
+  const renderedContent = React.useMemo(() => {
+    if (msg.role !== "assistant" || !msg.content) return null;
+    let dc = msg.content.replace(/<think>[\s\S]*?<\/think>/g, "");
+    const _us = dc.lastIndexOf("<think>");
+    if (_us !== -1) dc = dc.substring(0, _us);
+    dc = dc.trim();
+    if (!dc) return null;
+    try { if (typeof marked !== "undefined") return { __html: marked.parse(dc) }; } catch {}
+    return null;
+  }, [msg.role, msg.content]);
   if (msg.role === "tool" && msg.toolCall) {
     return (
       <div ref={toolRef} className="ap-msg ap-msg--tool">
@@ -414,16 +425,7 @@ function MessageBubble({ msg, onToolToggle }: {
     displayContent = displayContent.trim();
   }
 
-  // Render markdown for assistant messages if marked is available
-  const renderedContent = React.useMemo(() => {
-    if (isUser || !displayContent) return null;
-    try {
-      if (typeof marked !== "undefined") {
-        return { __html: marked.parse(displayContent) };
-      }
-    } catch {}
-    return null;
-  }, [isUser, displayContent]);
+  // renderedContent is computed at the top (all hooks run before any early return)
 
   return (
     <div className={cn("ap-msg", isUser ? "ap-msg--user" : "ap-msg--assistant")}>
@@ -813,7 +815,7 @@ const el = convRef.current;
   useEffect(() => { loadSessionList(); }, [loadSessionList]);
 
   // patch029: restore durable conversation on mount, INCLUDING tool frames
-  useEffect(() => {
+  const reloadHistory = useCallback(() => {
     Promise.all([
       fetch(`${AP_BASE}/history`).then(r => r.json()).catch(() => ({ history: [] })),
       fetch(`${AP_BASE}/history_ui`).then(r => r.json()).catch(() => ({ items: [] })),
@@ -857,6 +859,8 @@ const el = convRef.current;
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => { reloadHistory(); }, [reloadHistory]);
 
   // ── Auto-enable when LLM server comes online ────────────────────────────────
 
@@ -1333,7 +1337,7 @@ const el = convRef.current;
       <div className="ap-session-bar">
         <TokenCounter refreshKey={tokenRefresh} />
         <BudgetGauge refreshKey={tokenRefresh} />
-        <CompactButton onCompacted={() => { setTokenRefresh(n => n + 1); window.dispatchEvent(new Event("autopilot-activity")); }} />
+        <CompactButton onCompacted={() => { setTokenRefresh(n => n + 1); window.dispatchEvent(new Event("autopilot-activity")); reloadHistory(); }} />
         <div style={{ flex: 1 }} />
         <Tooltip text={copyTooltip} position="top" align="right">
           <button className="ap-session-btn" onClick={handleCopyChat}>
