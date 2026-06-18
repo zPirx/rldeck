@@ -49,6 +49,24 @@ def restore_evicted(turn_ids, session_id):
         c.close()
 
 
+def set_pinned(turn_ids, session_id, pinned=True):
+    """Flip the pinned flag on turns. Pinned turns survive eviction AND
+    compaction - load_active_context emits a pinned turn live regardless of
+    in_context (0 folded / 2 evicted). Append-only; content untouched. Returns rows changed."""
+    if not turn_ids:
+        return 0
+    c = connect()
+    try:
+        n = 0
+        for tid in turn_ids:
+            cur = c.execute(
+                "UPDATE chat_turns SET pinned=? WHERE event_id=?",
+                (1 if pinned else 0, tid))
+            n += cur.rowcount
+        c.commit()
+        return n
+    finally:
+        c.close()
 def evicted_stubs(session_id):
     """[(event_id, stub)] for every in_context=2 turn, seq order. Pure read; [] on error."""
     c = connect()

@@ -145,6 +145,34 @@ TOOL_SCHEMAS: List[Dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "pin_context",
+            "description": "Pin one or more turns so they survive compaction AND eviction - a pinned turn stays live in context regardless of position (works on active, folded, or evicted turns). Pass event_ids from the context manifest. Release with unpin_context.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "turn_ids": {"type": "array", "items": {"type": "string"}, "description": "event_ids of turns to pin"},
+                },
+                "required": ["turn_ids"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "unpin_context",
+            "description": "Remove the pin from one or more turns; they return to normal fold/evict eligibility.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "turn_ids": {"type": "array", "items": {"type": "string"}, "description": "event_ids of turns to unpin"},
+                },
+                "required": ["turn_ids"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "evict_context",
             "description": "Evict one or more turns from the active context to reclaim tokens (reversible). The turn's raw content is preserved; a short stub is shown in its place until restored. Pass event_ids from the context manifest.",
             "parameters": {
@@ -914,6 +942,8 @@ class AutopilotManager:
             "context_manifest":            self._tool_context_manifest,
             "evict_context":               self._tool_evict_context,
             "restore_context":             self._tool_restore_context,
+            "pin_context":                 self._tool_pin_context,
+            "unpin_context":               self._tool_unpin_context,
             "get_status":                  self._tool_get_status,
             "update_live_hyperparameter":  self._tool_update_live_hyperparameter,
             "get_training_log":            self._tool_get_training_log,
@@ -970,6 +1000,20 @@ class AutopilotManager:
         n = restore_evicted(turn_ids, self._session_id)
         self._refresh_active_context()
         return {"restored": n, "turn_ids": turn_ids}
+
+    async def _tool_pin_context(self, args: Dict[str, Any]) -> Dict[str, Any]:
+        from apps.rldeck.api.services.autopilot.store.store_files import set_pinned
+        turn_ids = args.get("turn_ids") or []
+        n = set_pinned(turn_ids, self._session_id, pinned=True)
+        self._refresh_active_context()
+        return {"pinned": n, "turn_ids": turn_ids}
+
+    async def _tool_unpin_context(self, args: Dict[str, Any]) -> Dict[str, Any]:
+        from apps.rldeck.api.services.autopilot.store.store_files import set_pinned
+        turn_ids = args.get("turn_ids") or []
+        n = set_pinned(turn_ids, self._session_id, pinned=False)
+        self._refresh_active_context()
+        return {"unpinned": n, "turn_ids": turn_ids}
 
     def get_context_manifest(self) -> List[Dict[str, Any]]:
         """Public read for GET /api/autopilot/manifest (panel data path)."""
