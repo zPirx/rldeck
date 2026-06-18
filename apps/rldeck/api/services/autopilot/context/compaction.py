@@ -75,6 +75,22 @@ def _tail_is_self_contained(messages, cut):
     return True
 
 
+def resolve_effective_cut(messages, candidate_cut, proposed):
+    """Agent keep-from layer: the agent may only PROTECT more recent turns -
+    pull the cut EARLIER than the deterministic candidate, never fold closer.
+    Snap the proposed index back to a turn start; ignore out-of-range."""
+    if not isinstance(proposed, int):
+        return candidate_cut
+    if not (0 < proposed < candidate_cut):
+        return candidate_cut
+    snapped = proposed
+    for k in range(proposed, 0, -1):
+        if isinstance(messages[k], UserMessage):
+            snapped = k
+            break
+    return max(1, snapped)
+
+
 def find_cut_point(messages, keep_recent_tokens, keep_head_turns=0):
     """Index to cut at; messages BEFORE it are summarized. Snap forward to a
     UserMessage, pull back so the kept tail orphans no tool_result, never
@@ -103,6 +119,11 @@ def find_cut_point(messages, keep_recent_tokens, keep_head_turns=0):
                     break
             else:
                 cut = i
+                # 085: no forward UserMessage -> snap BACK to this turn's start
+                for k in range(i, head_floor - 1, -1):
+                    if isinstance(messages[k], UserMessage):
+                        cut = k
+                        break
             break
     else:
         return 0

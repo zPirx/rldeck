@@ -246,7 +246,7 @@ def load_active_context(session_id, include_hidden=False, max_seq=None):
 
 
 async def compact_messages(messages, summarize, session_id,
-                           keep_recent_tokens=20000, keep_head_turns=2):
+                           keep_recent_tokens=20000, keep_head_turns=2, choose_keep_from=None):
     """patch031a: fold messages[:cut] into ONE level-1 summary segment,
     persist it, mark the folded raw out of context, return [summary]+tail.
     `summarize` is an async callable (text)->str (injected: adapter-agnostic +
@@ -254,7 +254,7 @@ async def compact_messages(messages, summarize, session_id,
     are never re-summarized. NON-destructive: rows stay; only in_context flips.
     Returns the new message list (unchanged on a no-op)."""
     from apps.rldeck.api.services.autopilot.context.compaction import (
-        find_cut_point, serialize_conversation, extract_file_ops,
+        find_cut_point, resolve_effective_cut, serialize_conversation, extract_file_ops,
     )
     from apps.rldeck.api.services.autopilot.agent_types import CompactionMessage
     from apps.rldeck.api.services.autopilot.store.history import mark_out_of_context
@@ -262,6 +262,12 @@ async def compact_messages(messages, summarize, session_id,
     cut_idx = find_cut_point(messages, keep_recent_tokens, keep_head_turns)
     if cut_idx <= 0:
         return messages
+    if choose_keep_from is not None:
+        try:
+            _proposed = await choose_keep_from(messages, cut_idx)
+        except Exception:
+            _proposed = None
+        cut_idx = resolve_effective_cut(messages, cut_idx, _proposed)
     cut_region = messages[:cut_idx]
     to_keep = messages[cut_idx:]
     to_summarize = [m for m in cut_region if not isinstance(m, CompactionMessage)]

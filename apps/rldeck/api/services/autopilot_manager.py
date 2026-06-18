@@ -778,7 +778,7 @@ class AutopilotManager:
             # compact-now: tighten the keep-recent window so a session
             # just over (or under) the soft threshold still has a
             # foldable middle - otherwise the 20k window swallows it.
-            keep_recent = min(keep_recent, 4000)
+            keep_recent = 0  # 085: force folds maximally; find_cut_point keeps >=1 complete turn
 
         msgs = load_active_context(self._session_id)
         current = getattr(self, "_last_prompt_tokens", 0) or sum(
