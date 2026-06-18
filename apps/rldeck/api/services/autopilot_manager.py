@@ -803,9 +803,45 @@ class AutopilotManager:
                     acc.append(piece)
             return "".join(acc) or "[summary unavailable]"
 
+        async def _choose_keep_from(messages, candidate_cut):
+            # 087: list the about-to-be-folded turns near the cut; the agent
+            # returns the EARLIEST index that must stay live (or NONE).
+            # resolve_effective_cut clamps/snaps - the agent can only PROTECT.
+            import re as _re
+            from apps.rldeck.api.services.autopilot.agent_types import CompactionMessage as _CM
+            lo = max(0, candidate_cut - 20)
+            lines = []
+            for _idx in range(lo, candidate_cut):
+                _m = messages[_idx]
+                if isinstance(_m, _CM):
+                    continue
+                _role = getattr(_m, "role", type(_m).__name__)
+                _body = (getattr(_m, "content", "") or "")[:300].replace("\n", " ")
+                lines.append(f"[{_idx}] {_role}: {_body}")
+            kf_prompt = (
+                "These conversation turns are about to be folded into a summary "
+                "to reclaim context. If any is still load-bearing for the current "
+                "task and must stay verbatim, reply with one line 'KEEP-FROM: "
+                "<index>' giving the EARLIEST such turn's [index] - everything from "
+                "there on stays live. If nothing must be kept, reply 'KEEP-FROM: "
+                "NONE'. Reply with ONLY that one line.\n\n" + "\n".join(lines))
+            kfopts = {"temperature": 0.0, "enable_thinking": False, "max_tokens": 32}
+            _acc = []
+            async for _delta in connector.stream_completion_async(
+                    messages=[{"role": "user", "content": kf_prompt}],
+                    tools=None, options=kfopts):
+                _p = _delta.get("content")
+                if _p:
+                    _acc.append(_p)
+            _mt = _re.search(r"KEEP-FROM:\s*(\d+)", "".join(_acc))
+            _val = int(_mt.group(1)) if _mt else None
+            if _val is not None:
+                logger.info("[autopilot] keep-from: agent protects from index %d", _val)
+            return _val
         new_msgs = await compact_messages(
             msgs, _summarize, self._session_id,
-            keep_recent_tokens=keep_recent, keep_head_turns=keep_head)
+            keep_recent_tokens=keep_recent, keep_head_turns=keep_head,
+            choose_keep_from=(_choose_keep_from if opts.get("agent_keep_from", True) else None))
         if len(new_msgs) >= len(msgs):
             return False
         self._session_history = convert_to_llm(load_active_context(self._session_id))
