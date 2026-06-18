@@ -499,6 +499,28 @@ async def get_context():
     }
 
 
+class TurnIdsRequest(BaseModel):
+    turn_ids: List[str]
+
+
+@router.post("/pin")
+async def pin_turns(req: TurnIdsRequest):
+    """Pin turns (survive fold+evict) through the one gate - panel pin button."""
+    return await get_manager().execute_tool("pin_context", {"turn_ids": req.turn_ids})
+
+
+@router.post("/unpin")
+async def unpin_turns(req: TurnIdsRequest):
+    """Remove pins through the one gate."""
+    return await get_manager().execute_tool("unpin_context", {"turn_ids": req.turn_ids})
+
+
+@router.post("/restore")
+async def restore_turns(req: TurnIdsRequest):
+    """Un-evict turns (no pin) through the one gate - panel restore button."""
+    return await get_manager().execute_tool("restore_context", {"turn_ids": req.turn_ids})
+
+
 @router.get("/manifest")
 async def get_manifest():
     """Per-turn context manifest (state/dedup/pin) - the ONE data path the

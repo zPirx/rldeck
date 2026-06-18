@@ -20,8 +20,12 @@ type Summary = {
 const STATE_COLOR: Record<string, string> = { active: "#3ba776", evicted: "#a86b3b", folded: "#6b6b8a" };
 const fmt = (n: number) => n.toLocaleString();
 
-function useResizable(initial: number) {
-  const [h, setH] = useState(initial);
+function useResizable(initial: number, key: string) {
+  const _k = `cm_resize_${key}`;
+  const [h, setH] = useState<number>(() => {
+    const v = localStorage.getItem(_k); const n = v ? Number(v) : NaN;
+    return Number.isFinite(n) ? n : initial;
+  });
   const hRef = useRef(h);
   hRef.current = h;
   const onDown = useCallback((e: React.MouseEvent) => {
@@ -32,6 +36,7 @@ function useResizable(initial: number) {
     const up = () => {
       window.removeEventListener("mousemove", move);
       window.removeEventListener("mouseup", up);
+      try { localStorage.setItem(_k, String(hRef.current)); } catch {}
     };
     window.addEventListener("mousemove", move);
     window.addEventListener("mouseup", up);
@@ -68,8 +73,8 @@ export function ContextPanel() {
   const [saving, setSaving] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  const instr = useResizable(200);
-  const chat = useResizable(320);
+  const instr = useResizable(200, "instr");
+  const chat = useResizable(320, "chat");
 
   const refresh = useCallback(() => {
     fetch(`${AP_BASE}/manifest`).then((r) => r.json()).then((d) => setItems(Array.isArray(d.items) ? d.items : [])).catch(() => {});
