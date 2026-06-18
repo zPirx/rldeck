@@ -861,6 +861,11 @@ const el = convRef.current;
   }, []);
 
   useEffect(() => { reloadHistory(); }, [reloadHistory]);
+  useEffect(() => {
+    const onActivity = () => { if (!streaming) reloadHistory(); };
+    window.addEventListener("autopilot-activity", onActivity);
+    return () => window.removeEventListener("autopilot-activity", onActivity);
+  }, [reloadHistory, streaming]);
 
   // ── Auto-enable when LLM server comes online ────────────────────────────────
 
@@ -1136,6 +1141,7 @@ const el = convRef.current;
       }
 
       case "done": {
+        setTimeout(() => reloadHistory(), 0);  // 093: resync chat with spine (evict/restore/pin/compaction)
         setMessages(prev => prev.map(m =>
           m.id === assistantMsgId ? { ...m, thinking: false } : m
         ));

@@ -493,3 +493,57 @@ FIX:    ROADMAP s4/s8/s9/s3 + READ_FIRST s14 hooks scar.
 ### NOT done (deliberate)
 - tail pull-back / keep-whole-turns; no-op-compact chat message; dup cleanup button; Files index -> ROADMAP s9
 - suspend control (compute_suspend_floor); Input Rows reorder -> baton 012
+
+## 2026-06-18 - patches 085-093 (context pin/recall/agent keep-from + panel pin UI)
+
+### 085 - whole-turn deterministic cut
+ROOT:   find_cut_point for/else fallback left cut at the raw token index (mid-turn) when no forward UserMessage existed; the folded side leaned on the 528/530 assembly heal to DROP orphan pairs.
+FIX:    backward-snap the fallback to the nearest UserMessage <= i (fold ends on a complete turn); retired the forced keep_recent=4000 -> 0 (force now folds to the whole-turn floor).
+ANCHOR: "else:\\n cut = i\\n break"; "keep_recent = min(keep_recent, 4000)"
+SMOKE:  find_cut_point on a tail whose last turn has no trailing UserMessage -> cut lands on a UserMessage.
+LESSON: the baton OVERSTATED the bug - find_cut_point already snapped+pulled-back; only the for/else fallback leaked. Code contradicts a CLAIM -> code wins.
+
+### 086 - agent keep-from seam (dormant)
+FIX:    pure resolve_effective_cut(messages, candidate, proposed) + injected choose_keep_from hook on compact_messages (default None = exact prior behavior).
+ANCHOR: "def find_cut_point("; compact_messages import line, signature, cut_idx guard.
+SMOKE:  resolve_effective_cut protects-only (snap to turn start; clamp to (0,candidate)).
+
+### 087 - LLM keep-from resolver
+FIX:    _choose_keep_from in maybe_compact_history - same connector, temp-0 prompt over the last ~20 foldable turns, parses "KEEP-FROM: <index>"; opts.agent_keep_from default-on; deterministic fallback; logs when it protects.
+ANCHOR: the compact_messages(...) call block.
+GOTCHA: the summary is computed FROM the cut region, so the cut must be fixed BEFORE summarizing -> keep-from is its own step, NOT piggybacked on the summarizer (revised mid-session after reading compact_messages).
+
+### 088 - pin setter + tools
+ROOT:   manifest reported pinned but nothing flipped it; agent asked to pin -> substituted evict (no pin tool existed).
+FIX:    set_pinned (store_files) + pin_context/unpin_context tools through execute_tool. The assembler already honors pinned over fold(0) AND evict(2), so the setter alone gives end-to-end protection.
+SMOKE:  set_pinned guards empty/missing ids (isolated store).
+
+### 089 - recall_turn tool
+FIX:    read_turns (pure read by id) + recall_turn tool - returns content as a tool_result, no state change, folds away normally (0.7). The "peek once" path; pin is the "keep" path.
+SMOKE:  read_turns guards empty/missing ids.
+
+### 090 - persist useResizable height
+ROOT:   useResizable was pure useState(initial) -> ContextPanel container heights reset every mount.
+FIX:    init from localStorage cm_resize_<key>, write on mouseup; call sites pass keys.
+SMOKE:  drag taller, refresh, height sticks.
+
+### 091 - /pin /unpin /restore endpoints
+FIX:    POST endpoints through execute_tool (one gate) for the panel buttons; TurnIdsRequest model.
+ANCHOR: '@router.get("/manifest")'
+SMOKE:  curl /pin {turn_ids:[]} -> {pinned:0}.
+
+### 092 - ContextPanel pin UI
+FIX:    pin/unpin + restore-on-evicted buttons per manifest row, a dedicated Pinned container, hover-id (title); module-level apMutate posts then refresh + dispatch autopilot-activity.
+ANCHOR: useResizable def; thead; row tr; preview td; colSpan={5}(x2); Chat Section.
+
+### 093 - chat resync on activity/turn-end
+ROOT:   evict/restore/pin/compaction not reflected in the chat -> stale "[evicted from context]".
+FIX:    reloadHistory listener on autopilot-activity (gated !streaming) + reload at SSE "done".
+ANCHOR: mount reloadHistory useEffect; 'case "done": {'
+GOTCHA: get_history returns id-less LLM dicts; chat ids are synthetic h<i> -> bubble-level id features (pin/evict/hover-id) need history_ui as the chat source (next frontier).
+
+### NOT done (deliberate)
+- bubble three-dot kebab menu + evicted-preview + hover REAL id -> needs history_ui-as-chat-source refactor -> ROADMAP s8 (next frontier).
+- sortable manifest columns -> ROADMAP s8.
+- four panel settings reset on system reboot -> localStorage looks correct; likely browser clear-on-exit -> VERIFY next reboot -> ROADMAP s9.
+- hard-limit (n_ctx) restore guard -> blocked on compute_suspend_floor -> ROADMAP s9.
