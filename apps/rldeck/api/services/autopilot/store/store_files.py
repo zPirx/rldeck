@@ -67,6 +67,24 @@ def set_pinned(turn_ids, session_id, pinned=True):
         return n
     finally:
         c.close()
+def read_turns(turn_ids, session_id):
+    """Pure read: [{turn_id, role, content}] for the given ids regardless of
+    in_context (active/folded/evicted). Used by recall_turn for a transient peek
+    that changes NO state. Missing ids are skipped; [] on empty."""
+    if not turn_ids:
+        return []
+    c = connect()
+    try:
+        out = []
+        for tid in turn_ids:
+            r = c.execute(
+                "SELECT role, content FROM chat_turns WHERE event_id=?",
+                (tid,)).fetchone()
+            if r is not None:
+                out.append({"turn_id": tid, "role": r[0], "content": r[1] or ""})
+        return out
+    finally:
+        c.close()
 def evicted_stubs(session_id):
     """[(event_id, stub)] for every in_context=2 turn, seq order. Pure read; [] on error."""
     c = connect()

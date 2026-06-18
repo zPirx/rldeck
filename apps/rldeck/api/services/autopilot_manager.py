@@ -173,6 +173,20 @@ TOOL_SCHEMAS: List[Dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "recall_turn",
+            "description": "Read the full content of one or more turns by event_id for a one-time look, WITHOUT restoring or pinning them - works on active, folded, or evicted turns. The content returns to you transiently and folds away normally; use this to check what a turn said without permanently re-adding it. To KEEP a turn, use pin_context instead.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "turn_ids": {"type": "array", "items": {"type": "string"}, "description": "event_ids of turns to read"},
+                },
+                "required": ["turn_ids"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "evict_context",
             "description": "Evict one or more turns from the active context to reclaim tokens (reversible). The turn's raw content is preserved; a short stub is shown in its place until restored. Pass event_ids from the context manifest.",
             "parameters": {
@@ -944,6 +958,7 @@ class AutopilotManager:
             "restore_context":             self._tool_restore_context,
             "pin_context":                 self._tool_pin_context,
             "unpin_context":               self._tool_unpin_context,
+            "recall_turn":                 self._tool_recall_turn,
             "get_status":                  self._tool_get_status,
             "update_live_hyperparameter":  self._tool_update_live_hyperparameter,
             "get_training_log":            self._tool_get_training_log,
@@ -1014,6 +1029,14 @@ class AutopilotManager:
         n = set_pinned(turn_ids, self._session_id, pinned=False)
         self._refresh_active_context()
         return {"unpinned": n, "turn_ids": turn_ids}
+
+    async def _tool_recall_turn(self, args: Dict[str, Any]) -> Dict[str, Any]:
+        # 089: transient peek - read content by id, NO state change (not restored,
+        # not pinned). Enters context only as this tool_result; folds away normally.
+        from apps.rldeck.api.services.autopilot.store.store_files import read_turns
+        turn_ids = args.get("turn_ids") or []
+        rows = read_turns(turn_ids, self._session_id)
+        return {"recalled": len(rows), "turns": rows}
 
     def get_context_manifest(self) -> List[Dict[str, Any]]:
         """Public read for GET /api/autopilot/manifest (panel data path)."""
