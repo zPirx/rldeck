@@ -5,10 +5,7 @@ export function LoadLayoutDialog({ layouts, onLoad, onDelete, onCancel }: any) {
   const [defaultLayout, setDefaultLayout] = useState("");
 
   useEffect(() => {
-    const s = localStorage.getItem("rldeck_settings_v1");
-    if (s) {
-      try { setDefaultLayout(JSON.parse(s).startup_layout || ""); } catch {}
-    }
+    fetch("/api/settings").then(r => r.json()).then(d => setDefaultLayout(d.startup_layout || "")).catch(() => {});
 
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape") onCancel();
@@ -21,10 +18,10 @@ export function LoadLayoutDialog({ layouts, onLoad, onDelete, onCancel }: any) {
     e.stopPropagation();
     const newDef = defaultLayout === name ? "" : name;
     setDefaultLayout(newDef);
-    const s = localStorage.getItem("rldeck_settings_v1");
-    const settings = s ? JSON.parse(s) : {};
-    settings.startup_layout = newDef;
-    localStorage.setItem("rldeck_settings_v1", JSON.stringify(settings));
+    fetch("/api/settings").then(r => r.json()).then(settings => {
+      settings.startup_layout = newDef;
+      return fetch("/api/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(settings) });
+    }).catch(() => {});
   };
 
   const layoutNames = Object.keys(layouts);

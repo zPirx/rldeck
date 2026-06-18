@@ -54,11 +54,12 @@ export default function App() {
         // Check for startup default layout on initial load
         if (!sessionStorage.getItem('rldeck_layout_init')) {
           sessionStorage.setItem('rldeck_layout_init', 'true');
-          const s = localStorage.getItem("rldeck_settings_v1");
-          const defLayout = s ? JSON.parse(s).startup_layout : "";
-          if (defLayout && data[defLayout]) {
-            updateLayout(data[defLayout]);
-          }
+          fetch("/api/settings").then(sr => sr.json()).then(sd => {
+            const defLayout = sd.startup_layout || "";
+            if (defLayout && data[defLayout]) {
+              updateLayout(data[defLayout]);
+            }
+          }).catch(() => {});
         }
       }
     } catch (e) {
