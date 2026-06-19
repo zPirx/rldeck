@@ -90,7 +90,7 @@ export function ContextPanel() {
     ).catch(() => {});
     fetch(`${AP_BASE}/system_prompt`).then((r) => r.json()).then((d) => setSysPrompt(typeof d.system_prompt === "string" ? d.system_prompt : "")).catch(() => {});
     fetch(`/api/llm/server/props`).then((r) => r.json()).then((d) => setNctx(Number(d.n_ctx) || 0)).catch(() => setNctx(0));
-    try { const _inf = JSON.parse(localStorage.getItem("rldeck_ap_inference") || "{}"); setThreshold(Number(_inf.compact_threshold) || 24000); } catch { setThreshold(24000); }
+    fetch("/api/settings").then(r => r.json()).then(d => setThreshold(Number((d.rldeck_ap_inference || {}).compact_threshold) || 24000)).catch(() => {});
   }, []);
 
   useEffect(() => {

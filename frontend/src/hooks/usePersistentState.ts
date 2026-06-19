@@ -1,20 +1,81 @@
 import { useState, useEffect } from "react";
 
-export function usePersistentState<T>(key: string, initialValue: T):[T, (val: T | ((prev: T) => T)) => void] {
-  const [state, setState] = useState<T>(() => {
-    try {
-      const item = localStorage.getItem(key);
-      return item ? JSON.parse(item) : initialValue;
-    } catch {
-      return initialValue;
-    }
-  });
+// Server-backed settings (data/user_config/settings.json via /api/settings).
+// Drop-in for the old localStorage impl: same [state, set] signature, but values
+// now survive a browser wipe / OS reboot. A module-level cache means all hooks
+// share ONE GET; writes are full-blob read-modify-write (PUT replaces the file,
+// so we always send the whole cache) and only fire on explicit set() - never on
+// the load-driven hydrate, so defaults never clobber server state.
+
+let _cache: Record<string, any> | null = null;
+let _loaded = false;
+const _pending: Record<string, any> = {};
+let _inflight: Promise<void> | null = null;
+let _putTimer: any = null;
+const _subs = new Set<() => void>();
+
+function ensureLoaded(): Promise<void> {
+  if (_loaded) return Promise.resolve();
+  if (!_inflight) {
+    _inflight = fetch("/api/settings")
+      .then((r) => r.json())
+      .then((d) => {
+        _cache = { ...(d || {}), ..._pending };
+        _loaded = true;
+        if (Object.keys(_pending).length) schedulePut();
+        _subs.forEach((fn) => fn());
+      })
+      .catch(() => {
+        _cache = { ..._pending };
+        _loaded = true;
+      });
+  }
+  return _inflight;
+}
+
+function schedulePut(): void {
+  if (!_loaded || !_cache) return;
+  if (_putTimer) clearTimeout(_putTimer);
+  _putTimer = setTimeout(() => {
+    fetch("/api/settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(_cache),
+    }).catch(() => {});
+  }, 400);
+}
+
+export function usePersistentState<T>(
+  key: string,
+  initialValue: T
+): [T, (val: T | ((prev: T) => T)) => void] {
+  const [state, setState] = useState<T>(initialValue);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(key, JSON.stringify(state));
-    } catch {}
-  }, [key, state]);
+    let alive = true;
+    ensureLoaded().then(() => {
+      if (alive && _cache && key in _cache) setState(_cache[key] as T);
+    });
+    const onChange = () => {
+      if (_cache && key in _cache) setState(_cache[key] as T);
+    };
+    _subs.add(onChange);
+    return () => {
+      alive = false;
+      _subs.delete(onChange);
+    };
+  }, [key]);
 
-  return [state, setState];
+  const set = (val: T | ((prev: T) => T)) => {
+    setState((prev) => {
+      const next = typeof val === "function" ? (val as (p: T) => T)(prev) : val;
+      _pending[key] = next;
+      if (_cache) _cache[key] = next;
+      schedulePut();
+      _subs.forEach((fn) => fn());
+      return next;
+    });
+  };
+
+  return [state, set];
 }

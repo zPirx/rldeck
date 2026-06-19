@@ -22,6 +22,7 @@ import {
   Wifi, WifiOff, AlertTriangle, Settings, RotateCcw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { usePersistentState } from "@/hooks/usePersistentState";
 import { Tooltip } from "../Tooltip";
 import { AutopilotServerLog } from "./AutopilotServerLog";
 
@@ -201,7 +202,7 @@ function BudgetGauge({ refreshKey }: { refreshKey: number }) {
     const load = () => {
       fetch(`${AP_BASE}/context`).then(r => r.json()).then(d => setUsed(Number(d.tokens?.total) || 0)).catch(() => {});
       fetch(`/api/llm/server/props`).then(r => r.json()).then(d => setNctx(Number(d.n_ctx) || 0)).catch(() => setNctx(0));
-      try { const _inf = JSON.parse(localStorage.getItem("rldeck_ap_inference") || "{}"); setThreshold(Number(_inf.compact_threshold) || 24000); } catch {}
+      fetch("/api/settings").then(r => r.json()).then(d => setThreshold(Number((d.rldeck_ap_inference || {}).compact_threshold) || 24000)).catch(() => {});
     };
     load();
     const _id = window.setInterval(load, 5000);
@@ -747,12 +748,7 @@ function AutopilotPanelBase({ isRunning, width, onCollapse, onExpand }: Props) {
   const [showSessions,  setShowSessions]  = useState(false);
   const [tokenRefresh,  setTokenRefresh]  = useState(0);
   const [copyDone,      setCopyDone]      = useState(false);
-  const [inferenceOpts, setInferenceOpts] = useState<InferenceOpts>(() => {
-    try {
-      const saved = localStorage.getItem("rldeck_ap_inference");
-      return saved ? { ...DEFAULT_INFERENCE, ...JSON.parse(saved) } : DEFAULT_INFERENCE;
-    } catch { return DEFAULT_INFERENCE; }
-  });
+  const [inferenceOpts, setInferenceOpts] = usePersistentState<InferenceOpts>("rldeck_ap_inference", DEFAULT_INFERENCE);
   const [soundSettings, setSoundSettings] = useState<SoundSettings>(() => {
     try {
       const saved = localStorage.getItem("rldeck_ap_sound");
@@ -765,10 +761,7 @@ function AutopilotPanelBase({ isRunning, width, onCollapse, onExpand }: Props) {
     try { localStorage.setItem("rldeck_ap_sound", JSON.stringify(soundSettings)); } catch {}
   }, [soundSettings]);
 
-  // patch025: persist inference/panel settings (input rows, thinking, etc.)
-  useEffect(() => {
-    try { localStorage.setItem("rldeck_ap_inference", JSON.stringify(inferenceOpts)); } catch {}
-  }, [inferenceOpts]);
+  // patch098: inference settings now persist via usePersistentState (server-backed)
 
   const updateSound = useCallback((patch: Partial<SoundSettings>) => {
     setSoundSettings(prev => ({ ...prev, ...patch }));
