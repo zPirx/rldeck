@@ -186,7 +186,7 @@ export function WorkshopTab({ metrics, chartData, status, logs, runConfig, wsCon
     const handleStop = useCallback(async () => {
     const runId = status.active_run;
     await fetch("/api/train/stop", { method: "POST" });
-    const settings = JSON.parse(localStorage.getItem("rldeck_settings_v1") || "{}");
+    const settings = await fetch("/api/settings").then(r => r.json()).catch(() => ({}));
     if (settings.delete_on_interrupt !== false && runId) {
       setTimeout(async () => {
         await fetch(`/api/runs/${runId}?delete_from_disk=true`, { method: "DELETE" });
