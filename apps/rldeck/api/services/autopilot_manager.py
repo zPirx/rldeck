@@ -647,12 +647,53 @@ class AutopilotManager:
         return _lfr(self._session_id, from_seq, to_seq)
 
 
+    EPHEMERAL_TOOLS = {"context_manifest", "get_run_summary", "get_run_details", "compare_training_runs"}
+
+    def _ephemeral_call_ids(self) -> List[str]:
+        """tool_call_ids (in order) whose source tool is an EPHEMERAL_TOOL - resolved from
+        in-memory history (the name lives on the assistant tool_call, not the result)."""
+        names: Dict[str, Any] = {}
+        for m in self._session_history:
+            if m.get("role") == "assistant":
+                for tc in (m.get("tool_calls") or []):
+                    names[tc.get("id")] = (tc.get("function") or {}).get("name")
+        out: List[str] = []
+        for m in self._session_history:
+            if m.get("role") == "tool" and names.get(m.get("tool_call_id")) in self.EPHEMERAL_TOOLS:
+                out.append(m.get("tool_call_id"))
+        return out
+
+    def _sweep_ephemeral_results(self, keep_latest: bool = False) -> int:
+        """Evict transient introspection results (0.7). keep_latest leaves the newest live
+        (mid-turn); False collapses all (turn-end). Reversible (in_context=2)."""
+        cids = self._ephemeral_call_ids()
+        if keep_latest and cids:
+            cids = cids[:-1]
+        if not cids:
+            return 0
+        from apps.rldeck.api.services.autopilot.store.store_files import live_tool_result_ids, evict_turns
+        eids = live_tool_result_ids(self._session_id, cids)
+        if not eids:
+            return 0
+        n = evict_turns(eids, self._session_id, stub="[auto-collapsed: transient introspection result]")
+        if n:
+            self._refresh_active_context()
+        return n
+
     def append_message(self, message: Dict[str, Any]) -> None:
         self._session_history.append(message)
         try:
             save_turns([from_llm_dict(message)], self._session_id)
         except Exception as e:
             logger.warning("[spine] save_turns failed (session=%s): %s", self._session_id, e)
+        try:  # 126: ephemeral context hygiene (0.7)
+            _role = message.get("role")
+            if _role == "assistant" and not message.get("tool_calls"):
+                self._sweep_ephemeral_results(keep_latest=False)
+            elif _role == "tool":
+                self._sweep_ephemeral_results(keep_latest=True)
+        except Exception as _e:
+            logger.warning("[ephemeral] sweep failed: %s", _e)
 
     def clear_history(self) -> None:
         self._session_history = []

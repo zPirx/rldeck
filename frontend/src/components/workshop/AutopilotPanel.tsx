@@ -1353,7 +1353,7 @@ const el = convRef.current;
           onChange={e => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={enabled ? "Ask or instruct… (Enter to send)" : "Enable autopilot to chat"}
-          disabled={!enabled || streaming || !!pendingConfirm}
+          disabled={!enabled}
           rows={inferenceOpts.input_rows}
         />
         <button
