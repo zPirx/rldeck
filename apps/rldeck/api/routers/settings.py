@@ -45,27 +45,6 @@ DEFAULT_SETTINGS = {
         "max_tool_rounds": 10,
         "max_consecutive_runs": 5,
     },
-    # Autopilot inference (sampling; panel-local)
-    "autopilot_inference": {
-        "temperature": 0.6,
-        "top_p": 0.95,
-        "max_tokens": 4096,
-        "enable_thinking": False,
-        "thinking_budget": -1,
-        "compact_threshold": 24000,
-    },
-    # Autopilot UI (panel-local one-time config)
-    "autopilot_ui": {
-        "chat_font_size": 12,
-        "input_rows": 2,
-        "serverlog_rows": 8,
-        "serverlog_font": 9,
-    },
-    # Autopilot clipboard / export
-    "autopilot_clipboard": {
-        "include_tools": True,
-        "include_thinking": True,
-    },
     # Sound / notification system
     "sound_master_enabled": False,
     "sound_master_volume": 0.8,

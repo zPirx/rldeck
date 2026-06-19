@@ -53,11 +53,18 @@ export function usePersistentState<T>(
 
   useEffect(() => {
     let alive = true;
+    // Merge saved OBJECT values over the defaults so a field added to initialValue
+    // later is never undefined on an already-persisted blob (scalars pass through).
+    const merge = (v: any): T =>
+      initialValue && typeof initialValue === "object" && !Array.isArray(initialValue) &&
+      v && typeof v === "object" && !Array.isArray(v)
+        ? ({ ...(initialValue as any), ...v } as T)
+        : (v as T);
     ensureLoaded().then(() => {
-      if (alive && _cache && key in _cache) setState(_cache[key] as T);
+      if (alive && _cache && key in _cache) setState(merge(_cache[key]));
     });
     const onChange = () => {
-      if (_cache && key in _cache) setState(_cache[key] as T);
+      if (_cache && key in _cache) setState(merge(_cache[key]));
     };
     _subs.add(onChange);
     return () => {

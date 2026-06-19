@@ -680,17 +680,13 @@ function SettingsControls({
           </label>
         </div>
 
-        {/* ── Auto-enable ── */}
-        <div style={{ padding: "8px 8px 4px", fontSize: 9, color: "var(--text3)", textTransform: "uppercase",
-            letterSpacing: "0.07em", borderTop: "1px solid var(--border)", marginTop: 6 }}>
-          Behaviour
-        </div>
 
         {/* ── Guardrails ── */}
-        <div style={{ padding: "8px 8px 4px", fontSize: 9, color: "var(--text3)", textTransform: "uppercase",
-            letterSpacing: "0.07em", borderTop: "1px solid var(--border)", marginTop: 6 }}>
-          🛡 Guardrails
-        </div>
+        <details style={{ borderTop: "1px solid var(--border)", marginTop: 6 }}>
+          <summary style={{ padding: "8px 8px 4px", fontSize: 9, color: "var(--text3)", textTransform: "uppercase",
+              letterSpacing: "0.07em", cursor: "pointer", listStyle: "revert" }}>
+            🛡 Guardrails
+          </summary>
 
         {/* 2-column boolean grid */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "4px 8px", padding: "2px 8px 8px" }}>
@@ -739,6 +735,7 @@ function SettingsControls({
             </div>
           );
         })}
+        </details>
 
       </div>
     </div>
