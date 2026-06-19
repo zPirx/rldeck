@@ -113,7 +113,8 @@ function Sep({ id, title }: { id: string; title: string }) {
 
 const SECTIONS = [
   { id: "output",   label: "Output",      icon: "📁" },
-  { id: "app",      label: "Application", icon: "⚙" },
+  { id: "identity", label: "Identity",    icon: "👤" },
+  { id: "app",      label: "Hardware", icon: "⚙" },
   { id: "ui",       label: "UI Style",    icon: "◈" },
   { id: "renderer", label: "Renderer",    icon: "🎨" },
     { id: "notifications", label: "Notifications",  icon: "🔔" },
@@ -625,7 +626,7 @@ export function SettingsTab() {
           </Row>
 
           {/* ══ APPLICATION ══════════════════════════════════════════════════ */}
-          <Sep id="app" title="Application & Hardware" />
+          <Sep id="identity" title="Identity" />
 
           <Row label="User ID" hint="Used to tag your runs in the metadata database" search={q}>
             <input
@@ -637,6 +638,7 @@ export function SettingsTab() {
           </Row>
 
 
+          <Sep id="app" title="Hardware" />
           <Row label="Enable GPU Training" hint="Attempt to bind TensorFlow to CUDA devices if available" search={q}>
             <Toggle value={s.enable_gpu_training} onChange={v => set({ enable_gpu_training: v })} />
           </Row>
