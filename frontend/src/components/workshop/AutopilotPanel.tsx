@@ -1285,16 +1285,16 @@ const el = convRef.current;
           <span style={{ opacity: 0.4, margin: "0 3px" }}>/</span>
           {renaming ? (
             <input className="ap-session-btn" autoFocus value={renameVal}
-              style={{ fontSize: 11, maxWidth: 160 }}
+              style={{ fontSize: 11, width: Math.max(8, renameVal.length + 1) + "ch" }}
               onChange={e => setRenameVal(e.target.value)}
               onBlur={commitRename}
               onKeyDown={e => { if (e.key === "Enter") commitRename(); if (e.key === "Escape") setRenaming(false); }}
             />
           ) : (
             <Tooltip text="Click to rename session" position="top" align="left">
-              <button className="ap-session-btn" style={{ maxWidth: 160, padding: "0 4px" }}
+              <button className="ap-session-btn" style={{ padding: "0 4px" }}
                 onClick={() => { setRenameVal(curSession); setRenaming(true); }}>
-                <span style={{ fontSize: 11, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{curSession}</span>
+                <span style={{ fontSize: 11, whiteSpace: "nowrap" }}>{curSession}</span>
               </button>
             </Tooltip>
           )}
