@@ -1,6 +1,5 @@
-// Context Management - foldable sections, unified headers (count badge left,
-// green tokens + % stacked right). Data: /context (tokens split), /manifest (chat),
-// /system_prompt (editable), /summaries (compactions). Per-row token column = 129.
+// Context Management - unified headers, per-turn token column (sortable), pinned
+// tokens shown grey (subset of Chat, not summed), compaction folded->summary tokens.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 const AP_BASE = "/api/autopilot";
@@ -10,11 +9,12 @@ type Ctx = { tokens: Tokens | null; message_count: number };
 type ManifestItem = {
   event_id: string; seq: number; role: string;
   state: "active" | "evicted" | "folded"; pinned: boolean;
-  preview: string; is_duplicate_of: string | null;
+  preview: string; is_duplicate_of: string | null; token_count: number;
 };
 type Summary = {
   event_id: string; level: number;
   covers_from_seq: number; covers_to_seq: number; preview: string; length: number;
+  folded_tokens: number; summary_tokens: number;
 };
 
 const STATE_COLOR: Record<string, string> = { active: "#3ba776", evicted: "#a86b3b", folded: "#6b6b8a" };
@@ -90,6 +90,8 @@ export function ContextPanel() {
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [sortKey, setSortKey] = useState<"seq" | "tokens">("seq");
+  const [sortDir, setSortDir] = useState(1);
 
   const instr = useResizable(200, "instr");
   const chat = useResizable(320, "chat");
@@ -130,7 +132,18 @@ export function ContextPanel() {
   const tk = ctx.tokens;
   const pct = (n: number) => (tk && tk.total ? Math.round((n / tk.total) * 100) : 0);
   const gpct = (n: number) => (nctx ? Math.min(100, (n / nctx) * 100) : 0);
-  const nPinned = items.filter((it) => it.pinned).length;
+  const pinnedRows = items.filter((it) => it.pinned);
+
+  const sortBy = (k: "seq" | "tokens") => {
+    if (k === sortKey) setSortDir((d) => -d);
+    else { setSortKey(k); setSortDir(k === "tokens" ? -1 : 1); }
+  };
+  const arrow = (k: "seq" | "tokens") => (sortKey === k ? (sortDir > 0 ? " \u25B2" : " \u25BC") : "");
+  const sortedItems = [...items].sort((a, b) => {
+    const av = sortKey === "tokens" ? (a.token_count || 0) : a.seq;
+    const bv = sortKey === "tokens" ? (b.token_count || 0) : b.seq;
+    return (av - bv) * sortDir;
+  });
 
   return (
     <div className="ctxmgr">
@@ -161,12 +174,18 @@ export function ContextPanel() {
         .cm-actions { display: flex; gap: 6px; padding: 6px 10px; align-items: center; }
         .cm-btn { background: rgba(255,255,255,0.07); border: none; color: inherit; padding: 3px 11px; border-radius: 6px; cursor: pointer; font-size: 11px; }
         .cm-btn:hover { background: rgba(255,255,255,0.13); }
+        .cm-mini-btn { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1); color: var(--text2, #bbb); font-size: 9px; padding: 1px 6px; border-radius: 4px; cursor: pointer; font-family: var(--font-mono, monospace); }
+        .cm-mini-btn:hover { background: rgba(255,255,255,0.15); color: var(--text, #ddd); }
         .cm-table { width: 100%; border-collapse: collapse; }
         .cm-table th, .cm-table td { text-align: left; padding: 3px 6px; border-bottom: 1px solid rgba(255,255,255,0.06); white-space: nowrap; font-size: 10px; }
         .cm-table th { opacity: 0.5; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; font-size: 9px; }
+        .cm-th-sort { cursor: pointer; }
+        .cm-th-sort:hover { opacity: 0.85; }
+        .cm-num { text-align: right; font-variant-numeric: tabular-nums; }
+        .cm-tok-sub { color: var(--text3, #888); }
         .cm-row { cursor: pointer; }
         .cm-row:hover td { background: rgba(255,255,255,0.04); }
-        .cm-prev { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 460px; opacity: 0.8; }
+        .cm-prev { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 420px; opacity: 0.8; }
         .cm-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
         .cm-badge { padding: 0 5px; border-radius: 4px; font-size: 10px; margin-left: 3px; }
         .cm-pin { background: rgba(255,210,90,0.18); }
@@ -221,20 +240,21 @@ export function ContextPanel() {
         <div className="cm-pending">Managed in the separate Skill Store panel; context contribution lands with the skill port.</div>
       </Section>
 
-      <Section title="Pinned" defaultOpen={items.some((it) => it.pinned)} count={`${nPinned} pinned`}>
-        {nPinned === 0 ? (
+      <Section title="Pinned" defaultOpen={pinnedRows.length > 0} count={`${pinnedRows.length} pinned`}>
+        {pinnedRows.length === 0 ? (
           <div className="cm-pending">No pinned turns. Pin a turn in the Chat list below to keep it through compaction.</div>
         ) : (
           <table className="cm-table">
-            <thead><tr><th>seq</th><th>role</th><th>preview</th><th></th></tr></thead>
+            <thead><tr><th>seq</th><th>role</th><th>preview</th><th className="cm-num">tokens</th><th></th></tr></thead>
             <tbody>
-              {items.filter((it) => it.pinned).map((it) => (
+              {pinnedRows.map((it) => (
                 <tr key={`pin-${it.event_id}`} className="cm-row" title={`id: ${it.event_id}`}>
                   <td>{it.seq}</td>
                   <td>{it.role}</td>
                   <td className="cm-prev" title={it.preview}>{it.preview}</td>
+                  <td className="cm-num cm-tok-sub" title="counted within Chat - not added to the total">{fmt(it.token_count || 0)}</td>
                   <td onClick={(e) => e.stopPropagation()} style={{ whiteSpace: "nowrap" }}>
-                    <button title="Unpin" style={{ fontSize: 9, padding: "0 4px", cursor: "pointer" }} onClick={() => apMutate("unpin", it.event_id, refresh)}>unpin</button>
+                    <button className="cm-mini-btn" title="Unpin" onClick={() => apMutate("unpin", it.event_id, refresh)}>unpin</button>
                   </td>
                 </tr>
               ))}
@@ -248,9 +268,14 @@ export function ContextPanel() {
         meta={tk ? <Meta tokens={tk.conversation} pct={pct(tk.conversation)} /> : undefined}>
         <div className="cm-scroll" style={{ height: chat.h }}>
           <table className="cm-table">
-            <thead><tr><th>seq</th><th>role</th><th>state</th><th>flags</th><th>preview</th><th></th></tr></thead>
+            <thead><tr>
+              <th className="cm-th-sort" onClick={() => sortBy("seq")}>seq{arrow("seq")}</th>
+              <th>role</th><th>state</th><th>flags</th><th>preview</th>
+              <th className="cm-th-sort cm-num" onClick={() => sortBy("tokens")}>tokens{arrow("tokens")}</th>
+              <th></th>
+            </tr></thead>
             <tbody>
-              {items.map((it) => (
+              {sortedItems.map((it) => (
                 <>
                   <tr key={it.event_id} className="cm-row" title={`id: ${it.event_id}`} onClick={() => setExpandedId((id) => (id === it.event_id ? null : it.event_id))}>
                     <td>{it.seq}</td>
@@ -261,15 +286,16 @@ export function ContextPanel() {
                       {it.is_duplicate_of != null ? <span className="cm-badge cm-dup" title={`duplicate of ${it.is_duplicate_of}`}>dup</span> : null}
                     </td>
                     <td className="cm-prev" title={it.preview}>{it.preview}</td>
+                    <td className="cm-num">{fmt(it.token_count || 0)}</td>
                     <td onClick={(e) => e.stopPropagation()} style={{ whiteSpace: "nowrap" }}>
-                      <button title={it.pinned ? "Unpin" : "Pin (survives fold + evict)"} style={{ fontSize: 9, padding: "0 4px", cursor: "pointer" }} onClick={() => apMutate(it.pinned ? "unpin" : "pin", it.event_id, refresh)}>{it.pinned ? "unpin" : "pin"}</button>
-                      {it.state === "evicted" ? <button title="Restore (un-evict)" style={{ fontSize: 9, padding: "0 4px", cursor: "pointer", marginLeft: 4 }} onClick={() => apMutate("restore", it.event_id, refresh)}>restore</button> : null}
+                      <button className="cm-mini-btn" title={it.pinned ? "Unpin" : "Pin (survives fold + evict)"} onClick={() => apMutate(it.pinned ? "unpin" : "pin", it.event_id, refresh)}>{it.pinned ? "unpin" : "pin"}</button>
+                      {it.state === "evicted" ? <button className="cm-mini-btn" title="Restore (un-evict)" style={{ marginLeft: 4 }} onClick={() => apMutate("restore", it.event_id, refresh)}>restore</button> : null}
                     </td>
                   </tr>
-                  {expandedId === it.event_id ? <tr key={`${it.event_id}-d`}><td colSpan={6}><div className="cm-detail">{it.preview || "(no stored preview)"}</div></td></tr> : null}
+                  {expandedId === it.event_id ? <tr key={`${it.event_id}-d`}><td colSpan={7}><div className="cm-detail">{it.preview || "(no stored preview)"}</div></td></tr> : null}
                 </>
               ))}
-              {items.length === 0 ? <tr><td colSpan={6} className="cm-pending">no turns yet</td></tr> : null}
+              {items.length === 0 ? <tr><td colSpan={7} className="cm-pending">no turns yet</td></tr> : null}
             </tbody>
           </table>
         </div>
@@ -277,13 +303,13 @@ export function ContextPanel() {
       </Section>
 
       <Section title="Compactions" defaultOpen={summaries.length > 0}
-        count={summaries.length ? `${summaries.length} folds · ${fmt(summaries.reduce((a, s) => a + s.length, 0))} chars` : "0 folds"}>
+        count={summaries.length ? `${summaries.length} folds · ${fmt(summaries.reduce((a, s) => a + (s.folded_tokens || 0), 0))} \u2192 ${fmt(summaries.reduce((a, s) => a + (s.summary_tokens || 0), 0))} tokens` : "0 folds"}>
         {summaries.length === 0 ? (
           <div className="cm-pending">No compactions yet (session under the fold threshold).</div>
         ) : (
           summaries.map((s) => (
             <div key={s.event_id} className="cm-sumrow">
-              <div className="cm-sumhead">L{s.level} · seq {s.covers_from_seq}&#8594;{s.covers_to_seq} · {fmt(s.length)} chars</div>
+              <div className="cm-sumhead">L{s.level} · seq {s.covers_from_seq}&#8594;{s.covers_to_seq} · {fmt(s.folded_tokens || 0)} &#8594; {fmt(s.summary_tokens || 0)} tokens</div>
               <div className="cm-sumprev">{s.preview}</div>
             </div>
           ))
