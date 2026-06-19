@@ -338,13 +338,8 @@ export function LLMServerTab() {
       const data = await fetch("/api/llm/models").then(r => r.json()).catch(() => []);
       const list: ModelConfig[] = Array.isArray(data) ? data : [];
       setModels(list);
-      if (list.length > 0 && !config) {
-        const saved = list.find(m => m.model_name === lastModelName);
-        if (saved) applyModel(saved);
-        else { applyModel(list[0]); setLastModelName(list[0].model_name); }
-      }
     } finally { setLoadingModels(false); }
-  }, [config]);
+  }, []);
 
   useEffect(() => { fetchModels(); }, []);
 
@@ -356,6 +351,15 @@ export function LLMServerTab() {
     }
     setParams(p);
   };
+  // Restore the persisted model once BOTH the list and the saved name are present.
+  // lastModelName hydrates async (server-backed) AFTER mount, so a [] effect races it.
+  // Never persist a default here (that was the boot-clobber bug, patch 103).
+  useEffect(() => {
+    if (!models.length) return;
+    const saved = models.find(m => m.model_name === lastModelName);
+    if (saved) { if (saved.model_name !== config?.model_name) applyModel(saved); }
+    else if (!config) applyModel(models[0]);
+  }, [models, lastModelName]);
 
   // ── Poll server status ────────────────────────────────────────────────────
   useEffect(() => {
