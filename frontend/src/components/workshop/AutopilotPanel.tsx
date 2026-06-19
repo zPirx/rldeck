@@ -542,8 +542,8 @@ function SettingsControls({
   onChange: (o: Partial<InferenceOpts>) => void;
   collapsed: boolean;
 }) {
+  const [open, setOpen] = usePersistentState("rldeck_ap_settings_open", true);
   if (collapsed) return null;
-  const [open, setOpen] = useState(false);
 
   if (!open) {
     return (
@@ -588,7 +588,6 @@ function SettingsControls({
 
         {/* Thinking budget (rightmost notch = unlimited) */}
         <div className="ap-inference-row" style={{
-          backgroundColor: "var(--surface3)", borderRadius: 4, padding: "4px 8px", marginTop: 2,
           opacity: opts.enable_thinking ? 1 : 0.4,
           pointerEvents: opts.enable_thinking ? "auto" : "none",
           transition: "opacity 0.2s ease",
@@ -604,7 +603,7 @@ function SettingsControls({
 
         {/* Inference parameters */}
         {[
-          { label: "Compact at (tokens)", key: "compact_threshold" as const, min: 2000, max: 60000, step: 1000 },
+          { label: "Compact at", key: "compact_threshold" as const, min: 2000, max: 60000, step: 1000 },
           { label: "Max Tokens",  key: "max_tokens"  as const, min: 256, max: 16384, step: 256  },
           { label: "Temperature", key: "temperature" as const, min: 0,   max: 2,     step: 0.05 },
         ].map(p => (
