@@ -1,6 +1,6 @@
-// Context Management - foldable sections, per-section tokens + % composition.
-// Data: /context (tokens split), /manifest (chat), /system_prompt (editable),
-// /summaries (compactions). n_ctx budget gauge deferred (n_ctx not surfaced).
+// Context Management - foldable sections, unified headers (count badge left,
+// green tokens + % stacked right). Data: /context (tokens split), /manifest (chat),
+// /system_prompt (editable), /summaries (compactions). Per-row token column = 129.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 const AP_BASE = "/api/autopilot";
@@ -24,6 +24,17 @@ function apMutate(path: string, id: string, after: () => void) {
   fetch(`${AP_BASE}/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ turn_ids: [id] }) })
     .then(() => { after(); window.dispatchEvent(new Event("autopilot-activity")); })
     .catch(() => {});
+}
+
+// Unified right-aligned header metric: total tokens (green) stacked over % of context.
+function Meta({ tokens, pct, sub }: { tokens: number; pct?: number; sub?: string }) {
+  return (
+    <span className="cm-meta-stack">
+      <span className="cm-meta-tok">{fmt(tokens)} tokens</span>
+      {pct != null ? <span className="cm-meta-pct">{pct}% of context</span>
+        : sub ? <span className="cm-meta-pct">{sub}</span> : null}
+    </span>
+  );
 }
 
 function useResizable(initial: number, key: string) {
@@ -50,8 +61,8 @@ function useResizable(initial: number, key: string) {
   return { h, onDown };
 }
 
-function Section({ title, meta, defaultOpen, dim, children }: {
-  title: string; meta?: ReactNode; defaultOpen?: boolean; dim?: boolean; children: ReactNode;
+function Section({ title, count, meta, defaultOpen, dim, children }: {
+  title: string; count?: ReactNode; meta?: ReactNode; defaultOpen?: boolean; dim?: boolean; children: ReactNode;
 }) {
   const _k = `cm_sec_open_${title}`;
   const [open, setOpen] = useState(() => { const v = localStorage.getItem(_k); return v === null ? !!defaultOpen : v === "1"; });
@@ -60,6 +71,7 @@ function Section({ title, meta, defaultOpen, dim, children }: {
       <div className="cm-sec-head" onClick={() => setOpen((o) => { const n = !o; localStorage.setItem(_k, n ? "1" : "0"); return n; })}>
         <span className="cm-chev" style={{ transform: open ? "rotate(90deg)" : "none" }}>&#9656;</span>
         <span className="cm-sec-title">{title}</span>
+        {count != null ? <span className="cm-sec-count">{count}</span> : null}
         {meta != null ? <span className="cm-sec-meta">{meta}</span> : null}
       </div>
       {open ? <div className="cm-sec-body">{children}</div> : null}
@@ -118,6 +130,7 @@ export function ContextPanel() {
   const tk = ctx.tokens;
   const pct = (n: number) => (tk && tk.total ? Math.round((n / tk.total) * 100) : 0);
   const gpct = (n: number) => (nctx ? Math.min(100, (n / nctx) * 100) : 0);
+  const nPinned = items.filter((it) => it.pinned).length;
 
   return (
     <div className="ctxmgr">
@@ -125,7 +138,7 @@ export function ContextPanel() {
         .ctxmgr { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; font-size: 12px; color: var(--text, #ddd); box-sizing: border-box; }
         .cm-header { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; flex-shrink: 0; }
         .cm-tline { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-        .cm-tok { font-size: 19px; font-weight: 600; }
+        .cm-tok { font-size: 19px; font-weight: 600; color: #3ba776; }
         .cm-sub { opacity: 0.55; font-size: 11px; }
         .cm-bar { position: relative; display: flex; height: 8px; border-radius: 3px; overflow: hidden; background: rgba(255,255,255,0.06); }
         .cm-mark { position: absolute; top: 0; bottom: 0; width: 2px; background: #e0a13a; z-index: 2; }
@@ -136,7 +149,11 @@ export function ContextPanel() {
         .cm-sec-head:hover { background: rgba(255,255,255,0.06); }
         .cm-chev { display: inline-block; opacity: 0.7; transition: transform .15s; font-size: 11px; }
         .cm-sec-title { font-weight: 600; }
-        .cm-sec-meta { opacity: 0.6; font-size: 11px; margin-left: auto; display: flex; gap: 8px; align-items: center; }
+        .cm-sec-count { font-size: 10px; opacity: 0.55; }
+        .cm-sec-meta { margin-left: auto; display: flex; align-items: center; }
+        .cm-meta-stack { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
+        .cm-meta-tok { font-size: 12px; font-weight: 700; color: #3ba776; }
+        .cm-meta-pct { font-size: 9px; opacity: 0.5; }
         .cm-scroll { overflow: auto; padding: 8px 10px; }
         .cm-pending { opacity: 0.6; font-style: italic; font-size: 11px; padding: 8px 10px; }
         .cm-prose { white-space: pre-wrap; opacity: 0.88; font-size: 11px; line-height: 1.55; }
@@ -145,7 +162,8 @@ export function ContextPanel() {
         .cm-btn { background: rgba(255,255,255,0.07); border: none; color: inherit; padding: 3px 11px; border-radius: 6px; cursor: pointer; font-size: 11px; }
         .cm-btn:hover { background: rgba(255,255,255,0.13); }
         .cm-table { width: 100%; border-collapse: collapse; }
-        .cm-table th, .cm-table td { text-align: left; padding: 3px 6px; border-bottom: 1px solid rgba(255,255,255,0.06); white-space: nowrap; }
+        .cm-table th, .cm-table td { text-align: left; padding: 3px 6px; border-bottom: 1px solid rgba(255,255,255,0.06); white-space: nowrap; font-size: 10px; }
+        .cm-table th { opacity: 0.5; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; font-size: 9px; }
         .cm-row { cursor: pointer; }
         .cm-row:hover td { background: rgba(255,255,255,0.04); }
         .cm-prev { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 460px; opacity: 0.8; }
@@ -166,15 +184,14 @@ export function ContextPanel() {
         </div>
         {tk ? (
           <div className="cm-bar" title={`instructions ${pct(tk.system_prompt)}% · chat ${pct(tk.conversation)}%`}>
-            
             <div className="cm-seg" style={{ width: `${gpct(tk.total)}%`, background: "#3ba776" }} />
-            
             {nctx && threshold ? <div className="cm-mark" style={{ left: `${gpct(threshold)}%` }} title={`compaction at ${fmt(threshold)}`} /> : null}
           </div>
         ) : null}
       </div>
 
-      <Section title="Instructions" defaultOpen meta={tk ? `${fmt(tk.system_prompt)} tok · ${pct(tk.system_prompt)}%` : "system prompt"}>
+      <Section title="Instructions" defaultOpen count="system prompt"
+        meta={tk ? <Meta tokens={tk.system_prompt} pct={pct(tk.system_prompt)} /> : undefined}>
         {editing ? (
           <>
             <div className="cm-scroll" style={{ height: instr.h }}>
@@ -196,19 +213,20 @@ export function ContextPanel() {
         )}
       </Section>
 
-      <Section title="Files" meta="loaded presets / runs / logs" dim>
+      <Section title="Files" count="empty" dim>
         <div className="cm-pending">Pending the loaded-artifacts index (adapt of loaded_files_in_context).</div>
       </Section>
 
-      <Section title="Skills" meta="context contribution" dim>
+      <Section title="Skills" count="empty" dim>
         <div className="cm-pending">Managed in the separate Skill Store panel; context contribution lands with the skill port.</div>
       </Section>
 
-      <Section title="Pinned" defaultOpen={items.some((it) => it.pinned)} meta={`${items.filter((it) => it.pinned).length} pinned`}>
-        {items.filter((it) => it.pinned).length === 0 ? (
+      <Section title="Pinned" defaultOpen={items.some((it) => it.pinned)} count={`${nPinned} pinned`}>
+        {nPinned === 0 ? (
           <div className="cm-pending">No pinned turns. Pin a turn in the Chat list below to keep it through compaction.</div>
         ) : (
           <table className="cm-table">
+            <thead><tr><th>seq</th><th>role</th><th>preview</th><th></th></tr></thead>
             <tbody>
               {items.filter((it) => it.pinned).map((it) => (
                 <tr key={`pin-${it.event_id}`} className="cm-row" title={`id: ${it.event_id}`}>
@@ -224,13 +242,10 @@ export function ContextPanel() {
           </table>
         )}
       </Section>
-      <Section title="Chat" defaultOpen meta={
-        <>
-          {tk ? <span>{fmt(tk.conversation)} tok · {pct(tk.conversation)}%</span> : null}
-          <span>{items.length} turns</span>
-          <span>{counts.evicted} evic / {counts.folded} fold / {counts.dup} dup</span>
-        </>
-      }>
+
+      <Section title="Chat" defaultOpen
+        count={`${items.length} turns · ${counts.evicted} evic / ${counts.folded} fold / ${counts.dup} dup`}
+        meta={tk ? <Meta tokens={tk.conversation} pct={pct(tk.conversation)} /> : undefined}>
         <div className="cm-scroll" style={{ height: chat.h }}>
           <table className="cm-table">
             <thead><tr><th>seq</th><th>role</th><th>state</th><th>flags</th><th>preview</th><th></th></tr></thead>
@@ -261,7 +276,8 @@ export function ContextPanel() {
         <div className="drag-handle" onMouseDown={chat.onDown}><div className="drag-handle-bar" /></div>
       </Section>
 
-      <Section title="Compactions" defaultOpen={summaries.length > 0} meta={`${summaries.length} summaries`}>
+      <Section title="Compactions" defaultOpen={summaries.length > 0}
+        count={summaries.length ? `${summaries.length} folds · ${fmt(summaries.reduce((a, s) => a + s.length, 0))} chars` : "0 folds"}>
         {summaries.length === 0 ? (
           <div className="cm-pending">No compactions yet (session under the fold threshold).</div>
         ) : (
