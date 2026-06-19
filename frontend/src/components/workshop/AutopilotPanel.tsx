@@ -765,6 +765,9 @@ function AutopilotPanelBase({ isRunning, width, onCollapse, onExpand }: Props) {
   const [streaming,     setStreaming]      = useState(false);
   const [sessions,      setSessions]      = useState<{name: string; modified: string}[]>([]);
   const [showSessions,  setShowSessions]  = useState(false);
+  const [curSession,    setCurSession]    = useState("default");
+  const [renaming,      setRenaming]      = useState(false);
+  const [renameVal,     setRenameVal]     = useState("");
   const [tokenRefresh,  setTokenRefresh]  = useState(0);
   const [copyDone,      setCopyDone]      = useState(false);
   const [inferenceOpts, setInferenceOpts] = usePersistentState<InferenceOpts>("rldeck_ap_inference", DEFAULT_INFERENCE);
@@ -822,9 +825,22 @@ const el = convRef.current;
   const loadSessionList = useCallback(async () => {
     const d = await fetch(`${AP_BASE}/session`).then(r => r.json()).catch(() => ({ sessions: [] }));
     setSessions(d.sessions ?? []);
+    if (d.current) setCurSession(d.current);
   }, []);
 
   useEffect(() => { loadSessionList(); }, [loadSessionList]);
+
+  const commitRename = useCallback(async () => {
+    const name = renameVal.trim();
+    setRenaming(false);
+    if (!name || name === curSession) return;
+    await fetch(`${AP_BASE}/session/save`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    }).catch(() => {});
+    setCurSession(name);
+    loadSessionList();
+  }, [renameVal, curSession, loadSessionList]);
 
   // patch029: restore durable conversation on mount, INCLUDING tool frames
   const reloadHistory = useCallback(() => {
@@ -1357,6 +1373,21 @@ const el = convRef.current;
         <BudgetGauge refreshKey={tokenRefresh} />
         <CompactButton onCompacted={() => { setTokenRefresh(n => n + 1); window.dispatchEvent(new Event("autopilot-activity")); reloadHistory(); }} />
         <div style={{ flex: 1 }} />
+        {renaming ? (
+          <input className="ap-session-btn" autoFocus value={renameVal}
+            style={{ fontSize: 10, maxWidth: 140 }}
+            onChange={e => setRenameVal(e.target.value)}
+            onBlur={commitRename}
+            onKeyDown={e => { if (e.key === "Enter") commitRename(); if (e.key === "Escape") setRenaming(false); }}
+          />
+        ) : (
+          <Tooltip text="Click to rename session" position="top" align="right">
+            <button className="ap-session-btn" style={{ maxWidth: 140 }}
+              onClick={() => { setRenameVal(curSession); setRenaming(true); }}>
+              <span style={{ fontSize: 10, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{curSession}</span>
+            </button>
+          </Tooltip>
+        )}
         <Tooltip text={copyTooltip} position="top" align="right">
           <button className="ap-session-btn" onClick={handleCopyChat}>
             {copyDone ? <Check size={11} /> : <Copy size={11} />}

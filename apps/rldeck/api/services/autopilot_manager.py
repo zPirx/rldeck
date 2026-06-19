@@ -678,6 +678,10 @@ class AutopilotManager:
         except Exception:
             return []
 
+    def current_session_name(self) -> str:
+        """The active session id/name (Option-1: name == session_id)."""
+        return self._session_id
+
     def save_current_session_as(self, name: str) -> str:
         """Option 1: name the live spine session (re-key its turns)."""
         name = (name or "").strip() or self._session_id

@@ -461,7 +461,9 @@ async def confirm_action(req: ConfirmRequest):
 
 @router.get("/session")
 async def list_sessions():
-    return {"sessions": [{"name": s, "modified": ""} for s in get_manager().list_store_sessions()]}
+    mgr = get_manager()
+    return {"sessions": [{"name": s, "modified": ""} for s in mgr.list_store_sessions()],
+            "current": mgr.current_session_name()}
 
 
 @router.post("/session/save")
