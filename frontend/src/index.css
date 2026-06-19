@@ -925,6 +925,8 @@ html, body, #root {
   background: var(--surface3);
   color: var(--text); text-align: right;
 }
+.ap-msg-bubble ol, .ap-msg-bubble ul { padding-left: 1.4em; margin: 4px 0; }
+.ap-msg-bubble li { margin: 1px 0; }
 
 /* ── Tool call frames ── */
 .ap-tool-frame {

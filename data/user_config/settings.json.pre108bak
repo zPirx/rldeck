@@ -1,0 +1,114 @@
+{
+  "output_resolution_str": "320x320",
+  "save_final_videos": true,
+  "save_interim_videos": false,
+  "video_interval_episodes": 500,
+  "save_final_checkpoint": true,
+  "save_interim_checkpoints": false,
+  "checkpoint_interval_episodes": 500,
+  "save_interim_summaries": false,
+  "run_summary_interval_episodes": 100,
+  "overwrite_on_resume": false,
+  "delete_on_interrupt": true,
+  "user_id": "user1",
+  "autosave_quick_params": false,
+  "startup_layout": "",
+  "llm_endpoint": "http://127.0.0.1:8080",
+  "enable_gpu_training": false,
+  "enable_mixed_precision": false,
+  "popup_verbosity": "all",
+  "auto_switch_to_live_session": false,
+  "enable_event_log": true,
+  "snake_style": "classic",
+  "particle_effect": "none",
+  "pulse_effect": "none",
+  "filter_tf_noise": true,
+  "filter_ipc_from_log": true,
+  "autopilot_guardrails": {
+    "require_confirmation_for_delete": true,
+    "require_confirmation_for_start": false,
+    "require_confirmation_for_stop": false,
+    "max_tool_rounds": 10,
+    "max_consecutive_runs": 5
+  },
+  "autopilot_inference": {
+    "temperature": 0.6,
+    "top_p": 0.95,
+    "max_tokens": 4096,
+    "enable_thinking": false,
+    "thinking_budget": -1,
+    "compact_threshold": 24000
+  },
+  "autopilot_ui": {
+    "chat_font_size": 12,
+    "input_rows": 2,
+    "serverlog_rows": 8,
+    "serverlog_font": 9
+  },
+  "autopilot_clipboard": {
+    "include_tools": true,
+    "include_thinking": true
+  },
+  "sound_master_enabled": false,
+  "sound_master_volume": 0.8,
+  "sound_levels": {
+    "0": {
+      "enabled": true,
+      "file": "/api/sounds/file/530482__rickplayer__notification-sound-2.mp3",
+      "label": "Training"
+    },
+    "1": {
+      "enabled": true,
+      "file": "",
+      "label": "Autopilot"
+    },
+    "2": {
+      "enabled": true,
+      "file": "",
+      "label": "System"
+    },
+    "3": {
+      "enabled": true,
+      "file": "",
+      "label": "Critical"
+    }
+  },
+  "sound_events": {
+    "new_highscore_all": {
+      "file": "/api/sounds/file/352654__foolboymedia__piano-notification-5b.mp3",
+      "normalize": false
+    },
+    "run_started": {
+      "file": "/api/sounds/file/624599__eqylizer__three-note-doorbell-or-notification.mp3"
+    },
+    "run_finished": {
+      "file": "/api/sounds/file/332651__ebcrosby__notification-2.wav"
+    },
+    "ap_confirm_required": {
+      "file": "/api/sounds/file/624599__eqylizer__three-note-doorbell-or-notification.mp3"
+    },
+    "ws_connected": {
+      "file": "/api/sounds/file/740423__anthonyrox__message-notification-4.wav"
+    },
+    "llm_online": {
+      "file": "/api/sounds/file/624599__eqylizer__three-note-doorbell-or-notification.mp3"
+    }
+  },
+  "rldeck_preset_show_date": false,
+  "rldeck_ap_inference": {
+    "temperature": 0.6,
+    "top_p": 0.95,
+    "max_tokens": 4096,
+    "enable_thinking": true,
+    "thinking_budget": -1,
+    "input_rows": 6,
+    "include_tools": true,
+    "include_thinking": true,
+    "compact_threshold": 24000,
+    "chat_font_size": 10,
+    "guardrails": {
+      "max_tool_rounds": 10
+    }
+  },
+  "rldeck_llm_model": "Qwen3.6 27B fable 80k MTP"
+}

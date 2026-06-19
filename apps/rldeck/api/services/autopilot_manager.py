@@ -615,6 +615,17 @@ class AutopilotManager:
     def get_system_prompt(self) -> str:
         return self._system_prompt
 
+    def _agent_name(self) -> str:
+        try:
+            cfg = json.loads(Path("data/user_config/settings.json").read_text(encoding="utf-8"))
+            return (cfg.get("agent_name") or "Alice").strip() or "Alice"
+        except Exception:
+            return "Alice"
+
+    def system_prompt_for_llm(self) -> str:
+        # Name read fresh each turn so a UI change applies next message (no prompt-file edit).
+        return f"Your name is {self._agent_name()}. You are the user's autopilot, guiding the user through reinforcement learning training.\n\n" + self._system_prompt
+
     def set_system_prompt(self, new_prompt: str) -> None:
         self._system_prompt = new_prompt
         SYSTEM_PROMPT_FILE.write_text(new_prompt, encoding="utf-8")
@@ -829,6 +840,9 @@ class AutopilotManager:
         msgs = load_active_context(self._session_id)
         current = getattr(self, "_last_prompt_tokens", 0) or sum(
             estimate_tokens(m) for m in msgs)
+        logger.info("[autopilot] compaction check: current=%d threshold=%d exact=%d est=%d force=%s msgs=%d",
+                    current, threshold, getattr(self, "_last_prompt_tokens", 0),
+                    sum(estimate_tokens(m) for m in msgs), force, len(msgs))
         if not force and current <= threshold:
             return False
 
@@ -1054,7 +1068,12 @@ class AutopilotManager:
 
     async def _tool_context_manifest(self, args: Dict[str, Any]) -> Dict[str, Any]:
         from apps.rldeck.api.services.autopilot.store.store_cleanup import context_manifest
-        return {"items": context_manifest(self._session_id)}
+        # 124: agent acts only on in-context turns (active/evicted); folded
+        # turns are already summarized away. Returning the full folded history
+        # dumped ~15k tokens into context on every call (ROADMAP 0.7).
+        items = [it for it in context_manifest(self._session_id)
+                 if it.get("in_context", 1) != 0]
+        return {"items": items, "folded_omitted": True}
 
     async def _tool_get_status(self, args: Dict[str, Any]) -> Dict[str, Any]:
         status = self._training_manager.get_status()

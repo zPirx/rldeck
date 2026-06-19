@@ -257,7 +257,7 @@ async def _run_agent_loop(
         finish_reason = "stop"
 
         messages = [
-            {"role": "system", "content": manager.get_system_prompt()},
+            {"role": "system", "content": manager.system_prompt_for_llm()},
             *history,
         ]
 

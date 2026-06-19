@@ -614,3 +614,59 @@ LESSON: a verify grep matching a comment lies like an assembled view - grep the 
 ### NOT done (deliberate)
 - UI section reorg (move Input Rows + serverlog controls) -> ROADMAP s9 restructure frontier.
 - "Behavior" container removal -> parked (string absent in frontend/src), needs user pointer -> s9.
+
+## 2026-06-19 - patches 103-123 (chat-panel UX + settings integrity + agent name) [condensed]
+
+103 LLM model boot-clobber: stop overwriting saved pick with list[0]; restore via [models,lastModelName] effect.
+104 Input Rows -> UI group relabel; sweep dead autopilot_ui seed (re-seeded -> see 108).
+105 Guardrails folded into a collapsed <details>.
+106 usePersistentState merges saved object over defaults (no undefined-on-new-field).
+107 Removed empty Behaviour section header.
+108 Dropped inert autopilot_inference/ui/clipboard groups from settings.py DEFAULT_SETTINGS.
+109 settings PUT deep-merges incoming over disk (was full overwrite).
+110 hook PUTs only deltas (_pending), not whole cache.
+111 SettingsTab Save PUTs only edited keys.
+112 LLM endpoint control moved Settings -> LLM server panel (flat key, hook-owned).
+113 Settings split into Identity (User ID) + Hardware; nav aligned.
+114 Surface current session name via /session 'current'.
+115 Session-name + click-to-rename header (re-key via /session/save).
+116 Reorder chat settings (thinking on top); fold unlimited into budget slider; drop Top-P UI; relabel Compact.
+117 Trim 'Compact at' label; persist settings-open + move hook above early return; remove thinking-budget bright bg (inline).
+118 Move click-to-rename into the AUTOPILOT header.
+119 Auto-width the session-name field.
+120 Configurable agent name in header (default Alice) + Identity setting; fix name-button 22px overlap.
+121 agent_name default + inject 'Your name is <name>' into the LLM system message (read from settings.json each turn).
+122 Indent markdown lists inside chat bubbles (ol/ul markers were outside).
+123 [DIAGNOSTIC] log compaction decision (current/threshold/exact/est) - compaction auto-fold bug OPEN, see FOLLOWUP_015.
+
+### NOT done (deliberate)
+- Compaction auto-fold fix -> needs the /context branch (FOLLOWUP_015 frontier).
+- UI container + serverlog pull, mode dropdown (needs backend), session manager, settings.json/ui_config.json consolidation -> FOLLOWUP_015 open items.
+
+## 2026-06-19 - patch 124 (autopilot context bloat: root-cause + fix)
+
+### 124 - context_manifest agent tool returns in-context turns only
+ROOT:   store_cleanup.context_manifest has NO in_context filter -> returns EVERY
+        turn incl. folded (126 vs 36 in-context). ~15k tok dumped to the LLM per
+        call; 3 stored results (session Testsession msgs 8/18/26) froze 11-13k each
+        -> 43k context. This (NOT compaction) was the FOLLOWUP_015 "won't fold" bug.
+FIX:    _tool_context_manifest filters in_context!=0 (folded omitted); panel
+        /manifest endpoint untouched (keeps the full view for transparency).
+ANCHOR: return {"items": context_manifest(self._session_id)}
+SMOKE:  manifest result 126->36 items, 14955->4202 tok; context back to ~28k.
+GOTCHA: preview is ALREADY capped [:80] - the whale was ITEM COUNT (folded history),
+        not field size. Probe-first stopped a no-op preview patch.
+LESSON: Settle a token-gap by MEASURING - tokenize each piece with the server's own
+        /tokenize and replay the exact /v1/chat/completions payload. count_message
+        undercounts dense JSON tool results ~45%; server_exact is truth.
+
+### Diagnostics this session (no patch - logged to ROADMAP s9)
+- count_message undercounts JSON tool results ~45% (24111 est vs 41260 real).
+- keep-from resolver over-protects -> fold no-op (42->42 with _choose_keep_from,
+  42->31 without); keep_recent=20000 too large + in estimate-space vs server gate.
+
+### NOT done (deliberate)
+- per-turn token column in manifest panel -> FOLLOWUP_016 frontier.
+- keep-from advisory guard + keep_recent in server-exact space -> s9 / 016.
+- count_message JSON fix; ephemeral manifest results (0.7) -> s9 / 016.
+- evict the 3 stale whales (Testsession msgs 8/18/26) -> user/agent action.

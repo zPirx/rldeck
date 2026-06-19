@@ -21,6 +21,7 @@ DEFAULT_SETTINGS = {
     "delete_on_interrupt": True,
     # Application
     "user_id": "user1",
+    "agent_name": "Alice",
     "autosave_quick_params": False,
     "startup_layout": "",
     "llm_endpoint": "http://127.0.0.1:8080",
