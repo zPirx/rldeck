@@ -489,7 +489,9 @@ export function SettingsTab() {
     fetch("/api/layouts").then(r => r.json()).then(d => setLayouts(Object.keys(d))).catch(() => {});
   }, []);
 
+  const dirty = useRef<Record<string, any>>({});
   const set = useCallback((patch: Record<string, any>) => {
+    Object.assign(dirty.current, patch);
     setS(prev => ({ ...prev, ...patch }));
   }, []);
 
@@ -501,12 +503,17 @@ export function SettingsTab() {
   };
 
   const handleSave = async () => {
+    // PUT only the keys edited here (deltas); the backend deep-merges, so a Save
+    // never reverts a key another panel changed since this tab mounted.
+    const delta = { ...dirty.current };
+    if (!Object.keys(delta).length) { setSaved(true); setTimeout(() => setSaved(false), 2000); return; }
     try {
       await fetch("/api/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(s),
+        body: JSON.stringify(delta),
       });
+      dirty.current = {};
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } catch (e) {

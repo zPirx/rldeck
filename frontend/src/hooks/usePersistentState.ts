@@ -34,14 +34,19 @@ function ensureLoaded(): Promise<void> {
 }
 
 function schedulePut(): void {
-  if (!_loaded || !_cache) return;
+  if (!_loaded) return;
   if (_putTimer) clearTimeout(_putTimer);
   _putTimer = setTimeout(() => {
+    // PUT only the accumulated deltas; the backend deep-merges, so this writer
+    // never clobbers keys it did not touch. Restore pending on failure.
+    const delta = { ..._pending };
+    if (!Object.keys(delta).length) return;
+    for (const k of Object.keys(delta)) delete _pending[k];
     fetch("/api/settings", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(_cache),
-    }).catch(() => {});
+      body: JSON.stringify(delta),
+    }).catch(() => { Object.assign(_pending, delta); });
   }, 400);
 }
 

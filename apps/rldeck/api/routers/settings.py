@@ -87,6 +87,20 @@ async def get_settings():
 async def save_settings(request: Request):
     data = await request.json()
     SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    # Deep-merge incoming over what's on disk so independent whole-blob/delta
+    # writers (SettingsTab + the usePersistentState hook) never clobber keys.
+    current = {}
+    if SETTINGS_FILE.exists():
+        try:
+            with open(SETTINGS_FILE, "r") as f:
+                current = json.load(f)
+        except Exception:
+            current = {}
+    for k, v in data.items():
+        if isinstance(v, dict) and isinstance(current.get(k), dict):
+            current[k] = {**current[k], **v}
+        else:
+            current[k] = v
     with open(SETTINGS_FILE, "w") as f:
-        json.dump(data, f, indent=2)
+        json.dump(current, f, indent=2)
     return {"ok": True}
