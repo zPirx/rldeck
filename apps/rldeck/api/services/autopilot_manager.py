@@ -224,6 +224,14 @@ TOOL_SCHEMAS: List[Dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "get_context_status",
+            "description": "Returns YOUR OWN context budget: used_tokens, breakdown (instructions/conversation/tool_schemas), source (server_exact|estimate), compact_threshold, headroom_to_threshold, over_soft_threshold, n_ctx and pct_of_max/near_hard_limit when the LLM server is up. Cheap and bounded - call it to check budget before/after heavy tools and to decide whether to evict or PROPOSE a compaction to the user.",
+            "parameters": {"type": "object", "properties": {}, "required": []},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "update_live_hyperparameter",
             "description": "Changes a hyperparameter in the currently running trainer without stopping it. Use for learning_rate, epsilon, num_episodes, train_frequency_steps, batch_size.",
             "parameters": {
@@ -1019,6 +1027,7 @@ class AutopilotManager:
             "unpin_context":               self._tool_unpin_context,
             "recall_turn":                 self._tool_recall_turn,
             "get_status":                  self._tool_get_status,
+            "get_context_status":          self._tool_get_context_status,
             "update_live_hyperparameter":  self._tool_update_live_hyperparameter,
             "get_training_log":            self._tool_get_training_log,
             "get_event_log":               self._tool_get_event_log,
@@ -1106,6 +1115,54 @@ class AutopilotManager:
         """Public read for GET /api/autopilot/summaries (Compactions section)."""
         from apps.rldeck.api.services.autopilot.store.store_cleanup import list_summaries
         return list_summaries(self._session_id)
+
+    async def _tool_get_context_status(self, args: Dict[str, Any]) -> Dict[str, Any]:
+        """Cheap, bounded read of the agent's own context budget (0.7): used vs n_ctx vs
+        the soft compaction threshold, so the agent can evict/compact or propose it."""
+        est = self.estimate_tokens()
+        used = int(est.get("total", 0))
+        threshold = 24000
+        try:
+            import json as _json
+            from pathlib import Path as _P
+            root = _P(__file__).resolve()
+            sp = None
+            for _ in range(8):
+                cand = root / "data" / "user_config" / "settings.json"
+                if cand.exists():
+                    sp = cand
+                    break
+                root = root.parent
+            if sp:
+                cfg = _json.loads(sp.read_text(encoding="utf-8"))
+                threshold = int((cfg.get("rldeck_ap_inference") or {}).get("compact_threshold", 24000))
+        except Exception:
+            threshold = 24000
+        n_ctx = None
+        try:
+            from apps.rldeck.api.routers.llm import get_server_props
+            props = await get_server_props()
+            n_ctx = props.get("n_ctx")
+        except Exception:
+            n_ctx = None
+        out: Dict[str, Any] = {
+            "used_tokens": used,
+            "source": est.get("source", "estimate"),
+            "breakdown": {
+                "instructions": int(est.get("system_prompt", 0)),
+                "conversation": int(est.get("conversation", 0)),
+                "tool_schemas": int(est.get("tools", 0)),
+            },
+            "compact_threshold": threshold,
+            "over_soft_threshold": used >= threshold,
+            "headroom_to_threshold": threshold - used,
+            "n_ctx": n_ctx,
+        }
+        if n_ctx:
+            out["pct_of_max"] = round(100 * used / int(n_ctx))
+            out["headroom_to_max"] = int(n_ctx) - used
+            out["near_hard_limit"] = used > 0.9 * float(n_ctx)
+        return out
 
     async def _tool_context_manifest(self, args: Dict[str, Any]) -> Dict[str, Any]:
         from apps.rldeck.api.services.autopilot.store.store_cleanup import context_manifest
