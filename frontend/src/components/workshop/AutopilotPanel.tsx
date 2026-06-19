@@ -90,6 +90,7 @@ interface InferenceOpts {
   include_tools:  boolean;
   include_thinking: boolean;
   compact_threshold: number;
+  chat_font_size: number;
 }
 
 interface SoundSettings {
@@ -320,7 +321,7 @@ function CompactionContainer({ msg }: { msg: Message }) {
   }, [msg.content]);
   return (
     <div className="ap-msg" style={{ padding: "2px 10px" }}>
-      <div style={{ border: "1px solid var(--accent)", borderRadius: 8, overflow: "hidden", fontSize: 12, background: "rgba(255,255,255,0.02)" }}>
+      <div style={{ border: "1px solid var(--accent)", borderRadius: 8, overflow: "hidden", background: "rgba(255,255,255,0.02)" }}>
         <div onClick={() => setOpen(o => !o)}
              style={{ position: "sticky", top: 0, zIndex: 3, cursor: "pointer", userSelect: "none",
                       display: "flex", alignItems: "center", gap: 8, padding: "6px 10px",
@@ -593,6 +594,16 @@ function SettingsControls({
           </div>
         ))}
 
+        <div className="ap-inference-row">
+          <span className="ap-inference-label">Chat Font</span>
+          <input type="range" min={9} max={20} step={1}
+            value={opts.chat_font_size}
+            className="ap-inference-slider"
+            onChange={e => onChange({ chat_font_size: parseInt(e.target.value) })}
+          />
+          <span className="ap-inference-val">{opts.chat_font_size}</span>
+        </div>
+
         {/* Thinking mode */}
         <div className="ap-inference-row">
           <span className="ap-inference-label">Enable Thinking</span>
@@ -638,7 +649,7 @@ function SettingsControls({
         {/* ── Include in export ── */}
         <div style={{ padding: "8px 8px 4px", fontSize: 9, color: "var(--text3)", textTransform: "uppercase",
             letterSpacing: "0.07em", borderTop: "1px solid var(--border)", marginTop: 6 }}>
-          Include in saved chats &amp; clipboard
+          Include in clipboard
         </div>
         <div style={{ display: "flex", gap: 16, padding: "4px 8px 8px", alignItems: "center" }}>
           <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 9, color: "var(--text2)", cursor: "pointer" }}>
@@ -731,6 +742,7 @@ const DEFAULT_INFERENCE: InferenceOpts = {
   temperature: 0.6, top_p: 0.95, max_tokens: 4096, enable_thinking: false, thinking_budget: -1,
   input_rows: 2, include_tools: true, include_thinking: true,
   compact_threshold: 24000,
+  chat_font_size: 10,
 };
 
 function AutopilotPanelBase({ isRunning, width, onCollapse, onExpand }: Props) {
@@ -1284,7 +1296,7 @@ const el = convRef.current;
       <ServerStatusBar endpoint="http://127.0.0.1:8080" />
 
       {/* Conversation — flex: 1, scrollable */}
-      <div className="ap-conversation" ref={convRef} onScroll={(e) => { const el = e.target as HTMLDivElement; const ab = el.scrollHeight - el.scrollTop - el.clientHeight < 80; atBottomRef.current = ab; sessionStorage.setItem("ap_scroll", String(el.scrollTop)); sessionStorage.setItem("ap_at_bottom", ab ? "1" : "0"); }}>
+      <div className="ap-conversation" ref={convRef} style={{ fontSize: inferenceOpts.chat_font_size }} onScroll={(e) => { const el = e.target as HTMLDivElement; const ab = el.scrollHeight - el.scrollTop - el.clientHeight < 80; atBottomRef.current = ab; sessionStorage.setItem("ap_scroll", String(el.scrollTop)); sessionStorage.setItem("ap_at_bottom", ab ? "1" : "0"); }}>
         {messages.length === 0 && (
           <div className="ap-empty">
             <Zap size={20} style={{ opacity: 0.2 }} />

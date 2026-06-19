@@ -916,7 +916,7 @@ html, body, #root {
 .ap-msg--tool      { flex-direction: column; }
 .ap-msg-prefix     { font-size: 11px; font-weight: 700; flex-shrink: 0; margin-top: 2px; font-family: var(--font-mono); }
 .ap-msg-bubble {
-  max-width: 90%; font-size: 10px; line-height: 1.6;
+  max-width: 90%; font-size: inherit; line-height: 1.6;
   padding: 5px 8px; border-radius: 6px;
   background: var(--surface2); color: var(--text);
   white-space: pre-wrap; word-break: break-word;
@@ -1285,3 +1285,40 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 }
 /* <<< preset_marker_v2 */
 
+
+/* --- smaller slider knobs app-wide (was the browser's native default thumb) --- */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 14px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 3px;
+  background: var(--border2);
+  border-radius: 2px;
+}
+input[type="range"]::-moz-range-track {
+  height: 3px;
+  background: var(--border2);
+  border-radius: 2px;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+}

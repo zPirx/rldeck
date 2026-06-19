@@ -547,3 +547,45 @@ GOTCHA: get_history returns id-less LLM dicts; chat ids are synthetic h<i> -> bu
 - sortable manifest columns -> ROADMAP s8.
 - four panel settings reset on system reboot -> localStorage looks correct; likely browser clear-on-exit -> VERIFY next reboot -> ROADMAP s9.
 - hard-limit (n_ctx) restore guard -> blocked on compute_suspend_floor -> ROADMAP s9.
+
+## 2026-06-19 - patches 095-099 (settings persistence -> server)
+
+### 095 - settings.json DEFAULT_SETTINGS seed
+ROOT:   panel settings (model/log/inference) lived only in browser localStorage -> wiped on browser close/reboot; no server home.
+FIX:    seeded autopilot_inference / autopilot_ui / autopilot_clipboard groups into DEFAULT_SETTINGS (additive, nothing reads them yet).
+ANCHOR: "    # Sound / notification system"
+SMOKE:  import DEFAULT_SETTINGS; assert 3 groups present + defaults intact.
+GOTCHA: groups stored nested, but the 097 hook uses flat keys -> nested seed sits unused until the restructure re-splits (logged s9).
+
+### 096 - startup_layout/fav off the rldeck_settings_v1 shadow
+ROOT:   fav written to the localStorage shadow by the star but to the server by SettingsTab's dropdown; App.tsx read the shadow -> split-brain + lost on browser wipe.
+FIX:    App.tsx + LoadLayoutDialog read/write startup_layout via /api/settings.
+ANCHOR: the localStorage.getItem("rldeck_settings_v1") blocks (3 across 2 files).
+SMOKE:  grep shadow refs gone from both files.
+
+### 097 - usePersistentState rewritten server-backed
+ROOT:   hook persisted to localStorage -> all keyed settings (model, serverlog rows/font/collapsed/scroll) wiped on browser close.
+FIX:    module cache + one shared GET + full-blob read-modify-write PUT, debounced, persists only on explicit set() (load-gate), cross-component notify. Same [state,set] signature -> zero call-site edits.
+ANCHOR: full-file rewrite (no anchor; .bak + git-clean recovery).
+SMOKE:  no localStorage.(get|set)Item calls; /api/settings GET+PUT present.
+GOTCHA: first smoke grepped the bare word "localStorage" and matched the COMMENT -> false negative; fixed to grep localStorage\.(get|set)Item.
+LESSON: a verify regex that matches a comment lies exactly like an assembled view - grep the call, not the word.
+
+### 098 - inference opts off rldeck_ap_inference localStorage
+ROOT:   input rows + thinking toggle (+ temp/top-p/max-tokens) persisted only to localStorage; two more readers (AutopilotPanel:204, ContextPanel:93) read the same key for the compaction threshold.
+FIX:    inferenceOpts -> server-backed hook; both threshold readers -> /api/settings (also fixes the cross-panel threshold sync).
+ANCHOR: useState init block, persist effect, the two try/JSON.parse threshold lines, the cn import.
+SMOKE:  no localStorage rldeck_ap_inference anywhere; hook wired (1).
+GOTCHA: had to migrate ALL readers atomically - leaving line 204 / ContextPanel:93 would regress the threshold to stale/default.
+
+### 099 - delete_on_interrupt off the shadow
+ROOT:   WorkshopTab.handleStop read delete_on_interrupt from the rldeck_settings_v1 shadow -> the Settings-panel toggle never reached the stop path; last shadow reader.
+FIX:    read from /api/settings (await; handleStop already async).
+ANCHOR: the localStorage.getItem("rldeck_settings_v1") line.
+SMOKE:  grep rldeck_settings_v1 across frontend/src -> none.
+
+### NOT done (deliberate)
+- ContextPanel cm_sec_open_* / cm_resize_* still direct localStorage -> restructure phase / ROADMAP s9.
+- rldeck_ap_sound localStorage duplicates server sound_* -> ROADMAP s9.
+- nested 095 seed groups vs flat hook keys -> reconcile during restructure -> ROADMAP s9.
+- slider-knob shrink (trivial CSS) -> queued.
