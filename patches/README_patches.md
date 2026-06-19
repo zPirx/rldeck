@@ -589,3 +589,28 @@ SMOKE:  grep rldeck_settings_v1 across frontend/src -> none.
 - rldeck_ap_sound localStorage duplicates server sound_* -> ROADMAP s9.
 - nested 095 seed groups vs flat hook keys -> reconcile during restructure -> ROADMAP s9.
 - slider-knob shrink (trivial CSS) -> queued.
+
+## 2026-06-19 - patches 100-101 + inline (chat-panel visual restructure)
+
+### inline (sed/append, no patch file)
+- relabel: "Include in saved chats &amp; clipboard" -> "Include in clipboard" (AutopilotPanel ~641).
+- slider knobs: app-wide input[type=range] custom thumb (11px) in index.css - was the browser's native default thumb (only accent-color was set, no custom thumb rule).
+- compaction font: removed hardcoded fontSize:12 from the CompactionContainer outer div so it inherits .ap-conversation.
+
+### 100 - Chat Font control
+ROOT:   no control for chat font; compaction hardcoded 12 while bubbles were 10 (mismatch, screenshot).
+FIX:    chat_font_size added to InferenceOpts + DEFAULT_INFERENCE; "Chat Font" slider; fontSize applied to .ap-conversation (cascades to bubbles + compaction). Persists in the rldeck_ap_inference blob (server-backed).
+ANCHOR: "compact_threshold: number;\\n}"; "compact_threshold: 24000,\\n};"; ap-conversation ref+onScroll; "{/* Thinking mode */}".
+SMOKE:  grep -c chat_font_size -> 6.
+GOTCHA: bubbles didn't follow it - .ap-msg-bubble had its own font-size:10px shadowing the inherited cascade (fixed in 101).
+
+### 101 - bubble font sync + default
+ROOT:   .ap-msg-bubble hardcoded font-size:10px overrode the inherited Chat Font; only compaction followed the slider.
+FIX:    .ap-msg-bubble font-size -> inherit (follows .ap-conversation = the slider, matching compaction); default chat_font_size 12 -> 10.
+ANCHOR: "max-width: 90%; font-size: 10px; line-height: 1.6;"; "chat_font_size: 12,".
+SMOKE:  grep bubble inherit + default 10.
+LESSON: a verify grep matching a comment lies like an assembled view - grep the call, not the bare word (097 false negative).
+
+### NOT done (deliberate)
+- UI section reorg (move Input Rows + serverlog controls) -> ROADMAP s9 restructure frontier.
+- "Behavior" container removal -> parked (string absent in frontend/src), needs user pointer -> s9.
