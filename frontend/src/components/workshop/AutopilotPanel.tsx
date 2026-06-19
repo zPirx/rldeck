@@ -1282,6 +1282,22 @@ const el = convRef.current;
         <div className="autopilot-title">
           <Zap size={12} className={cn("autopilot-icon", enabled && "autopilot-icon--active")} />
           <span>Autopilot</span>
+          <span style={{ opacity: 0.4, margin: "0 3px" }}>/</span>
+          {renaming ? (
+            <input className="ap-session-btn" autoFocus value={renameVal}
+              style={{ fontSize: 11, maxWidth: 160 }}
+              onChange={e => setRenameVal(e.target.value)}
+              onBlur={commitRename}
+              onKeyDown={e => { if (e.key === "Enter") commitRename(); if (e.key === "Escape") setRenaming(false); }}
+            />
+          ) : (
+            <Tooltip text="Click to rename session" position="top" align="left">
+              <button className="ap-session-btn" style={{ maxWidth: 160, padding: "0 4px" }}
+                onClick={() => { setRenameVal(curSession); setRenaming(true); }}>
+                <span style={{ fontSize: 11, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{curSession}</span>
+              </button>
+            </Tooltip>
+          )}
         </div>
         <div style={{ display: "flex", gap: 3, alignItems: "center" }}>
           {/* Sound toggle */}
@@ -1357,21 +1373,6 @@ const el = convRef.current;
         <BudgetGauge refreshKey={tokenRefresh} />
         <CompactButton onCompacted={() => { setTokenRefresh(n => n + 1); window.dispatchEvent(new Event("autopilot-activity")); reloadHistory(); }} />
         <div style={{ flex: 1 }} />
-        {renaming ? (
-          <input className="ap-session-btn" autoFocus value={renameVal}
-            style={{ fontSize: 10, maxWidth: 140 }}
-            onChange={e => setRenameVal(e.target.value)}
-            onBlur={commitRename}
-            onKeyDown={e => { if (e.key === "Enter") commitRename(); if (e.key === "Escape") setRenaming(false); }}
-          />
-        ) : (
-          <Tooltip text="Click to rename session" position="top" align="right">
-            <button className="ap-session-btn" style={{ maxWidth: 140 }}
-              onClick={() => { setRenameVal(curSession); setRenaming(true); }}>
-              <span style={{ fontSize: 10, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{curSession}</span>
-            </button>
-          </Tooltip>
-        )}
         <Tooltip text={copyTooltip} position="top" align="right">
           <button className="ap-session-btn" onClick={handleCopyChat}>
             {copyDone ? <Check size={11} /> : <Copy size={11} />}
