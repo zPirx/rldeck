@@ -750,6 +750,7 @@ function AutopilotPanelBase({ isRunning, width, onCollapse, onExpand }: Props) {
   const [sessions,      setSessions]      = useState<{name: string; modified: string}[]>([]);
   const [showSessions,  setShowSessions]  = useState(false);
   const [curSession,    setCurSession]    = useState("default");
+  const [agentName] = usePersistentState("agent_name", "Alice");
   const [renaming,      setRenaming]      = useState(false);
   const [renameVal,     setRenameVal]     = useState("");
   const [tokenRefresh,  setTokenRefresh]  = useState(0);
@@ -1281,7 +1282,7 @@ const el = convRef.current;
       <div className="autopilot-header">
         <div className="autopilot-title">
           <Zap size={12} className={cn("autopilot-icon", enabled && "autopilot-icon--active")} />
-          <span>Autopilot</span>
+          <span>{agentName}</span>
           <span style={{ opacity: 0.4, margin: "0 3px" }}>/</span>
           {renaming ? (
             <input className="ap-session-btn" autoFocus value={renameVal}
@@ -1292,7 +1293,7 @@ const el = convRef.current;
             />
           ) : (
             <Tooltip text="Click to rename session" position="top" align="left">
-              <button className="ap-session-btn" style={{ padding: "0 4px" }}
+              <button className="ap-session-btn" style={{ padding: "0 4px", width: "auto", height: "auto" }}
                 onClick={() => { setRenameVal(curSession); setRenaming(true); }}>
                 <span style={{ fontSize: 11, whiteSpace: "nowrap" }}>{curSession}</span>
               </button>

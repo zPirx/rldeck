@@ -636,6 +636,14 @@ export function SettingsTab() {
               placeholder="user1"
             />
           </Row>
+          <Row label="Agent Name" hint="The name your autopilot goes by - shown in the chat header, and the agent refers to itself by it. Internally it's still 'autopilot'." search={q}>
+            <input
+              className="st-input"
+              value={s.agent_name ?? "Alice"}
+              onChange={e => set({ agent_name: e.target.value })}
+              placeholder="Alice"
+            />
+          </Row>
 
 
           <Sep id="app" title="Hardware" />
