@@ -636,15 +636,6 @@ export function SettingsTab() {
             />
           </Row>
 
-          <Row label="LLM Autopilot Endpoint" hint="The URL for the local inference server (e.g. llama.cpp or vLLM)" search={q}>
-            <input
-              className="st-input"
-              style={{ minWidth: 200 }}
-              value={s.llm_endpoint || ""}
-              onChange={e => set({ llm_endpoint: e.target.value })}
-              placeholder="http://127.0.0.1:8080"
-            />
-          </Row>
 
           <Row label="Enable GPU Training" hint="Attempt to bind TensorFlow to CUDA devices if available" search={q}>
             <Toggle value={s.enable_gpu_training} onChange={v => set({ enable_gpu_training: v })} />

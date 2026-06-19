@@ -298,6 +298,7 @@ export function LLMServerTab() {
   const [lastModelName, setLastModelName] = usePersistentState("rldeck_llm_model", "");
   const [apLogRows, setApLogRows] = usePersistentState("rldeck_serverlog_rows", 8);
   const [apLogFont, setApLogFont] = usePersistentState("rldeck_serverlog_font", 9);
+  const [llmEndpoint, setLlmEndpoint] = usePersistentState("llm_endpoint", "http://127.0.0.1:8080");
   const [config, setConfig]         = useState<ModelConfig | null>(null);
   const [params, setParams]         = useState<Record<string, string>>({});
   const [serverState, setServerState] = useState<ServerState>("stopped");
@@ -461,6 +462,15 @@ export function LLMServerTab() {
           <RefreshCw size={13} className={loadingModels ? "spin" : ""} />
         </button>
 
+        <span className="llm-topbar-label" style={{ marginLeft: 8 }}>Endpoint</span>
+        <input
+          className="llm-model-select"
+          style={{ minWidth: 170, fontSize: 11 }}
+          value={llmEndpoint}
+          onChange={e => setLlmEndpoint(e.target.value)}
+          placeholder="http://127.0.0.1:8080"
+          title="Autopilot LLM endpoint URL"
+        />
         <div className="llm-topbar-divider" />
 
         <button
