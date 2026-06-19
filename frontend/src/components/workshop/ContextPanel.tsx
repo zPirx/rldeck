@@ -39,13 +39,11 @@ function Meta({ tokens, pct, sub }: { tokens: number; pct?: number; sub?: string
 }
 
 function useResizable(initial: number, key: string) {
-  const _k = `cm_resize_${key}`;
-  const [h, setH] = useState<number>(() => {
-    const v = localStorage.getItem(_k); const n = v ? Number(v) : NaN;
-    return Number.isFinite(n) ? n : initial;
-  });
+  const [stored, setStored] = usePersistentState<number>(`rldeck_cm_resize_${key}`, initial);
+  const [h, setH] = useState<number>(stored);
   const hRef = useRef(h);
   hRef.current = h;
+  useEffect(() => { setH(stored); }, [stored]);  // adopt the server value once it loads
   const onDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
     const startY = e.clientY;
@@ -54,11 +52,11 @@ function useResizable(initial: number, key: string) {
     const up = () => {
       window.removeEventListener("mousemove", move);
       window.removeEventListener("mouseup", up);
-      try { localStorage.setItem(_k, String(hRef.current)); } catch {}
+      setStored(hRef.current);  // persist final height only (one debounced PUT)
     };
     window.addEventListener("mousemove", move);
     window.addEventListener("mouseup", up);
-  }, []);
+  }, [setStored]);
   return { h, onDown };
 }
 
