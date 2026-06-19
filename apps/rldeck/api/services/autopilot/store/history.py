@@ -50,6 +50,8 @@ def save_turns(messages, session_id):
                 continue
             try:
                 row_role, content, thinking, tcj, details = _row_from_message(msg)
+                from apps.rldeck.api.services.autopilot.context.tokenizer import count_text
+                _tok = count_text(content or "")
                 seq = next_seq(c)
                 c.execute(
                     "INSERT INTO events(id, ts, seq, stream, type, session_id) "
@@ -57,9 +59,9 @@ def save_turns(messages, session_id):
                     (mid, _now(), seq, "chat", "chat_turn", session_id))
                 c.execute(
                     "INSERT INTO chat_turns(event_id, role, content, thinking, "
-                    "tool_calls_json, details, status, pinned, path) "
-                    "VALUES (?,?,?,?,?,?, 'active', 0, NULL)",
-                    (mid, row_role, content, thinking, tcj, details))
+                    "tool_calls_json, details, status, pinned, path, token_count) "
+                    "VALUES (?,?,?,?,?,?, 'active', 0, NULL, ?)",
+                    (mid, row_role, content, thinking, tcj, details, _tok))
                 existing.add(mid)
                 inserted += 1
             except Exception as _e:

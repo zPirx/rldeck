@@ -794,7 +794,7 @@ const el = convRef.current;
       });
       return;
     }
-    if (atBottomRef.current) chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (atBottomRef.current) chatEndRef.current?.scrollIntoView({ behavior: streaming ? "auto" : "smooth" });
   }, [messages.length, lastMsgLen, streaming]);  // patch029: not on in-place tool toggles
 
   // ── Keep focus on input — restore after streaming ends ──────────────────────
@@ -1320,7 +1320,7 @@ const el = convRef.current;
       <ServerStatusBar endpoint="http://127.0.0.1:8080" />
 
       {/* Conversation — flex: 1, scrollable */}
-      <div className="ap-conversation" ref={convRef} style={{ fontSize: inferenceOpts.chat_font_size }} onScroll={(e) => { const el = e.target as HTMLDivElement; const ab = el.scrollHeight - el.scrollTop - el.clientHeight < 80; atBottomRef.current = ab; sessionStorage.setItem("ap_scroll", String(el.scrollTop)); sessionStorage.setItem("ap_at_bottom", ab ? "1" : "0"); }}>
+      <div className="ap-conversation" ref={convRef} style={{ fontSize: inferenceOpts.chat_font_size }} onScroll={(e) => { const el = e.target as HTMLDivElement; const ab = el.scrollHeight - el.scrollTop - el.clientHeight < 16; atBottomRef.current = ab; sessionStorage.setItem("ap_scroll", String(el.scrollTop)); sessionStorage.setItem("ap_at_bottom", ab ? "1" : "0"); }}>
         {messages.length === 0 && (
           <div className="ap-empty">
             <Zap size={20} style={{ opacity: 0.2 }} />
