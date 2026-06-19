@@ -1,6 +1,7 @@
 // Context Management - unified headers, per-turn token column (sortable), pinned
 // tokens shown grey (subset of Chat, not summed), compaction folded->summary tokens.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { usePersistentState } from "../../hooks/usePersistentState";
 
 const AP_BASE = "/api/autopilot";
 
@@ -64,11 +65,10 @@ function useResizable(initial: number, key: string) {
 function Section({ title, count, meta, defaultOpen, dim, children }: {
   title: string; count?: ReactNode; meta?: ReactNode; defaultOpen?: boolean; dim?: boolean; children: ReactNode;
 }) {
-  const _k = `cm_sec_open_${title}`;
-  const [open, setOpen] = useState(() => { const v = localStorage.getItem(_k); return v === null ? !!defaultOpen : v === "1"; });
+  const [open, setOpen] = usePersistentState(`rldeck_cm_open_${title}`, !!defaultOpen);
   return (
     <div className={`cm-sec${dim ? " cm-sec--dim" : ""}`}>
-      <div className="cm-sec-head" onClick={() => setOpen((o) => { const n = !o; localStorage.setItem(_k, n ? "1" : "0"); return n; })}>
+      <div className="cm-sec-head" onClick={() => setOpen((o) => !o)}>
         <span className="cm-chev" style={{ transform: open ? "rotate(90deg)" : "none" }}>&#9656;</span>
         <span className="cm-sec-title">{title}</span>
         {count != null ? <span className="cm-sec-count">{count}</span> : null}
