@@ -579,7 +579,6 @@ function SettingsControls({
           { label: "Temperature", key: "temperature" as const, min: 0,   max: 2,     step: 0.05 },
           { label: "Top-P",       key: "top_p"       as const, min: 0,   max: 1,     step: 0.05 },
           { label: "Max Tokens",  key: "max_tokens"  as const, min: 256, max: 16384, step: 256  },
-          { label: "Input Rows",  key: "input_rows"  as const, min: 1,   max: 15,    step: 1    },
           { label: "Compact at (tok)", key: "compact_threshold" as const, min: 2000, max: 60000, step: 1000 },
         ].map(p => (
           <div key={p.key} className="ap-inference-row">
@@ -593,6 +592,17 @@ function SettingsControls({
             <span className="ap-inference-val">{opts[p.key]}</span>
           </div>
         ))}
+
+        {/* UI */}
+        <div className="ap-inference-row">
+          <span className="ap-inference-label">Input Rows</span>
+          <input type="range" min={1} max={15} step={1}
+            value={opts.input_rows}
+            className="ap-inference-slider"
+            onChange={e => onChange({ input_rows: parseInt(e.target.value) })}
+          />
+          <span className="ap-inference-val">{opts.input_rows}</span>
+        </div>
 
         <div className="ap-inference-row">
           <span className="ap-inference-label">Chat Font</span>
