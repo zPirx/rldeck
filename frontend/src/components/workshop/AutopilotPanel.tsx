@@ -574,12 +574,39 @@ function SettingsControls({
 
       <div className="ap-inference-rows">
 
-        {/* ── Inference parameters ── */}
+        {/* Thinking mode */}
+        <div className="ap-inference-row">
+          <span className="ap-inference-label">Enable Thinking</span>
+          <button
+            className={cn("toggle-switch", opts.enable_thinking && "toggle-switch--on")}
+            style={{ transform: "scale(0.85)", transformOrigin: "right" }}
+            onClick={() => onChange({ enable_thinking: !opts.enable_thinking })}
+          >
+            <span className="toggle-knob" />
+          </button>
+        </div>
+
+        {/* Thinking budget (rightmost notch = unlimited) */}
+        <div className="ap-inference-row" style={{
+          backgroundColor: "var(--surface3)", borderRadius: 4, padding: "4px 8px", marginTop: 2,
+          opacity: opts.enable_thinking ? 1 : 0.4,
+          pointerEvents: opts.enable_thinking ? "auto" : "none",
+          transition: "opacity 0.2s ease",
+        }}>
+          <span className="ap-inference-label" style={{ width: 80, fontSize: 8 }}>Thinking Budget</span>
+          <input type="range" min={256} max={16384} step={256}
+            value={opts.thinking_budget === -1 ? 16384 : opts.thinking_budget}
+            className="ap-inference-slider"
+            onChange={e => { const v = parseInt(e.target.value); onChange({ thinking_budget: v >= 16384 ? -1 : v }); }}
+          />
+          <span className="ap-inference-val">{opts.thinking_budget === -1 ? "∞" : opts.thinking_budget}</span>
+        </div>
+
+        {/* Inference parameters */}
         {[
-          { label: "Temperature", key: "temperature" as const, min: 0,   max: 2,     step: 0.05 },
-          { label: "Top-P",       key: "top_p"       as const, min: 0,   max: 1,     step: 0.05 },
+          { label: "Compact at (tokens)", key: "compact_threshold" as const, min: 2000, max: 60000, step: 1000 },
           { label: "Max Tokens",  key: "max_tokens"  as const, min: 256, max: 16384, step: 256  },
-          { label: "Compact at (tok)", key: "compact_threshold" as const, min: 2000, max: 60000, step: 1000 },
+          { label: "Temperature", key: "temperature" as const, min: 0,   max: 2,     step: 0.05 },
         ].map(p => (
           <div key={p.key} className="ap-inference-row">
             <span className="ap-inference-label">{p.label}</span>
@@ -612,48 +639,6 @@ function SettingsControls({
             onChange={e => onChange({ chat_font_size: parseInt(e.target.value) })}
           />
           <span className="ap-inference-val">{opts.chat_font_size}</span>
-        </div>
-
-        {/* Thinking mode */}
-        <div className="ap-inference-row">
-          <span className="ap-inference-label">Enable Thinking</span>
-          <button
-            className={cn("toggle-switch", opts.enable_thinking && "toggle-switch--on")}
-            style={{ transform: "scale(0.85)", transformOrigin: "right" }}
-            onClick={() => onChange({ enable_thinking: !opts.enable_thinking })}
-          >
-            <span className="toggle-knob" />
-          </button>
-        </div>
-
-        {/* Thinking budget (only when thinking enabled) */}
-        <div className="ap-inference-row" style={{
-          backgroundColor: "var(--surface3)", borderRadius: 4, padding: "4px 8px", marginTop: 2,
-          opacity: opts.enable_thinking ? 1 : 0.4,
-          pointerEvents: opts.enable_thinking ? "auto" : "none",
-          transition: "opacity 0.2s ease",
-        }}>
-          <span className="ap-inference-label" style={{ width: 80, fontSize: 8 }}>Thinking Budget</span>
-          {opts.thinking_budget === -1 ? (
-            <span className="ap-inference-val" style={{ flex: 1, textAlign: "left", color: "var(--text3)" }}>Unlimited</span>
-          ) : (
-            <input type="range" min={256} max={16384} step={256}
-              value={opts.thinking_budget}
-              className="ap-inference-slider"
-              onChange={e => onChange({ thinking_budget: parseFloat(e.target.value) })}
-            />
-          )}
-          {opts.thinking_budget !== -1 && <span className="ap-inference-val">{opts.thinking_budget}</span>}
-          <label style={{ display: "flex", alignItems: "center", gap: 4, marginLeft: "auto", cursor: "pointer" }}>
-            <span style={{ fontSize: 12, color: "var(--text3)", lineHeight: 1 }}>∞</span>
-            <button
-              className={cn("toggle-switch", opts.thinking_budget === -1 && "toggle-switch--on")}
-              style={{ transform: "scale(0.7)", margin: 0 }}
-              onClick={() => onChange({ thinking_budget: opts.thinking_budget === -1 ? 4096 : -1 })}
-            >
-              <span className="toggle-knob" />
-            </button>
-          </label>
         </div>
 
         {/* ── Include in export ── */}
