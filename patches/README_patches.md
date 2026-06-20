@@ -670,3 +670,64 @@ LESSON: Settle a token-gap by MEASURING - tokenize each piece with the server's 
 - keep-from advisory guard + keep_recent in server-exact space -> s9 / 016.
 - count_message JSON fix; ephemeral manifest results (0.7) -> s9 / 016.
 - evict the 3 stale whales (Testsession msgs 8/18/26) -> user/agent action.
+
+## 2026-06-20 - patches 125-134 (autopilot context UX: ephemeral sweep, token surfacing, scroll, layout persistence, budget keystone)
+
+### 125 - chat input editable while streaming
+ROOT:   textarea disabled on `streaming` -> couldn't pre-type during a run.
+FIX:    textarea disable -> `!enabled` only; send keeps its streaming guard.
+ANCHOR: disabled={!enabled || streaming || !!pendingConfirm}
+SMOKE:  live - type while the agent streams; send still gated.
+
+### 126 - ephemeral introspection sweep (0.7)
+ROOT:   context_manifest / run-summary results lingered + stacked turn-to-turn -> the 43k whale.
+FIX:    EPHEMERAL_TOOLS + append_message hook (keep-latest mid-turn, full collapse at turn-end); store_files.live_tool_result_ids maps tool_call_id->event_id; reversible evict.
+ANCHOR: def append_message ; logger.warning("[spine] save_turns failed
+SMOKE:  isolated store - 2 manifest results -> newest live -> both evicted at turn-end.
+LESSON: lingering read-only results are an EVICTION problem (recent window), not a compaction one.
+
+### 127 - unify Context Management headers
+FIX:    Section count badge + green tokens/% stacked right (Meta); 'tokens' not 'tok'; pinned thead; smaller table rows; Files/Skills 'empty'; compaction fold/char metric.
+ANCHOR: full rewrite (.bak pre127).
+
+### 128 - chat scroll instant-while-streaming + onWheel (superseded by 130)
+ROOT:   smooth autoscroll animation fought wheel-up.
+FIX:    behavior streaming?auto:smooth + onWheel detach (onWheel removed in 130).
+ANCHOR: scrollIntoView({ behavior: "smooth" }) ; chat_font_size }} onScroll={
+
+### 129 - per-turn token_count + real summary/folded tokens
+FIX:    save_turns writes count_text(content)->token_count; context_manifest surfaces it (computed fallback for NULL); list_summaries adds summary_tokens + SQL SUM folded_tokens.
+ANCHOR: INSERT INTO chat_turns(...) ; for eid, seq, role, ... ; "preview": prev, "length": len(b),
+SMOKE:  isolated store - manifest[0].token_count > 0.
+GOTCHA: pre-129 folds report folded_tokens 0 (their per-turn counts predate the column).
+
+### 130 - chat scroll interrupt fix
+ROOT:   80px 'at bottom' band - fast streaming re-pinned within it so wheel-up never registered; the added onWheel was clobbered by onScroll on the same gesture.
+FIX:    drop onWheel; position-only detach; threshold 80 -> 16.
+ANCHOR: onWheel={(e) => ... }} ; < 80
+LESSON: a scroll guard that 'fails once' is a threshold/animation race - read the handler interplay, don't re-patch (067 redux).
+
+### 131 - Context panel token rendering
+FIX:    sortable Chat tokens column; grey pinned tokens (subset, excluded from total); compaction folded->summary tokens; dark .cm-mini-btn pin/restore.
+ANCHOR: full rewrite (.bak pre131).
+
+### 132 - section open-state server-backed
+ROOT:   cm_sec_open_* in localStorage, wiped on app exit -> sections re-open on cold start.
+FIX:    usePersistentState(`rldeck_cm_open_${title}`) -> /api/settings.
+ANCHOR: const _k = `cm_sec_open_${title}` ; cm-sec-head onClick
+
+### 133 - resize heights server-backed
+FIX:    useResizable -> usePersistentState; live drag local, one debounced PUT on mouseup.
+ANCHOR: function useResizable(initial: number, key: string) {
+
+### 134 - get_context_status agent tool (budget keystone)
+FIX:    cheap bounded tool - used/breakdown/source/compact_threshold/headroom/n_ctx (+pct_of_max, near_hard_limit); n_ctx via routers.llm.get_server_props; threshold from settings.json. Through the one gate; NOT ephemeral.
+ANCHOR: "get_status": self._tool_get_status, ; get_status schema block ; async def _tool_context_manifest
+SMOKE:  execute_tool("get_context_status",{}) returns used_tokens/n_ctx; schema registered.
+
+### NOT done (deliberate)
+- protected-recent gauge band (needs keep_recent surfaced) -> ROADMAP s9
+- bubble kebab + evicted/folded labeling in chat (history_ui-as-chat-source, 083 risk) -> s8 Phase 2
+- Files container (loaded_files_in_context port) -> Phase 5/6
+- compute_suspend_floor hard guard + per-result size cap -> ROADMAP s9
+- keep-from over-protect / keep_recent sizing -> ROADMAP s9
