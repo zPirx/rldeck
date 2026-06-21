@@ -90,6 +90,7 @@ interface InferenceOpts {
   include_tools:  boolean;
   include_thinking: boolean;
   compact_threshold: number;
+  hard_context_floor: number;
   chat_font_size: number;
 }
 
@@ -608,6 +609,7 @@ function SettingsControls({
         {/* Inference parameters */}
         {[
           { label: "Compact at", key: "compact_threshold" as const, min: 2000, max: 60000, step: 1000 },
+          { label: "Hard floor", key: "hard_context_floor" as const, min: 8000, max: 60000, step: 1000 },
           { label: "Max Tokens",  key: "max_tokens"  as const, min: 256, max: 16384, step: 256  },
           { label: "Temperature", key: "temperature" as const, min: 0,   max: 2,     step: 0.05 },
         ].map(p => (
@@ -765,6 +767,7 @@ const DEFAULT_INFERENCE: InferenceOpts = {
   temperature: 0.6, top_p: 0.95, max_tokens: 4096, enable_thinking: false, thinking_budget: -1,
   input_rows: 2, include_tools: true, include_thinking: true,
   compact_threshold: 24000,
+  hard_context_floor: 28000,
   chat_font_size: 10,
 };
 
