@@ -12,6 +12,7 @@ let _loaded = false;
 const _pending: Record<string, any> = {};
 let _inflight: Promise<void> | null = null;
 let _putTimer: any = null;
+let _attempts = 0;
 const _subs = new Set<() => void>();
 
 function ensureLoaded(): Promise<void> {
@@ -26,8 +27,17 @@ function ensureLoaded(): Promise<void> {
         _subs.forEach((fn) => fn());
       })
       .catch(() => {
-        _cache = { ..._pending };
-        _loaded = true;
+        // patch138: do NOT lock empty defaults on a failed load. On OS reboot
+        // the backend may not serve /api/settings yet; one failed GET would
+        // otherwise pin every key to its initialValue for the whole session
+        // (sections re-open, LLM model + serverlog reset). Bounded retry.
+        _inflight = null;
+        if (_attempts++ < 12) {
+          setTimeout(() => { ensureLoaded(); }, 700);
+        } else {
+          _cache = { ..._pending };
+          _loaded = true;
+        }
       });
   }
   return _inflight;
