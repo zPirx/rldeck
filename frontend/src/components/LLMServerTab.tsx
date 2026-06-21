@@ -534,13 +534,7 @@ export function LLMServerTab() {
 
       {/* ── Bottom: server log ── */}
       <div className="resize-handle-h" onMouseDown={startLogResize} />
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "2px 8px", fontSize: 9, color: "var(--text3)", fontFamily: "var(--font-mono)" }}>
-        <span>Autopilot log strip:</span>
-        <label style={{ display: "flex", alignItems: "center", gap: 4 }}>rows
-          <NumSpin value={apLogRows} min={3} max={40} onChange={setApLogRows} /></label>
-        <label style={{ display: "flex", alignItems: "center", gap: 4 }}>font
-          <NumSpin value={apLogFont} min={7} max={16} onChange={setApLogFont} /></label>
-      </div>
+      {/* serverlog rows/font controls moved to chat settings - patch 139 */}
       <ServerLog lines={logLines} onClear={clearLog} height={logHeight} />
     </div>
   );

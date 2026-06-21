@@ -543,6 +543,8 @@ function SettingsControls({
   collapsed: boolean;
 }) {
   const [open, setOpen] = usePersistentState("rldeck_ap_settings_open", true);
+  const [logRows, setLogRows] = usePersistentState("rldeck_serverlog_rows", 8);  // 139: moved from LLMServerTab
+  const [logFont, setLogFont] = usePersistentState("rldeck_serverlog_font", 9);
   if (collapsed) return null;
 
   if (!open) {
@@ -638,6 +640,27 @@ function SettingsControls({
             onChange={e => onChange({ chat_font_size: parseInt(e.target.value) })}
           />
           <span className="ap-inference-val">{opts.chat_font_size}</span>
+        </div>
+
+        {/* Log strip - moved from LLM panel (patch 139) */}
+        <div className="ap-inference-row">
+          <span className="ap-inference-label">Log Rows</span>
+          <input type="range" min={3} max={40} step={1}
+            value={logRows}
+            className="ap-inference-slider"
+            onChange={e => setLogRows(parseInt(e.target.value))}
+          />
+          <span className="ap-inference-val">{logRows}</span>
+        </div>
+
+        <div className="ap-inference-row">
+          <span className="ap-inference-label">Log Font</span>
+          <input type="range" min={7} max={16} step={1}
+            value={logFont}
+            className="ap-inference-slider"
+            onChange={e => setLogFont(parseInt(e.target.value))}
+          />
+          <span className="ap-inference-val">{logFont}</span>
         </div>
 
         {/* ── Include in export ── */}
