@@ -545,6 +545,8 @@ function SettingsControls({
   const [open, setOpen] = usePersistentState("rldeck_ap_settings_open", true);
   const [logRows, setLogRows] = usePersistentState("rldeck_serverlog_rows", 8);  // 139: moved from LLMServerTab
   const [logFont, setLogFont] = usePersistentState("rldeck_serverlog_font", 9);
+  const [uiOpen, setUiOpen] = usePersistentState("rldeck_ap_ui_open", true);  // 140
+  const [guardOpen, setGuardOpen] = usePersistentState("rldeck_ap_guard_open", false);  // 141
   if (collapsed) return null;
 
   if (!open) {
@@ -621,47 +623,6 @@ function SettingsControls({
           </div>
         ))}
 
-        {/* UI */}
-        <div className="ap-inference-row">
-          <span className="ap-inference-label">Input Rows</span>
-          <input type="range" min={1} max={15} step={1}
-            value={opts.input_rows}
-            className="ap-inference-slider"
-            onChange={e => onChange({ input_rows: parseInt(e.target.value) })}
-          />
-          <span className="ap-inference-val">{opts.input_rows}</span>
-        </div>
-
-        <div className="ap-inference-row">
-          <span className="ap-inference-label">Chat Font</span>
-          <input type="range" min={9} max={20} step={1}
-            value={opts.chat_font_size}
-            className="ap-inference-slider"
-            onChange={e => onChange({ chat_font_size: parseInt(e.target.value) })}
-          />
-          <span className="ap-inference-val">{opts.chat_font_size}</span>
-        </div>
-
-        {/* Log strip - moved from LLM panel (patch 139) */}
-        <div className="ap-inference-row">
-          <span className="ap-inference-label">Log Rows</span>
-          <input type="range" min={3} max={40} step={1}
-            value={logRows}
-            className="ap-inference-slider"
-            onChange={e => setLogRows(parseInt(e.target.value))}
-          />
-          <span className="ap-inference-val">{logRows}</span>
-        </div>
-
-        <div className="ap-inference-row">
-          <span className="ap-inference-label">Log Font</span>
-          <input type="range" min={7} max={16} step={1}
-            value={logFont}
-            className="ap-inference-slider"
-            onChange={e => setLogFont(parseInt(e.target.value))}
-          />
-          <span className="ap-inference-val">{logFont}</span>
-        </div>
 
         {/* ── Include in export ── */}
         <div style={{ padding: "8px 8px 4px", fontSize: 9, color: "var(--text3)", textTransform: "uppercase",
@@ -687,13 +648,60 @@ function SettingsControls({
           </label>
         </div>
 
+        {/* UI container (patch 140) - persisted open-state */}
+        <div className="ap-ui-compact" style={{ borderTop: "1px solid var(--border)", marginTop: 6 }}>
+          <div onClick={() => setUiOpen(!uiOpen)} style={{ padding: "8px 8px 4px", fontSize: 9, color: "var(--text3)", textTransform: "uppercase", letterSpacing: "0.07em", cursor: "pointer", display: "flex", alignItems: "center" }}>
+            <span>🎛 UI</span>
+            {uiOpen ? <ChevronDown size={11} style={{ marginLeft: "auto" }} /> : <ChevronUp size={11} style={{ marginLeft: "auto" }} />}
+          </div>
+          {uiOpen && (<>
+            <div className="ap-inference-row">
+              <span className="ap-inference-label">Input Rows</span>
+              <input type="range" min={1} max={15} step={1}
+                value={opts.input_rows}
+                className="ap-inference-slider"
+                onChange={e => onChange({ input_rows: parseInt(e.target.value) })}
+              />
+              <span className="ap-inference-val">{opts.input_rows}</span>
+            </div>
+            <div className="ap-inference-row">
+              <span className="ap-inference-label">Chat Font</span>
+              <input type="range" min={9} max={20} step={1}
+                value={opts.chat_font_size}
+                className="ap-inference-slider"
+                onChange={e => onChange({ chat_font_size: parseInt(e.target.value) })}
+              />
+              <span className="ap-inference-val">{opts.chat_font_size}</span>
+            </div>
+            <div className="ap-inference-row">
+              <span className="ap-inference-label">Log Rows</span>
+              <input type="range" min={3} max={10} step={1}
+                value={logRows}
+                className="ap-inference-slider"
+                onChange={e => setLogRows(parseInt(e.target.value))}
+              />
+              <span className="ap-inference-val">{logRows}</span>
+            </div>
+            <div className="ap-inference-row">
+              <span className="ap-inference-label">Log Font</span>
+              <input type="range" min={7} max={16} step={1}
+                value={logFont}
+                className="ap-inference-slider"
+                onChange={e => setLogFont(parseInt(e.target.value))}
+              />
+              <span className="ap-inference-val">{logFont}</span>
+            </div>
+          </>)}
+        </div>
+
 
         {/* ── Guardrails ── */}
-        <details style={{ borderTop: "1px solid var(--border)", marginTop: 6 }}>
-          <summary style={{ padding: "8px 8px 4px", fontSize: 9, color: "var(--text3)", textTransform: "uppercase",
-              letterSpacing: "0.07em", cursor: "pointer", listStyle: "revert" }}>
-            🛡 Guardrails
-          </summary>
+        <div style={{ borderTop: "1px solid var(--border)", marginTop: 6 }}>
+          <div onClick={() => setGuardOpen(!guardOpen)} style={{ padding: "8px 8px 4px", fontSize: 9, color: "var(--text3)", textTransform: "uppercase", letterSpacing: "0.07em", cursor: "pointer", display: "flex", alignItems: "center" }}>
+            <span>🛡 Guardrails</span>
+            {guardOpen ? <ChevronDown size={11} style={{ marginLeft: "auto" }} /> : <ChevronUp size={11} style={{ marginLeft: "auto" }} />}
+          </div>
+          {guardOpen && (<>
 
         {/* 2-column boolean grid */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "4px 8px", padding: "2px 8px 8px" }}>
@@ -742,7 +750,8 @@ function SettingsControls({
             </div>
           );
         })}
-        </details>
+        </>)}
+        </div>
 
       </div>
     </div>

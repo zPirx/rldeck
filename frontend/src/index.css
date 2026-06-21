@@ -1010,6 +1010,7 @@ html, body, #root {
 .ap-inference-header { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-bottom: 1px solid var(--border); font-size: 9px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; font-family: var(--font-mono); }
 .ap-inference-rows  { display: flex; flex-direction: column; padding: 2px 0; }
 .ap-inference-row   { display: flex; align-items: center; gap: 6px; padding: 3px 8px; min-height: 22px; }
+.ap-ui-compact .ap-inference-row { min-height: 18px; padding: 1px 8px; }
 .ap-inference-label { font-size: 9px; color: var(--text2); flex-shrink: 0; width: 72px; font-family: var(--font-mono); }
 .ap-inference-slider { flex: 1; height: 2px; accent-color: var(--accent); cursor: pointer; }
 .ap-inference-val   { font-size: 9px; color: var(--accent); width: 36px; text-align: right; font-family: var(--font-mono); flex-shrink: 0; }
