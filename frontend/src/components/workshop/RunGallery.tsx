@@ -293,10 +293,13 @@ function RunDetailPanel({ run, onClose, onRefresh, onLoadPreset }: any) {
           <div className="detail-meta">
             <span className="tag">{run.algorithm}</span>
             <span className="tag">{run.grid_size}</span>
-            <span className="tag" style={{ maxWidth: 120, overflow: "hidden", textOverflow: "ellipsis" }}>{run.preset_name}</span>
+            {(run as any).tags?.map((t: string) => <span className="tag" key={t} style={{ color: "var(--accent)", borderColor: "rgba(0,229,160,0.3)" }}>{t}</span>)}
           </div>
         </div>
-        <div className="detail-actions-top">
+        <button className="icon-btn" onClick={onClose} title="Close detail">✕</button>
+      </div>
+
+      <div className="detail-actions-top" style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 6 }}>
           <Tooltip text="Continue exactly where this run left off (appends to same charts)"><button className="action-btn action-btn--primary" style={{ padding: "3px 8px" }} onClick={() => handleLaunch("resume")}><Play size={10} /> Resume</button></Tooltip>
           <Tooltip text="Start a new run using this run's trained weights"><button className="action-btn action-btn--secondary" style={{ padding: "3px 8px" }} onClick={() => handleLaunch("finetune")}><GitFork size={10} /> Fine-tune</button></Tooltip>
           {run.preset_name && onLoadPreset && (
@@ -308,10 +311,7 @@ function RunDetailPanel({ run, onClose, onRefresh, onLoadPreset }: any) {
           <button className={cn("action-btn action-btn--danger", deleting && "action-btn--loading")} style={{ padding: "3px 8px" }} onClick={handleDelete} disabled={deleting}>
             <Trash2 size={10} /> {deleting ? "Deleting…" : "Delete"}
           </button>
-          <div style={{ width: 1, height: 16, background: "var(--border)", margin: "0 4px" }} />
-          <button className="icon-btn" onClick={onClose} title="Close detail">✕</button>
         </div>
-      </div>
 
       <div className="detail-stats-dense">
         <div className="ds-item"><span className="ds-label">Max Score</span><span className="ds-val accent">{run.max_score?.toFixed(0) ?? "—"}</span></div>

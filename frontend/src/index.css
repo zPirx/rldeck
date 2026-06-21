@@ -565,7 +565,9 @@ html, body, #root {
 .rt-tr--active .rt-td        { background: color-mix(in srgb, var(--accent) 6%, transparent); }
 .rt-td   { padding: 2px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text2); line-height: 1.8; user-select: none; }
 .rt-empty { padding: 20px; text-align: center; color: var(--text3); }
-.rt-checkbox  { width: 12px; height: 12px; cursor: pointer; accent-color: var(--accent); border: 1px solid var(--border2); }
+.rt-checkbox  { appearance: none; -webkit-appearance: none; width: 12px; height: 12px; cursor: pointer; background: var(--surface2); border: 1px solid var(--border2); border-radius: 3px; position: relative; flex-shrink: 0; }
+.rt-checkbox:checked { background: var(--accent); border-color: var(--accent); }
+.rt-checkbox:checked::after { content: ""; position: absolute; left: 3px; top: 1px; width: 3px; height: 6px; border: solid var(--bg, #0b0f12); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .sparkline        { height: 22px; width: 100%; }
 .sparkline-empty  { height: 22px; color: var(--text3); font-size: 10px; display: flex; align-items: center; }
 
