@@ -917,6 +917,7 @@ class AutopilotManager:
         threshold = int(opts.get("compact_threshold", 24000))
         keep_recent = int(opts.get("keep_recent_tokens", 20000))
         keep_head = int(opts.get("keep_head_turns", 2))
+        hard_floor = int(opts.get("hard_context_floor", 28000))  # 137: empirical VRAM-safe ceiling (OOM ~33k) - well below n_ctx 65536
         if force:
             # compact-now: tighten the keep-recent window so a session
             # just over (or under) the soft threshold still has a
@@ -929,6 +930,10 @@ class AutopilotManager:
         logger.info("[autopilot] compaction check: current=%d threshold=%d exact=%d est=%d force=%s msgs=%d",
                     current, threshold, getattr(self, "_last_prompt_tokens", 0),
                     sum(estimate_tokens(m) for m in msgs), force, len(msgs))
+        if not force and current > hard_floor:  # 137: hard guard - escalate to a keep-from-bypassed reclaiming fold
+            force = True
+            keep_recent = 0
+            logger.warning("[autopilot] current=%d over hard floor %d -> forcing reclaiming fold", current, hard_floor)
         if not force and current <= threshold:
             return False
 
@@ -987,7 +992,7 @@ class AutopilotManager:
         new_msgs = await compact_messages(
             msgs, _summarize, self._session_id,
             keep_recent_tokens=keep_recent, keep_head_turns=keep_head,
-            choose_keep_from=(_choose_keep_from if opts.get("agent_keep_from", True) else None))
+            choose_keep_from=(_choose_keep_from if (opts.get("agent_keep_from", True) and not force) else None))
         if len(new_msgs) >= len(msgs):
             return False
         self._session_history = convert_to_llm(load_active_context(self._session_id))
