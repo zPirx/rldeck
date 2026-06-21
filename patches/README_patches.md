@@ -731,3 +731,60 @@ SMOKE:  execute_tool("get_context_status",{}) returns used_tokens/n_ctx; schema 
 - Files container (loaded_files_in_context port) -> Phase 5/6
 - compute_suspend_floor hard guard + per-result size cap -> ROADMAP s9
 - keep-from over-protect / keep_recent sizing -> ROADMAP s9
+
+## 2026-06-21 - patches 136-146 (context-budget guard + OOM hardening + settings/run-gallery UX)
+
+### 136 - turn-end size cap for oversized tool results
+ROOT:   non-ephemeral tool whales (file reads / get_training_log) lingered across turns, bloating context.
+FIX:    _sweep_oversized_results at turn-end evicts non-ephemeral tool results > RESULT_SIZE_CAP_TOKENS (8000) via the eviction path.
+ANCHOR: "def append_message", "self._sweep_ephemeral_results(keep_latest=False)"
+SMOKE:  isolated-store: under-cap skip + over-cap select both exercised.
+GOTCHA: size via count_text(str(content)), not count_message (the ~45% JSON undercount would let whales evade the cap).
+LESSON: live_tool_result_ids already filters pinned+in_context=1, so reusing it makes the cap pinned-safe for free.
+
+### 137 - pre-call hard-context floor guard
+ROOT:   soft compaction let context climb to the VRAM cliff; keep-from over-protect made forced folds no-op.
+FIX:    in maybe_compact_history, above hard_context_floor (28000) escalate to force+keep_recent=0 AND bypass _choose_keep_from.
+ANCHOR: "keep_head = int(opts.get", "if not force and current <= threshold:", "choose_keep_from=(_choose_keep_from if opts.get"
+GOTCHA: n_ctx is NOT the limit - the server OOMs on VRAM (~33k) far below n_ctx (65536); the floor is EMPIRICAL.
+LESSON: force now bypasses keep-from for compact-now too (the s9 'advisory under budget' fix).
+
+### 138 - usePersistentState retries a failed settings load
+ROOT:   on reboot the frontend loads before uvicorn serves /api/settings; the catch set _loaded=true with an empty cache -> every key pinned to default for the session.
+FIX:    bounded retry (12 x 700ms) on a failed GET instead of locking defaults.
+GOTCHA: compact_threshold survives reboot via AutopilotPanel's own fetch, which masked the hook-level race.
+LESSON: 'resets on reboot but not refresh' + multiple hook-backed values resetting = a load-time fetch race.
+
+### 139 - move log-strip controls into chat settings
+FIX:    Log Rows/Font moved LLMServerTab -> AutopilotPanel (shared rldeck_serverlog_* keys; strip stays driven).
+GOTCHA: LLMServerTab apLog* state now unused -> sweep (s9).
+
+### 140 - UI container
+FIX:    4 controls into one collapsible UI container below the clipboard toggles; persisted rldeck_ap_ui_open; Log Rows max=10.
+
+### 141 - settings-panel polish
+FIX:    UI container symbol; Guardrails <details> -> controlled chevron header (no native left arrow, top separator, rldeck_ap_guard_open); compact UI rows.
+GOTCHA: a 2nd <details> exists -> match the whole guardrails block by its unique style, not a bare </details>.
+
+### 142 - hard_context_floor setting
+FIX:    hard_context_floor in InferenceOpts + DEFAULT_INFERENCE (28000) + a 'Hard floor' slider; backend (137) reads it.
+NOTE:   order compact_threshold <= hard_floor <= VRAM cliff; user's compact_threshold=37000 sits ABOVE the ~33k cliff.
+
+### 143 - run-detail action buttons to own row
+FIX:    Resume/Fine-tune/Load Preset/Folder/Delete -> wrapping row below the run name; X top-right; no overlap on narrow.
+GOTCHA: div-balance - close run-detail-header after name+X, open detail-actions-top as a sibling, drop the old header-close.
+
+### 144 - dark checkboxes + preset tooltip
+FIX:    .rt-checkbox appearance:none + dark bg + accent-checked + custom checkmark; preset tag gains full-path title tooltip.
+
+### 145 - drop preset-path tag, render metadata tags
+FIX:    removed the redundant cut-off preset-path tag (leaf duplicated Algorithm); render run.tags as accent chips.
+
+### 146 - run config-identity tags
+FIX:    RunDetailPanel fetches GET /api/runs/{run_id} -> resolved_config; short tags (net/perception/ruleset/buffer/seed + curr/vec/lineage) w/ tooltips.
+GOTCHA: resolved_config key names vs Pydantic aliases (ruleset_settings vs ruleset_params) - verify vs real JSON; chips are conditional so a missing field omits.
+
+### NOT done (deliberate)
+- proactive-seam push proposal (frontier item 2) -> needs a push channel (Phase 5) -> ROADMAP s8.
+- compute_suspend_floor as an n_ctx fraction -> WRONG (VRAM is the cliff) -> ROADMAP s9.
+- dead components/RunGallery.tsx (785L) sweep -> ROADMAP s9.

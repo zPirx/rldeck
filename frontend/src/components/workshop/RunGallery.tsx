@@ -222,6 +222,12 @@ function LiveRunDetailPanel({ metrics, status, kpiData, kpiPrefs, onClose, showL
 
 function RunDetailPanel({ run, onClose, onRefresh, onLoadPreset }: any) {
   const[deleting, setDeleting] = useState(false);
+  const [cfg, setCfg] = useState<any>(null);  // 146: resolved_config for identity tags
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/runs/${run.run_id}`).then(r => r.json()).then(d => { if (alive) setCfg(d.resolved_config || null); }).catch(() => {});
+    return () => { alive = false; };
+  }, [run.run_id]);
 
   
   const handleLaunch = async (mode: "resume" | "finetune") => {
@@ -293,6 +299,14 @@ function RunDetailPanel({ run, onClose, onRefresh, onLoadPreset }: any) {
           <div className="detail-meta">
             <span className="tag">{run.algorithm}</span>
             <span className="tag">{run.grid_size}</span>
+            {cfg?.agent?.network && <span className="tag" title={`Network: ${cfg.agent.network}`}>{cfg.agent.network}</span>}
+            {cfg?.agent?.perception?.[0]?.type && <span className="tag" title={`Perception: ${cfg.agent.perception[0].type}`}>{cfg.agent.perception[0].type}</span>}
+            {cfg?.game_setup?.ruleset_settings?.ruleset_id && <span className="tag" title={`Ruleset: ${cfg.game_setup.ruleset_settings.ruleset_id}`}>{cfg.game_setup.ruleset_settings.ruleset_id}</span>}
+            {cfg?.training?.replay_buffer?.type && <span className="tag" title={`Replay buffer: ${cfg.training.replay_buffer.type}`}>{cfg.training.replay_buffer.type}</span>}
+            {cfg?.metadata?.random_seed != null && <span className="tag" title={`Random seed: ${cfg.metadata.random_seed}`}>seed {cfg.metadata.random_seed}</span>}
+            {cfg?.training?.curriculum?.enabled && <span className="tag" title="Curriculum learning enabled">curr</span>}
+            {cfg?.training?.parallelism?.enabled && <span className="tag" title={`Vectorized: ${cfg.training.parallelism.num_envs} parallel envs`}>vec ×{cfg.training.parallelism.num_envs}</span>}
+            {run.parent_run_id && <span className="tag" title={`${cfg?.metadata?.continuation_mode === "resume" ? "Resumed from" : "Finetuned from"} ${run.parent_run_id}`}>{cfg?.metadata?.continuation_mode === "resume" ? "resume" : "finetune"}</span>}
             {(run as any).tags?.map((t: string) => <span className="tag" key={t} style={{ color: "var(--accent)", borderColor: "rgba(0,229,160,0.3)" }}>{t}</span>)}
           </div>
         </div>
