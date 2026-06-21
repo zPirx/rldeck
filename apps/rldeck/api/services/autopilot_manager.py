@@ -688,6 +688,42 @@ class AutopilotManager:
             self._refresh_active_context()
         return n
 
+    RESULT_SIZE_CAP_TOKENS = 8000  # 136: a single non-ephemeral tool result over this
+    # lingers across turns -> collapse at turn-end (0.7). ~1/3 of the 24000 soft threshold.
+
+    def _sweep_oversized_results(self, cap_tokens: int) -> int:
+        """Collapse non-ephemeral tool results larger than cap_tokens at turn-end (0.7).
+        The agent already consumed the result on its own turn; this stops it LINGERING.
+        Reversible (evict_turns -> in_context=2 + stub); pinned rows are excluded by
+        live_tool_result_ids. Ephemeral tools are owned by _sweep_ephemeral_results."""
+        from apps.rldeck.api.services.autopilot.context.tokenizer import get_counter
+        counter = get_counter("qwen3")
+        names: Dict[str, Any] = {}
+        for m in self._session_history:
+            if m.get("role") == "assistant":
+                for tc in (m.get("tool_calls") or []):
+                    names[tc.get("id")] = (tc.get("function") or {}).get("name")
+        cids: List[str] = []
+        for m in self._session_history:
+            if m.get("role") != "tool":
+                continue
+            cid = m.get("tool_call_id")
+            if names.get(cid) in self.EPHEMERAL_TOOLS:
+                continue
+            if counter.count_text(str(m.get("content", ""))) > cap_tokens:
+                cids.append(cid)
+        if not cids:
+            return 0
+        from apps.rldeck.api.services.autopilot.store.store_files import live_tool_result_ids, evict_turns
+        eids = live_tool_result_ids(self._session_id, cids)
+        if not eids:
+            return 0
+        n = evict_turns(eids, self._session_id,
+                        stub="[auto-collapsed: oversized tool result - recall to view]")
+        if n:
+            self._refresh_active_context()
+        return n
+
     def append_message(self, message: Dict[str, Any]) -> None:
         self._session_history.append(message)
         try:
@@ -698,6 +734,7 @@ class AutopilotManager:
             _role = message.get("role")
             if _role == "assistant" and not message.get("tool_calls"):
                 self._sweep_ephemeral_results(keep_latest=False)
+                self._sweep_oversized_results(self.RESULT_SIZE_CAP_TOKENS)
             elif _role == "tool":
                 self._sweep_ephemeral_results(keep_latest=True)
         except Exception as _e:
