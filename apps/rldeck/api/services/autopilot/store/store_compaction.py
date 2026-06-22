@@ -98,8 +98,13 @@ def history_ui(session_id):
                 continue
             if in_ctx == 2 and not pinned:
                 content = stub or "[evicted from context]"
+            _state = "folded" if in_ctx == 0 else ("evicted" if in_ctx == 2 else "live")
+            _prev = (content or "")[:80]
             out.append({"seq": float(seq), "kind": "turn",
-                        "role": role, "content": content or ""})
+                        "role": role, "content": content or "",
+                        "event_id": tid, "pinned": bool(pinned),
+                        "in_context": in_ctx, "state": _state,
+                        "preview": _prev})
         srows = c.execute(
             "SELECT s.event_id, s.body, s.level, s.covers_from_seq, "
             "       s.covers_to_seq, COALESCE(s.in_context,1), e.seq "
