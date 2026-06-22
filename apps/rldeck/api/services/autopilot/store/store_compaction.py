@@ -86,12 +86,13 @@ def history_ui(session_id):
     try:
         rows = c.execute(
             "SELECT t.event_id, t.role, t.content, COALESCE(t.in_context,1), "
-            "       COALESCE(t.pinned,0), e.seq, t.evict_stub "
+            "       COALESCE(t.pinned,0), e.seq, t.evict_stub, "
+            "       t.thinking, t.tool_calls_json "
             "FROM chat_turns t JOIN events e ON e.id = t.event_id "
             "WHERE e.session_id = ? AND t.status = 'active' "
             "ORDER BY e.seq ASC", (session_id,)).fetchall()
         out = []
-        for (tid, role, content, in_ctx, pinned, seq, stub) in rows:
+        for (tid, role, content, in_ctx, pinned, seq, stub, thinking, tcj) in rows:
             if role == "compaction":
                 continue
             if in_ctx == 0 and not pinned:
@@ -100,11 +101,30 @@ def history_ui(session_id):
                 content = stub or "[evicted from context]"
             _state = "folded" if in_ctx == 0 else ("evicted" if in_ctx == 2 else "live")
             _prev = (content or "")[:80]
-            out.append({"seq": float(seq), "kind": "turn",
-                        "role": role, "content": content or "",
-                        "event_id": tid, "pinned": bool(pinned),
-                        "in_context": in_ctx, "state": _state,
-                        "preview": _prev})
+            _entry = {"seq": float(seq), "kind": "turn",
+                      "role": role, "content": content or "",
+                      "event_id": tid, "pinned": bool(pinned),
+                      "in_context": in_ctx, "state": _state,
+                      "preview": _prev, "thinking": thinking or ""}
+            if role == "assistant":
+                _calls = []
+                try:
+                    import json as _j
+                    for _d in (_j.loads(tcj or "[]") or []):
+                        _calls.append({"id": _d.get("id", ""), "name": _d.get("name", ""),
+                                       "args": _d.get("args", {}) or {}})
+                except Exception:
+                    _calls = []
+                _entry["tool_calls"] = _calls
+            elif role == "tool_result":
+                try:
+                    import json as _j
+                    _p = _j.loads(tcj or "{}") or {}
+                except Exception:
+                    _p = {}
+                _entry["tool_call_id"] = _p.get("tool_call_id", "")
+                _entry["is_error"] = bool(_p.get("is_error", False))
+            out.append(_entry)
         srows = c.execute(
             "SELECT s.event_id, s.body, s.level, s.covers_from_seq, "
             "       s.covers_to_seq, COALESCE(s.in_context,1), e.seq "
