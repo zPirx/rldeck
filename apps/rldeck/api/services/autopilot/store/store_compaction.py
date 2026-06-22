@@ -87,25 +87,27 @@ def history_ui(session_id):
         rows = c.execute(
             "SELECT t.event_id, t.role, t.content, COALESCE(t.in_context,1), "
             "       COALESCE(t.pinned,0), e.seq, t.evict_stub, "
-            "       t.thinking, t.tool_calls_json "
+            "       t.thinking, t.tool_calls_json, COALESCE(t.token_count,0) "
             "FROM chat_turns t JOIN events e ON e.id = t.event_id "
             "WHERE e.session_id = ? AND t.status = 'active' "
             "ORDER BY e.seq ASC", (session_id,)).fetchall()
         out = []
-        for (tid, role, content, in_ctx, pinned, seq, stub, thinking, tcj) in rows:
+        for (tid, role, content, in_ctx, pinned, seq, stub, thinking, tcj, tok) in rows:
             if role == "compaction":
                 continue
             if in_ctx == 0 and not pinned:
                 continue
+            _kind = "tool" if role == "tool_result" else role
             if in_ctx == 2 and not pinned:
-                content = stub or "[evicted from context]"
+                content = _kind
             _state = "folded" if in_ctx == 0 else ("evicted" if in_ctx == 2 else "live")
             _prev = (content or "")[:80]
             _entry = {"seq": float(seq), "kind": "turn",
                       "role": role, "content": content or "",
                       "event_id": tid, "pinned": bool(pinned),
                       "in_context": in_ctx, "state": _state,
-                      "preview": _prev, "thinking": thinking or ""}
+                      "preview": _prev, "thinking": thinking or "",
+                      "token_count": int(tok or 0)}
             if role == "assistant":
                 _calls = []
                 try:

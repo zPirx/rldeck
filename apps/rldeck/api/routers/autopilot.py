@@ -523,6 +523,12 @@ async def restore_turns(req: TurnIdsRequest):
     return await get_manager().execute_tool("restore_context", {"turn_ids": req.turn_ids})
 
 
+@router.post("/evict")
+async def evict_turns(req: TurnIdsRequest):
+    """Evict turns from active context (reversible, pinned-safe) through the one gate - kebab evict."""
+    return await get_manager().execute_tool("evict_context", {"turn_ids": req.turn_ids})
+
+
 @router.get("/manifest")
 async def get_manifest():
     """Per-turn context manifest (state/dedup/pin) - the ONE data path the

@@ -66,6 +66,8 @@ interface Message {
   eventId?:   number;   // real store event_id (kebab key, 152)
   state?:     string;   // live|evicted|folded (152)
   pinned?:    boolean;  // 152
+  seq?:       number;   // 161
+  tokenCount?: number;  // 161
 }
 
 interface ToolActivity {
@@ -246,7 +248,16 @@ function CompactButton({ onCompacted }: { onCompacted: () => void }) {
 }
 
 // Inline tool call frame in conversation
-function ToolFrame({ frame, onToggle }: { frame: ToolCallFrame; onToggle: () => void }) {
+// One EVICTED tag - centered text, used by tool frames + chat bubbles
+function EvictedTag() {
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center",
+                   fontSize: 8, lineHeight: 1, color: "var(--text3)",
+                   border: "1px solid var(--text3)", borderRadius: 3, padding: "2px 4px",
+                   letterSpacing: 0.5, flex: "0 0 auto", boxSizing: "border-box", verticalAlign: "middle" }}>EVICTED</span>
+  );
+}
+function ToolFrame({ frame, onToggle, evicted }: { frame: ToolCallFrame; onToggle: () => void; evicted?: boolean }) {
   const statusIcon = frame.status === "running"  ? "⟳"
                    : frame.status === "error"    ? "✗"
                    : frame.status === "confirm"  ? "⚠"
@@ -258,10 +269,11 @@ function ToolFrame({ frame, onToggle }: { frame: ToolCallFrame; onToggle: () => 
     : "var(--accent)";
 
   return (
-    <div className={cn("ap-tool-frame", frame.status === "running" && "ap-tool-frame--running")}>
+    <div className={cn("ap-tool-frame", frame.status === "running" && "ap-tool-frame--running")} style={{ border: "1px solid rgba(245, 200, 66, 0.18)" }}>
       <div className="ap-tool-frame-header" onClick={onToggle}>
         <span className="ap-tool-status-icon" style={{ color: statusColor }}>{statusIcon}</span>
         <span className="ap-tool-name">{frame.name}</span>
+        {evicted && <EvictedTag />}
         {frame.summary && <span className="ap-tool-summary">{frame.summary}</span>}
         {frame.durationMs && <span className="ap-tool-duration">{frame.durationMs}ms</span>}
         <span className="ap-tool-chevron">{frame.expanded ? <ChevronUp size={10} /> : <ChevronDown size={10} />}</span>
@@ -361,7 +373,7 @@ function CompactionContainer({ msg }: { msg: Message }) {
 function MessageBubble({ msg, onToolToggle, onAction, menuOpen, onMenuToggle }: {
   msg: Message;
   onToolToggle?: (msgId: string) => void;
-  onAction?: (eventId: number, action: "pin" | "unpin" | "restore") => void;
+  onAction?: (eventId: number, action: "pin" | "unpin" | "restore" | "evict") => void;
   menuOpen?: boolean;                       // 156: lifted to parent (one-at-a-time)
   onMenuToggle?: (id: string) => void;      // 156
 }) {
@@ -381,10 +393,50 @@ function MessageBubble({ msg, onToolToggle, onAction, menuOpen, onMenuToggle }: 
     try { if (typeof marked !== "undefined") return { __html: marked.parse(dc) }; } catch {}
     return null;
   }, [msg.role, msg.content]);
+  const kebab = (msg.eventId != null && onAction) ? (
+    <span style={{ position: "absolute", top: 6, right: 8, zIndex: 21 }}>
+      <button onMouseDown={(e) => e.stopPropagation()}
+              onClick={(e) => { e.stopPropagation(); onMenuToggle?.(msg.id); }} title="turn actions"
+              style={{ background: "none", border: "none", color: "var(--text2)", cursor: "pointer",
+                       fontSize: 13, lineHeight: 1, padding: "0 2px", opacity: msg.pinned ? 1 : 0.75 }}>
+        {msg.pinned ? "\u2605" : "\u22ee"}
+      </button>
+      {menuOpen && (
+        <div style={{ position: "absolute", right: 0, top: 20, zIndex: 22, background: "#23272f",
+                      border: "1px solid #3a3f4b", borderRadius: 4, fontSize: 11, minWidth: 110,
+                      boxShadow: "0 4px 14px rgba(0,0,0,0.6)" }}>
+          <div style={{ padding: "4px 10px", fontSize: 9, color: "var(--text3)",
+                        borderBottom: "1px solid #3a3f4b", fontFamily: "var(--font-mono)" }}>
+            seq {msg.seq ?? "?"} | {msg.tokenCount ?? 0} tok
+          </div>
+          {(msg.pinned ? [["unpin", "Unpin"]] : [["pin", "Pin"]])
+            .concat(msg.state === "evicted" ? [["restore", "Restore"]] : [])
+            .concat(msg.state === "live" && !msg.pinned ? [["evict", "Evict"]] : [])
+            .map(([act, label]) => (
+            <div key={act} onMouseDown={(e) => e.stopPropagation()}
+                 onClick={(e) => { e.stopPropagation(); onAction(msg.eventId as number, act as any); onMenuToggle?.(msg.id); }}
+                 style={{ padding: "5px 10px", cursor: "pointer", color: "var(--text)" }}
+                 onMouseEnter={e => (e.currentTarget.style.background = "#313742")}
+                 onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+              {label}
+            </div>
+          ))}
+
+        </div>
+      )}
+    </span>
+  ) : null;
   if (msg.role === "tool" && msg.toolCall) {
     return (
-      <div ref={toolRef} className="ap-msg ap-msg--tool">
-        <ToolFrame frame={msg.toolCall} onToggle={() => onToolToggle?.(msg.id)} />
+      <div ref={toolRef} className="ap-msg ap-msg--tool"
+           style={{ position: "relative", paddingRight: 26, width: "100%",
+                    display: "flex", flexDirection: "row", alignItems: "flex-start", gap: 4,
+                    zIndex: menuOpen ? 30 : "auto" }}>
+        {kebab}
+        <span className="ap-msg-prefix" style={{ color: "#f59e0b", marginTop: 7 }}>{"<"}</span>
+        <div style={{ opacity: msg.state === "evicted" ? 0.5 : 1, flex: "1 1 0%", minWidth: 0, width: "100%" }}>
+          <ToolFrame frame={msg.toolCall} evicted={msg.state === "evicted"} onToggle={() => onToolToggle?.(msg.id)} />
+        </div>
       </div>
     );
   }
@@ -401,38 +453,7 @@ function MessageBubble({ msg, onToolToggle, onAction, menuOpen, onMenuToggle }: 
       </div>
     );
   }
-  const kebab = (msg.eventId != null && onAction) ? (
-    <span style={{ position: "absolute", top: 4, right: 6, zIndex: 21 }}>
-      <button onMouseDown={(e) => e.stopPropagation()}
-              onClick={(e) => { e.stopPropagation(); onMenuToggle?.(msg.id); }} title="turn actions"
-              style={{ background: "none", border: "none", color: "var(--text2)", cursor: "pointer",
-                       fontSize: 13, lineHeight: 1, padding: "0 2px", opacity: msg.pinned ? 1 : 0.75 }}>
-        {msg.pinned ? "\u2605" : "\u22ee"}
-      </button>
-      {menuOpen && (
-        <div style={{ position: "absolute", right: 0, top: 20, zIndex: 22, background: "#23272f",
-                      border: "1px solid #3a3f4b", borderRadius: 4, fontSize: 11, minWidth: 110,
-                      boxShadow: "0 4px 14px rgba(0,0,0,0.6)" }}>
-          {(msg.pinned ? [["unpin", "Unpin"]] : [["pin", "Pin"]])
-            .concat(msg.state === "evicted" ? [["restore", "Restore"]] : [])
-            .map(([act, label]) => (
-            <div key={act} onMouseDown={(e) => e.stopPropagation()}
-                 onClick={(e) => { e.stopPropagation(); onAction(msg.eventId as number, act as any); onMenuToggle?.(msg.id); }}
-                 style={{ padding: "5px 10px", cursor: "pointer", color: "var(--text)" }}
-                 onMouseEnter={e => (e.currentTarget.style.background = "#313742")}
-                 onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-              {label}
-            </div>
-          ))}
-          {msg.state === "evicted" && (
-            <div style={{ padding: "4px 10px", fontSize: 9, color: "var(--text3)", borderTop: "1px solid var(--border)" }}>
-              {(msg.content ?? "").slice(0, 60) || "[evicted]"}
-            </div>
-          )}
-        </div>
-      )}
-    </span>
-  ) : null;
+
 
   const isUser      = msg.role === "user";
   const isThinking  = msg.thinking;
@@ -469,14 +490,22 @@ function MessageBubble({ msg, onToolToggle, onAction, menuOpen, onMenuToggle }: 
   // renderedContent is computed at the top (all hooks run before any early return)
 
   return (
-    <div className={cn("ap-msg", isUser ? "ap-msg--user" : "ap-msg--assistant")} style={{ position: "relative", paddingRight: 22, zIndex: menuOpen ? 30 : "auto" }}>
+    <div className={cn("ap-msg", isUser ? "ap-msg--user" : "ap-msg--assistant")} style={{ position: "relative", paddingRight: 26, width: "100%", zIndex: menuOpen ? 30 : "auto" }}>
       {kebab}
       {!isUser && (
         <span className="ap-msg-prefix" style={{ color: isThinking ? "var(--text3)" : "var(--accent)" }}>
           {isThinking ? "⟳" : "<"}
         </span>
       )}
-      <div className={cn("ap-msg-bubble", isUser && "ap-msg-bubble--user")}>
+      <div className={cn("ap-msg-bubble", isUser && "ap-msg-bubble--user")}
+           style={{ opacity: msg.state === "evicted" ? 0.5 : 1,
+                    display: msg.state === "evicted" ? "flex" : undefined,
+                    alignItems: msg.state === "evicted" ? "center" : undefined,
+                    gap: msg.state === "evicted" ? 6 : undefined }}>
+        {msg.state === "evicted" && <EvictedTag />}
+        {msg.state === "evicted" ? (
+          <span style={{ color: "var(--text3)" }}>{displayContent}</span>
+        ) : (<>
         {thinkingText && (
           <details className="ap-think-block" open={isThinking || !displayContent}>
             <summary>Thinking Process</summary>
@@ -489,6 +518,7 @@ function MessageBubble({ msg, onToolToggle, onAction, menuOpen, onMenuToggle }: 
             ? <div className="ap-markdown" dangerouslySetInnerHTML={renderedContent} />
             : displayContent
         }
+        </>)}
       </div>
       {isUser && <span className="ap-msg-prefix" style={{ color: "var(--blue)" }}>{">"}</span>}
     </div>
@@ -910,8 +940,8 @@ const el = convRef.current;
     return () => document.removeEventListener("mousedown", close);
   }, [openMenuId]);
   const reloadHistoryRef = useRef<null | (() => void)>(null);
-  const handleBubbleAction = useCallback((eventId: number, action: "pin" | "unpin" | "restore") => {
-    const ep = action === "pin" ? "/pin" : action === "unpin" ? "/unpin" : "/restore";
+  const handleBubbleAction = useCallback((eventId: number, action: "pin" | "unpin" | "restore" | "evict") => {
+    const ep = action === "pin" ? "/pin" : action === "unpin" ? "/unpin" : action === "evict" ? "/evict" : "/restore";
     fetch(`${AP_BASE}${ep}`, { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ turn_ids: [String(eventId)] }) })
       .then(() => { window.dispatchEvent(new Event("autopilot-activity")); reloadHistoryRef.current?.(); })
@@ -940,7 +970,7 @@ const el = convRef.current;
             continue;
           }
           const role = it.role;
-          const meta = { eventId: it.event_id, state: it.state, pinned: !!it.pinned };
+          const meta = { eventId: it.event_id, state: it.state, pinned: !!it.pinned, seq: it.seq, tokenCount: it.token_count };
           if (role === "user") {
             const c = it.content ?? "";
             if (c.startsWith("[Continuation of prior session")) continue;
