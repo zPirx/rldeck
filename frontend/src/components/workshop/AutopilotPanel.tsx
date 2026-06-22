@@ -358,9 +358,12 @@ function CompactionContainer({ msg }: { msg: Message }) {
 }
 
 // A single chat message bubble
-function MessageBubble({ msg, onToolToggle }: {
+function MessageBubble({ msg, onToolToggle, onAction, menuOpen, onMenuToggle }: {
   msg: Message;
   onToolToggle?: (msgId: string) => void;
+  onAction?: (eventId: number, action: "pin" | "unpin" | "restore") => void;
+  menuOpen?: boolean;                       // 156: lifted to parent (one-at-a-time)
+  onMenuToggle?: (id: string) => void;      // 156
 }) {
   const toolRef = useRef<HTMLDivElement>(null);
   const toolExpanded = msg.role === "tool" && !!msg.toolCall?.expanded;
@@ -398,6 +401,38 @@ function MessageBubble({ msg, onToolToggle }: {
       </div>
     );
   }
+  const kebab = (msg.eventId != null && onAction) ? (
+    <span style={{ position: "absolute", top: 4, right: 6, zIndex: 21 }}>
+      <button onMouseDown={(e) => e.stopPropagation()}
+              onClick={(e) => { e.stopPropagation(); onMenuToggle?.(msg.id); }} title="turn actions"
+              style={{ background: "none", border: "none", color: "var(--text2)", cursor: "pointer",
+                       fontSize: 13, lineHeight: 1, padding: "0 2px", opacity: msg.pinned ? 1 : 0.75 }}>
+        {msg.pinned ? "\u2605" : "\u22ee"}
+      </button>
+      {menuOpen && (
+        <div style={{ position: "absolute", right: 0, top: 20, zIndex: 22, background: "#23272f",
+                      border: "1px solid #3a3f4b", borderRadius: 4, fontSize: 11, minWidth: 110,
+                      boxShadow: "0 4px 14px rgba(0,0,0,0.6)" }}>
+          {(msg.pinned ? [["unpin", "Unpin"]] : [["pin", "Pin"]])
+            .concat(msg.state === "evicted" ? [["restore", "Restore"]] : [])
+            .map(([act, label]) => (
+            <div key={act} onMouseDown={(e) => e.stopPropagation()}
+                 onClick={(e) => { e.stopPropagation(); onAction(msg.eventId as number, act as any); onMenuToggle?.(msg.id); }}
+                 style={{ padding: "5px 10px", cursor: "pointer", color: "var(--text)" }}
+                 onMouseEnter={e => (e.currentTarget.style.background = "#313742")}
+                 onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+              {label}
+            </div>
+          ))}
+          {msg.state === "evicted" && (
+            <div style={{ padding: "4px 10px", fontSize: 9, color: "var(--text3)", borderTop: "1px solid var(--border)" }}>
+              {(msg.content ?? "").slice(0, 60) || "[evicted]"}
+            </div>
+          )}
+        </div>
+      )}
+    </span>
+  ) : null;
 
   const isUser      = msg.role === "user";
   const isThinking  = msg.thinking;
@@ -434,7 +469,8 @@ function MessageBubble({ msg, onToolToggle }: {
   // renderedContent is computed at the top (all hooks run before any early return)
 
   return (
-    <div className={cn("ap-msg", isUser ? "ap-msg--user" : "ap-msg--assistant")}>
+    <div className={cn("ap-msg", isUser ? "ap-msg--user" : "ap-msg--assistant")} style={{ position: "relative", paddingRight: 22, zIndex: menuOpen ? 30 : "auto" }}>
+      {kebab}
       {!isUser && (
         <span className="ap-msg-prefix" style={{ color: isThinking ? "var(--text3)" : "var(--accent)" }}>
           {isThinking ? "⟳" : "<"}
@@ -866,6 +902,21 @@ const el = convRef.current;
   }, [renameVal, curSession, loadSessionList]);
 
   // patch029: restore durable conversation on mount, INCLUDING tool frames
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);  // 156: one kebab open at a time
+  useEffect(() => {
+    if (openMenuId == null) return;
+    const close = () => setOpenMenuId(null);
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [openMenuId]);
+  const reloadHistoryRef = useRef<null | (() => void)>(null);
+  const handleBubbleAction = useCallback((eventId: number, action: "pin" | "unpin" | "restore") => {
+    const ep = action === "pin" ? "/pin" : action === "unpin" ? "/unpin" : "/restore";
+    fetch(`${AP_BASE}${ep}`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ turn_ids: [String(eventId)] }) })
+      .then(() => { window.dispatchEvent(new Event("autopilot-activity")); reloadHistoryRef.current?.(); })
+      .catch(() => {});
+  }, []);
   const reloadHistory = useCallback(() => {
     // 152: single source = /history_ui (turns + tool frames + compaction, real event_id).
     fetch(`${AP_BASE}/history_ui`).then(r => r.json()).catch(() => ({ items: [] }))
@@ -914,6 +965,7 @@ const el = convRef.current;
       .catch(() => {});
   }, []);
 
+  useEffect(() => { reloadHistoryRef.current = reloadHistory; }, [reloadHistory]);
   useEffect(() => { reloadHistory(); }, [reloadHistory]);
   useEffect(() => {
     const onActivity = () => { if (!streaming) reloadHistory(); };
@@ -1370,7 +1422,8 @@ const el = convRef.current;
         )}
 
         {messages.map(msg => (
-          <MessageBubble key={msg.id} msg={msg} onToolToggle={handleToolToggle} />
+          <MessageBubble key={msg.id} msg={msg} onToolToggle={handleToolToggle} onAction={handleBubbleAction}
+            menuOpen={openMenuId === msg.id} onMenuToggle={(id) => setOpenMenuId(cur => cur === id ? null : id)} />
         ))}
 
         {/* Confirmation dialog inline at bottom of conversation */}
