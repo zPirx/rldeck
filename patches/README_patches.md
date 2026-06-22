@@ -788,3 +788,30 @@ GOTCHA: resolved_config key names vs Pydantic aliases (ruleset_settings vs rules
 - proactive-seam push proposal (frontier item 2) -> needs a push channel (Phase 5) -> ROADMAP s8.
 - compute_suspend_floor as an n_ctx fraction -> WRONG (VRAM is the cliff) -> ROADMAP s9.
 - dead components/RunGallery.tsx (785L) sweep -> ROADMAP s9.
+
+## 2026-06-23 - patches 147-149 (kebab backend prerequisites + dead-file sweep)
+
+### 147 - sweep dead components/RunGallery.tsx
+ROOT:   785L top-level RunGallery.tsx unimported since workshop/RunGallery went live (dual same-named files).
+FIX:    git rm components/RunGallery.tsx; workshop/RunGallery.tsx (767L) is the live one.
+ANCHOR: n/a (file delete).
+SMOKE:  grep -rn "components/RunGallery" frontend/src -> no importer; workshop file intact.
+GOTCHA: the no-ref verify grep FALSE-X'd: it matched WorkshopTab's `./RunGallery` (resolves to workshop/, the LIVE file) because the filter keyed on matched-file path, not resolved import target. Delete was correct; verdict was wrong.
+LESSON: a no-ref grep filtered by matched-file path can't tell two same-named files apart - filter by the resolved import target; never let a red verdict auto-proceed to apply.
+
+### 148 - history_ui turn dicts emit event_id/pinned/in_context/state/preview
+ROOT:   history_ui SELECTed event_id/pinned but dropped them from the emitted turn dict; kebab (pin/evict/restore/recall + real id + evicted-preview) needs them.
+FIX:    additive - turn dict gains event_id, pinned, in_context, state (live|evicted|folded), preview[:80].
+ANCHOR: the out.append({"seq": float(seq), "kind": "turn", ...}) block.
+SMOKE:  history_ui()[turn] carries {event_id,pinned,in_context,state,preview}.
+LESSON: enrich emission from fields the query ALREADY has before reaching for new joins.
+
+### 149 - history_ui emits tool turns (tool_calls + tool_call_id/is_error)
+ROOT:   history_ui dropped tool_result rows into generic turns w/ no pairing data, so it could not replace /history as the chat source (tool frames would vanish).
+FIX:    widen turn SELECT (+thinking,+tool_calls_json); branch by role - assistant carries tool_calls list, tool_result carries tool_call_id+is_error. Inert until the frontend consumes it.
+ANCHOR: turn SELECT, row unpack, the post-148 enriched append block.
+SMOKE:  real session - history_ui asst turns carry tool_calls, tool_result turns carry tool_call_id (36 asst / 15 tool verified).
+GOTCHA: tool_calls_json is a LIST for assistant rows, a DICT for tool_result rows (per _message_from_row) - decode differs by role.
+
+### NOT done (deliberate)
+- frontend reloadHistory rebuild onto /history_ui (the kebab UI itself) -> next session; it's the 083 hooks-before-return risk, deferred to a fresh session w/ devtools open. ROADMAP s8 Phase 2.
