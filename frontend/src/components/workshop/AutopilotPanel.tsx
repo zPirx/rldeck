@@ -63,6 +63,9 @@ interface Message {
   summaryTokens?: number;
   foldedTokens?:  number;
   compTitle?:     string;
+  eventId?:   number;   // real store event_id (kebab key, 152)
+  state?:     string;   // live|evicted|folded (152)
+  pinned?:    boolean;  // 152
 }
 
 interface ToolActivity {
@@ -864,42 +867,45 @@ const el = convRef.current;
 
   // patch029: restore durable conversation on mount, INCLUDING tool frames
   const reloadHistory = useCallback(() => {
-    Promise.all([
-      fetch(`${AP_BASE}/history`).then(r => r.json()).catch(() => ({ history: [] })),
-      fetch(`${AP_BASE}/history_ui`).then(r => r.json()).catch(() => ({ items: [] })),
-    ])
-      .then(([d, hui]: any[]) => {
-        const comps = (hui.items ?? []).filter((it: any) => it.kind === "compaction");
-        let ci = 0;
+    // 152: single source = /history_ui (turns + tool frames + compaction, real event_id).
+    fetch(`${AP_BASE}/history_ui`).then(r => r.json()).catch(() => ({ items: [] }))
+      .then((hui: any) => {
+        const items = (hui.items ?? []);
         const hist: Message[] = [];
         const calls: Record<string, { name: string; args: any }> = {};
+        const seen: Record<string, number> = {};
+        const keyFor = (eid: any, fallback: number) => {
+          const base = (eid != null) ? `e${eid}` : `h${fallback}`;
+          const n = (seen[base] = (seen[base] ?? 0) + 1);
+          return n === 1 ? base : `${base}_${n}`;
+        };
         let i = 0;
-        for (const m of (d.history ?? [])) {
-          if (m.role === "user" && (m.content ?? "").startsWith("[Continuation of prior session")) {
+        for (const it of items) {
+          if (it.kind === "compaction") {
+            hist.push({ id: keyFor(null, i++), role: "compaction", content: it.content ?? "",
+              coversFrom: it.covers_from_seq, coversTo: it.covers_to_seq,
+              summaryTokens: it.summary_tokens, foldedTokens: it.folded_tokens,
+              compTitle: it.title, state: "folded" });
             continue;
-          } else if (m.role === "user" && (m.content ?? "").startsWith("[System: Summary of earlier conversation]")) {
-            const _c = comps[ci++] || {};
-            hist.push({ id: `h${i++}`, role: "compaction", content: _c.content ?? "",
-              coversFrom: _c.covers_from_seq, coversTo: _c.covers_to_seq,
-              summaryTokens: _c.summary_tokens, foldedTokens: _c.folded_tokens,
-              compTitle: _c.title });
-          } else if (m.role === "user" && (m.content ?? "").trim()) {
-            hist.push({ id: `h${i++}`, role: "user", content: m.content });
-          } else if (m.role === "assistant") {
-            if ((m.content ?? "").trim()) hist.push({ id: `h${i++}`, role: "assistant", content: m.content });
-            for (const tc of (m.tool_calls ?? [])) {
-              const fn = tc.function ?? {};
-              let args: any = {};
-              try { args = fn.arguments ? JSON.parse(fn.arguments) : {}; } catch {}
-              calls[tc.id] = { name: fn.name, args };
-            }
-          } else if (m.role === "tool") {
-            const c = calls[m.tool_call_id] ?? { name: "tool", args: {} };
+          }
+          const role = it.role;
+          const meta = { eventId: it.event_id, state: it.state, pinned: !!it.pinned };
+          if (role === "user") {
+            const c = it.content ?? "";
+            if (c.startsWith("[Continuation of prior session")) continue;
+            if (!c.trim()) continue;
+            hist.push({ id: keyFor(it.event_id, i++), role: "user", content: c, ...meta });
+          } else if (role === "assistant") {
+            for (const tc of (it.tool_calls ?? [])) calls[tc.id] = { name: tc.name, args: tc.args ?? {} };
+            if ((it.content ?? "").trim())
+              hist.push({ id: keyFor(it.event_id, i++), role: "assistant", content: it.content, ...meta });
+          } else if (role === "tool_result") {
+            const c = calls[it.tool_call_id] ?? { name: "tool", args: {} };
             let result: any = undefined;
-            try { result = m.content ? JSON.parse(m.content) : undefined; } catch { result = { output: m.content }; }
-            hist.push({ id: `h${i++}`, role: "tool", content: "",
-              toolCall: { id: m.tool_call_id, name: c.name, args: c.args, summary: "",
-                          result, status: result && result.error ? "error" : "done", expanded: false } });
+            try { result = it.content ? JSON.parse(it.content) : undefined; } catch { result = { output: it.content }; }
+            hist.push({ id: keyFor(it.event_id, i++), role: "tool", content: "", ...meta,
+              toolCall: { id: it.tool_call_id, name: c.name, args: c.args, summary: "",
+                          result, status: it.is_error || (result && result.error) ? "error" : "done", expanded: false } });
           }
         }
         if (hist.length) setMessages(hist);
