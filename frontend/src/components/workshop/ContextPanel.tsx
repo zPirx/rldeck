@@ -202,12 +202,13 @@ export function ContextPanel() {
         .cm-btn:hover { background: rgba(255,255,255,0.13); }
         .cm-mini-btn { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1); color: var(--text2, #bbb); font-size: 9px; padding: 1px 6px; border-radius: 4px; cursor: pointer; font-family: var(--font-mono, monospace); }
         .cm-mini-btn:hover { background: rgba(255,255,255,0.15); color: var(--text, #ddd); }
-        .cm-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        .cm-table { width: 100%; max-width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
         .cm-table th, .cm-table td { text-align: left; padding: 3px 6px; border-bottom: 1px solid rgba(255,255,255,0.06); white-space: nowrap; font-size: 10px; }
         .cm-table th { color: var(--text3, #888); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; font-size: 9px; position: sticky; top: 0; z-index: 2; background: var(--surface, #0c1018); border-bottom: 1px solid rgba(255,255,255,0.12); }
         .cm-lvl1 { background: rgba(110,107,138,0.3); color: #b0aede; }
         .cm-lvl2 { background: rgba(224,161,58,0.25); color: #e0a13a; }
-        .cm-foldturn { margin: 3px 0 3px 8px; padding-left: 8px; border-left: 2px solid rgba(255,255,255,0.12); opacity: 0.8; font-size: 10px; }
+        .cm-detail-cell { white-space: normal; }
+        .cm-foldturn { margin: 3px 0 3px 8px; padding-left: 8px; border-left: 2px solid rgba(255,255,255,0.12); opacity: 0.8; font-size: 10px; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; }
         .cm-jump { cursor: pointer; color: #3ba776; text-decoration: underline dotted; }
         .cm-jump:hover { color: #5fd6a0; }
         .cm-th-sort { cursor: pointer; }
@@ -221,7 +222,7 @@ export function ContextPanel() {
         .cm-badge { padding: 0 5px; border-radius: 4px; font-size: 10px; margin-left: 3px; }
         .cm-pin { background: rgba(255,210,90,0.18); }
         .cm-dup { background: rgba(120,160,255,0.18); cursor: help; }
-        .cm-detail { white-space: pre-wrap; font-size: 11px; line-height: 1.5; opacity: 0.85; padding: 6px 8px; background: rgba(255,255,255,0.03); border-radius: 6px; }
+        .cm-detail { white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; font-size: 11px; line-height: 1.5; opacity: 0.85; padding: 6px 8px; background: rgba(255,255,255,0.03); border-radius: 6px; }
         .cm-sumrow { padding: 5px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); }
         .cm-sumhead { font-size: 11px; opacity: 0.85; }
         .cm-sumprev { font-size: 11px; opacity: 0.7; white-space: pre-wrap; }
@@ -370,7 +371,7 @@ export function ContextPanel() {
                     <td className="cm-num">{fmt(s.summary_tokens || 0)}</td>
                   </tr>
                   {openFold === s.event_id ? (
-                    <tr><td colSpan={4}>
+                    <tr><td colSpan={4} className="cm-detail-cell">
                       <div className="cm-detail" style={{ width: "100%", boxSizing: "border-box" }}>{s.preview || "(no summary preview)"}</div>
                       <div style={{ marginTop: 6 }}>
                         {foldRaw[s.event_id] === undefined ? <span className="cm-sub">loading original turns\u2026</span>

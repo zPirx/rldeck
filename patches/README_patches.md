@@ -853,3 +853,69 @@ LESSON: duplicated inline styles drift - extract a shared component (EvictedTag)
 - evicted/folded labeling for FOLDED (in_context=0) turns -> only evicted handled -> ROADMAP s9.
 - ContextPanel jump-to-message buttons (pinned/compactions) + Files panel -> NEW scope, Files is Phase 5/6 placeholder -> ROADMAP s9.
 - dup-cleanup action -> ROADMAP s8 Phase 2 tail.
+
+## 2026-06-23 - patches 175-185 (Context Management panel: tokens, sort, sticky, jump-to-seq, structured compactions)
+
+### 175 - compaction grey Meta tokens
+ROOT:   Compactions Section jammed token math into the count string ("0 -> 1,221"); arrow wrapped to a second line; no Meta header like other sections.
+FIX:    Added grey prop to shared Meta; Compactions gets a grey Meta header (summary-token total, subset of Chat); per-fold delta relabeled folded N -> summary M.
+ANCHOR: function Meta({ tokens, pct, sub }) ; <Section title="Compactions"
+GOTCHA: "0 ->" half is the s9 token_count NULL bug on pre-129 folds, not a layout bug.
+
+### 176 - pinned grey Meta + state column sortable
+FIX:    Pinned Section grey Meta (subset of Chat); Chat state column header made sortable.
+ANCHOR: <Section title="Pinned" ; <th>role</th><th>state</th>
+GOTCHA: shipped a SHARED sortKey across Chat+Pinned - bug, split in 179.
+
+### 177 - state-sort fix + sticky th + Tools line + preview width
+ROOT:   comparator did (av-bv) on strings -> NaN -> state sort no-op; tool-schema tokens (~3k) had no row so header total didn't reconcile.
+FIX:    localeCompare for string keys; sticky th; grey "Tool schemas" Section (tk.tools); preview fills width (max-width:0;width:100%).
+ANCHOR: const av = sortKey === "tokens" ; .cm-table th { ; <Section title="Files"
+LESSON: header total = system_prompt + conversation + TOOLS; tool schemas are real tokens with no chat/instructions home.
+
+### 178 - sticky bg + pinned sortable
+FIX:    pinned table sortable headers; derived sortedPinned. (sticky bg still wrong - see 179/180.)
+GOTCHA: still shared sortKey - both tables moved together (real bug).
+
+### 179 - independent chat/pin sort + sticky flush attempt
+ROOT:   one sortKey/sortDir drove both tables.
+FIX:    useSort() hook -> chatSort + pinSort independent; dropped cm-scroll top padding.
+ANCHOR: const [sortKey, setSortKey] ; .cm-scroll { overflow: auto; padding
+
+### 180 - sticky opacity fix (the real one) + border-collapse separate + fixed arrow slot
+ROOT:   th had opacity:0.5 which halves its BACKGROUND too -> "transparent" header through 3 patches; border-collapse:collapse drops sticky th bg in Chromium.
+FIX:    dim th via color not opacity; border-collapse:separate; arrow in a fixed-width inline-block slot (no column reflow).
+ANCHOR: .cm-table th { opacity: 0.5 ; .cm-table { ... border-collapse: collapse
+LESSON: opacity on an element fades its bg; for an opaque sticky header dim the TEXT via color, never opacity.
+
+### 181 - jump-to-seq
+FIX:    ContextPanel seq cell dispatches window CustomEvent ap-jump-to-seq; chat useEffect listener queries convRef [data-seq] + scrollIntoView + flash. Wrapped each MessageBubble in a data-seq div.
+ANCHOR: const convRef = useRef ; {messages.map(msg => (
+GOTCHA: ContextPanel takes no props -> window event is the cross-component channel; folded turns have no data-seq (handled in 184).
+
+### 182 - structured compaction view (applied, committed with checkout)
+FIX:    Compactions flat list -> sortable table (compSort) with L-tag badges + expandable fold rows lazy-loading /folded_range.
+ANCHOR: const chatSort = useSort(); ; summaries.map((s) =>
+GOTCHA: shipped with a React.Fragment that crashed (183) - flagged the risk but should have grepped the import first.
+
+### 183 - hotfix React.Fragment -> named Fragment (black screen)
+ROOT:   ContextPanel imports named hooks only, no React namespace; React.Fragment = ReferenceError -> black screen.
+FIX:    add Fragment to the react named import; React.Fragment -> Fragment.
+ANCHOR: import { useCallback, ... } from "react" ; <React.Fragment
+LESSON: grep the import block before using a symbol; this file has no React.* available.
+
+### 184 - compaction table polish + fold-jump
+FIX:    dropped arrow col; whole range is the jump link; lvl after range; "summary tokens" label (it's the summary's own size, not a delta); full-width detail; fold jump targets the CompactionContainer via data-fold-from (folded turns have no bubble).
+ANCHOR: <th ...>lvl ; function CompactionContainer ; querySelector(`[data-seq=
+GOTCHA: jump from a fold row must land on the compaction CONTAINER (data-fold-from), not the folded seq (no bubble exists).
+
+### 185 - table clamp + wrapping detail/foldturn
+ROOT:   blanket white-space:nowrap on shared .cm-table th,td widened the table past the panel -> headers + content overflowed right.
+FIX:    table-layout:fixed + max-width:100%; cm-detail-cell override (white-space:normal) + cm-foldturn/cm-detail word-break+overflow-wrap.
+ANCHOR: .cm-table { width: 100% ; .cm-foldturn { ; .cm-detail {
+LESSON: a layout symptom that resists 2+ width tweaks is a shared CSS class fighting intent - grep the class (3rd time this session).
+
+### NOT done (deliberate)
+- token_count backfill for "?" folded column (pre-129 NULLs) -> next session, ROADMAP s9 + baton 021.
+- draggable column-width resize -> ROADMAP s9.
+- compute_suspend_floor -> RESOLVED by decision (hard_context_floor is the empirical floor; n_ctx-fraction would never fire) -> ROADMAP s9.
