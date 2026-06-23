@@ -93,7 +93,11 @@ export function ContextPanel() {
     const [key, setKey] = useState<SortKey>("seq");
     const [dir, setDir] = useState(1);
     const by = (k: SortKey) => { if (k === key) setDir((d) => -d); else { setKey(k); setDir(k === "tokens" ? -1 : 1); } };
-    const arr = (k: SortKey) => (key === k ? (dir > 0 ? " \u25B2" : " \u25BC") : "");
+    const arr = (k: SortKey) => (
+      <span style={{ display: "inline-block", width: 10, textAlign: "center", opacity: key === k ? 1 : 0 }}>
+        {key === k && dir < 0 ? "\u25BC" : "\u25B2"}
+      </span>
+    );
     const cmp = (a: Manifest, b: Manifest) => {
       const av = key === "tokens" ? (a.token_count || 0) : key === "state" ? a.state : a.seq;
       const bv = key === "tokens" ? (b.token_count || 0) : key === "state" ? b.state : b.seq;
@@ -180,11 +184,11 @@ export function ContextPanel() {
         .cm-btn:hover { background: rgba(255,255,255,0.13); }
         .cm-mini-btn { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1); color: var(--text2, #bbb); font-size: 9px; padding: 1px 6px; border-radius: 4px; cursor: pointer; font-family: var(--font-mono, monospace); }
         .cm-mini-btn:hover { background: rgba(255,255,255,0.15); color: var(--text, #ddd); }
-        .cm-table { width: 100%; border-collapse: collapse; }
+        .cm-table { width: 100%; border-collapse: separate; border-spacing: 0; }
         .cm-table th, .cm-table td { text-align: left; padding: 3px 6px; border-bottom: 1px solid rgba(255,255,255,0.06); white-space: nowrap; font-size: 10px; }
-        .cm-table th { opacity: 0.5; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; font-size: 9px; position: sticky; top: 0; z-index: 1; background: var(--surface, #0c1018); }
+        .cm-table th { color: var(--text3, #888); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; font-size: 9px; position: sticky; top: 0; z-index: 2; background: var(--surface, #0c1018); border-bottom: 1px solid rgba(255,255,255,0.12); }
         .cm-th-sort { cursor: pointer; }
-        .cm-th-sort:hover { opacity: 0.85; }
+        .cm-th-sort:hover { color: var(--text, #ddd); }
         .cm-num { text-align: right; font-variant-numeric: tabular-nums; }
         .cm-tok-sub { color: var(--text3, #888); }
         .cm-row { cursor: pointer; }
