@@ -88,8 +88,22 @@ export function ContextPanel() {
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [sortKey, setSortKey] = useState<"seq" | "tokens" | "state">("seq");
-  const [sortDir, setSortDir] = useState(1);
+  type SortKey = "seq" | "tokens" | "state";
+  function useSort() {
+    const [key, setKey] = useState<SortKey>("seq");
+    const [dir, setDir] = useState(1);
+    const by = (k: SortKey) => { if (k === key) setDir((d) => -d); else { setKey(k); setDir(k === "tokens" ? -1 : 1); } };
+    const arr = (k: SortKey) => (key === k ? (dir > 0 ? " \u25B2" : " \u25BC") : "");
+    const cmp = (a: Manifest, b: Manifest) => {
+      const av = key === "tokens" ? (a.token_count || 0) : key === "state" ? a.state : a.seq;
+      const bv = key === "tokens" ? (b.token_count || 0) : key === "state" ? b.state : b.seq;
+      const c = typeof av === "string" ? av.localeCompare(bv as string) : (av as number) - (bv as number);
+      return c * dir;
+    };
+    return { by, arr, cmp };
+  }
+  const chatSort = useSort();
+  const pinSort = useSort();
 
   const instr = useResizable(200, "instr");
   const chat = useResizable(320, "chat");
@@ -132,19 +146,8 @@ export function ContextPanel() {
   const gpct = (n: number) => (nctx ? Math.min(100, (n / nctx) * 100) : 0);
   const pinnedRows = items.filter((it) => it.pinned);
 
-  const sortBy = (k: "seq" | "tokens" | "state") => {
-    if (k === sortKey) setSortDir((d) => -d);
-    else { setSortKey(k); setSortDir(k === "tokens" ? -1 : 1); }
-  };
-  const arrow = (k: "seq" | "tokens" | "state") => (sortKey === k ? (sortDir > 0 ? " \u25B2" : " \u25BC") : "");
-  const cmp = (a: Manifest, b: Manifest) => {
-    const av = sortKey === "tokens" ? (a.token_count || 0) : sortKey === "state" ? a.state : a.seq;
-    const bv = sortKey === "tokens" ? (b.token_count || 0) : sortKey === "state" ? b.state : b.seq;
-    const c = typeof av === "string" ? av.localeCompare(bv as string) : (av as number) - (bv as number);
-    return c * sortDir;
-  };
-  const sortedItems = [...items].sort(cmp);
-  const sortedPinned = [...pinnedRows].sort(cmp);
+  const sortedItems = [...items].sort(chatSort.cmp);
+  const sortedPinned = [...pinnedRows].sort(pinSort.cmp);
 
   return (
     <div className="ctxmgr">
@@ -168,7 +171,7 @@ export function ContextPanel() {
         .cm-meta-stack { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
         .cm-meta-tok { font-size: 12px; font-weight: 700; color: #3ba776; }
         .cm-meta-pct { font-size: 9px; opacity: 0.5; }
-        .cm-scroll { overflow: auto; padding: 8px 10px; }
+        .cm-scroll { overflow: auto; padding: 0 10px; }
         .cm-pending { opacity: 0.6; font-style: italic; font-size: 11px; padding: 8px 10px; }
         .cm-prose { white-space: pre-wrap; opacity: 0.88; font-size: 11px; line-height: 1.55; }
         .cm-ta { width: 100%; box-sizing: border-box; font-family: var(--mono, monospace); font-size: 11px; line-height: 1.5; background: rgba(0,0,0,0.25); color: inherit; border: 1px solid var(--border2, rgba(255,255,255,0.12)); border-radius: 6px; padding: 6px; resize: none; }
@@ -179,7 +182,7 @@ export function ContextPanel() {
         .cm-mini-btn:hover { background: rgba(255,255,255,0.15); color: var(--text, #ddd); }
         .cm-table { width: 100%; border-collapse: collapse; }
         .cm-table th, .cm-table td { text-align: left; padding: 3px 6px; border-bottom: 1px solid rgba(255,255,255,0.06); white-space: nowrap; font-size: 10px; }
-        .cm-table th { opacity: 0.5; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; font-size: 9px; position: sticky; top: 0; z-index: 1; background: var(--bg2, #1e1e22); }
+        .cm-table th { opacity: 0.5; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; font-size: 9px; position: sticky; top: 0; z-index: 1; background: var(--surface, #0c1018); }
         .cm-th-sort { cursor: pointer; }
         .cm-th-sort:hover { opacity: 0.85; }
         .cm-num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -253,11 +256,11 @@ export function ContextPanel() {
         ) : (
           <table className="cm-table">
             <thead><tr>
-              <th className="cm-th-sort" onClick={() => sortBy("seq")}>seq{arrow("seq")}</th>
+              <th className="cm-th-sort" onClick={() => pinSort.by("seq")}>seq{pinSort.arr("seq")}</th>
               <th>role</th>
-              <th className="cm-th-sort" onClick={() => sortBy("state")}>state{arrow("state")}</th>
+              <th className="cm-th-sort" onClick={() => pinSort.by("state")}>state{pinSort.arr("state")}</th>
               <th>preview</th>
-              <th className="cm-th-sort cm-num" onClick={() => sortBy("tokens")}>tokens{arrow("tokens")}</th>
+              <th className="cm-th-sort cm-num" onClick={() => pinSort.by("tokens")}>tokens{pinSort.arr("tokens")}</th>
               <th></th>
             </tr></thead>
             <tbody>
@@ -284,9 +287,9 @@ export function ContextPanel() {
         <div className="cm-scroll" style={{ height: chat.h }}>
           <table className="cm-table">
             <thead><tr>
-              <th className="cm-th-sort" onClick={() => sortBy("seq")}>seq{arrow("seq")}</th>
-              <th>role</th><th className="cm-th-sort" onClick={() => sortBy("state")}>state{arrow("state")}</th><th>flags</th><th>preview</th>
-              <th className="cm-th-sort cm-num" onClick={() => sortBy("tokens")}>tokens{arrow("tokens")}</th>
+              <th className="cm-th-sort" onClick={() => chatSort.by("seq")}>seq{chatSort.arr("seq")}</th>
+              <th>role</th><th className="cm-th-sort" onClick={() => chatSort.by("state")}>state{chatSort.arr("state")}</th><th>flags</th><th>preview</th>
+              <th className="cm-th-sort cm-num" onClick={() => chatSort.by("tokens")}>tokens{chatSort.arr("tokens")}</th>
               <th></th>
             </tr></thead>
             <tbody>
