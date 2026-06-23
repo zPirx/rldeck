@@ -137,12 +137,14 @@ export function ContextPanel() {
     else { setSortKey(k); setSortDir(k === "tokens" ? -1 : 1); }
   };
   const arrow = (k: "seq" | "tokens" | "state") => (sortKey === k ? (sortDir > 0 ? " \u25B2" : " \u25BC") : "");
-  const sortedItems = [...items].sort((a, b) => {
+  const cmp = (a: Manifest, b: Manifest) => {
     const av = sortKey === "tokens" ? (a.token_count || 0) : sortKey === "state" ? a.state : a.seq;
     const bv = sortKey === "tokens" ? (b.token_count || 0) : sortKey === "state" ? b.state : b.seq;
     const c = typeof av === "string" ? av.localeCompare(bv as string) : (av as number) - (bv as number);
     return c * sortDir;
-  });
+  };
+  const sortedItems = [...items].sort(cmp);
+  const sortedPinned = [...pinnedRows].sort(cmp);
 
   return (
     <div className="ctxmgr">
@@ -177,7 +179,7 @@ export function ContextPanel() {
         .cm-mini-btn:hover { background: rgba(255,255,255,0.15); color: var(--text, #ddd); }
         .cm-table { width: 100%; border-collapse: collapse; }
         .cm-table th, .cm-table td { text-align: left; padding: 3px 6px; border-bottom: 1px solid rgba(255,255,255,0.06); white-space: nowrap; font-size: 10px; }
-        .cm-table th { opacity: 0.5; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; font-size: 9px; position: sticky; top: 0; z-index: 1; background: #1b1b1f; }
+        .cm-table th { opacity: 0.5; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; font-size: 9px; position: sticky; top: 0; z-index: 1; background: var(--bg2, #1e1e22); }
         .cm-th-sort { cursor: pointer; }
         .cm-th-sort:hover { opacity: 0.85; }
         .cm-num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -250,12 +252,20 @@ export function ContextPanel() {
           <div className="cm-pending">No pinned turns. Pin a turn in the Chat list below to keep it through compaction.</div>
         ) : (
           <table className="cm-table">
-            <thead><tr><th>seq</th><th>role</th><th>preview</th><th className="cm-num">tokens</th><th></th></tr></thead>
+            <thead><tr>
+              <th className="cm-th-sort" onClick={() => sortBy("seq")}>seq{arrow("seq")}</th>
+              <th>role</th>
+              <th className="cm-th-sort" onClick={() => sortBy("state")}>state{arrow("state")}</th>
+              <th>preview</th>
+              <th className="cm-th-sort cm-num" onClick={() => sortBy("tokens")}>tokens{arrow("tokens")}</th>
+              <th></th>
+            </tr></thead>
             <tbody>
-              {pinnedRows.map((it) => (
+              {sortedPinned.map((it) => (
                 <tr key={`pin-${it.event_id}`} className="cm-row" title={`id: ${it.event_id}`}>
                   <td>{it.seq}</td>
                   <td>{it.role}</td>
+                  <td><span className="cm-dot" style={{ background: STATE_COLOR[it.state] || "#888" }} />{it.state}</td>
                   <td className="cm-prev" title={it.preview}>{it.preview}</td>
                   <td className="cm-num cm-tok-sub" title="counted within Chat - not added to the total">{fmt(it.token_count || 0)}</td>
                   <td onClick={(e) => e.stopPropagation()} style={{ whiteSpace: "nowrap" }}>
