@@ -320,7 +320,7 @@ function ConfirmDialog({ pending, onConfirm, onCancel }: {
   );
 }
 
-function CompactionContainer({ msg }: { msg: Message }) {
+function CompactionContainer({ msg }: { msg: Message }) {  // data-fold-from set on wrapper below
   const [open, setOpen] = useState(false);
   const [folded, setFolded] = useState<{ seq: number; role: string; content: string }[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -336,7 +336,7 @@ function CompactionContainer({ msg }: { msg: Message }) {
     return null;
   }, [msg.content]);
   return (
-    <div className="ap-msg" style={{ padding: "2px 10px" }}>
+    <div className="ap-msg" data-fold-from={msg.coversFrom ?? undefined} style={{ padding: "2px 10px" }}>
       <div style={{ border: "1px solid var(--accent)", borderRadius: 8, overflow: "hidden", background: "rgba(255,255,255,0.02)" }}>
         <div onClick={() => setOpen(o => !o)}
              style={{ position: "sticky", top: 0, zIndex: 3, cursor: "pointer", userSelect: "none",
@@ -887,8 +887,9 @@ function AutopilotPanelBase({ isRunning, width, onCollapse, onExpand }: Props) {
   useEffect(() => {
     const onJump = (e: Event) => {
       const seq = (e as CustomEvent).detail;
-      const node = convRef.current?.querySelector(`[data-seq="${seq}"]`) as HTMLElement | null;
-      if (!node) return;  // folded/absent turn -> no-op
+      let node = convRef.current?.querySelector(`[data-seq="${seq}"]`) as HTMLElement | null;
+      if (!node) node = convRef.current?.querySelector(`[data-fold-from="${seq}"]`) as HTMLElement | null;
+      if (!node) return;  // truly absent -> no-op
       node.scrollIntoView({ block: "center", behavior: "smooth" });
       node.style.transition = "background 0.15s"; node.style.background = "rgba(59,167,118,0.18)";
       setTimeout(() => { node.style.background = ""; }, 900);

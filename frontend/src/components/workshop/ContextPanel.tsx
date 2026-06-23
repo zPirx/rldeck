@@ -355,25 +355,23 @@ export function ContextPanel() {
         ) : (
           <table className="cm-table">
             <thead><tr>
-              <th className="cm-th-sort" onClick={() => compSort.by("state")}>lvl{compSort.arr("state")}</th>
               <th className="cm-th-sort" onClick={() => compSort.by("seq")}>range{compSort.arr("seq")}</th>
+              <th className="cm-th-sort" onClick={() => compSort.by("state")}>lvl{compSort.arr("state")}</th>
               <th className="cm-num">folded</th>
-              <th className="cm-th-sort cm-num" onClick={() => compSort.by("tokens")}>summary{compSort.arr("tokens")}</th>
-              <th></th>
+              <th className="cm-th-sort cm-num" onClick={() => compSort.by("tokens")}>summary tokens{compSort.arr("tokens")}</th>
             </tr></thead>
             <tbody>
               {sortedFolds.map((s) => (
                 <Fragment key={s.event_id}>
                   <tr className="cm-row" onClick={() => toggleFold(s)}>
+                    <td className="cm-jump" title="jump to this compaction in chat" onClick={(e) => { e.stopPropagation(); jumpToSeq(s.covers_from_seq); }}>{s.covers_from_seq}&#8594;{s.covers_to_seq}</td>
                     <td><span className={`cm-badge cm-lvl${s.level}`}>L{s.level}</span></td>
-                    <td><span className="cm-jump" title="jump to first folded turn" onClick={(e) => { e.stopPropagation(); jumpToSeq(s.covers_from_seq); }}>{s.covers_from_seq}</span>&#8594;{s.covers_to_seq}</td>
-                    <td className="cm-num cm-tok-sub" title={!s.folded_tokens ? "raw size unknown (pre-token_count fold - s9)" : undefined}>{s.folded_tokens ? fmt(s.folded_tokens) : "?"}</td>
+                    <td className="cm-num cm-tok-sub" title={!s.folded_tokens ? "raw token size of folded turns unknown (fold predates token_count - s9)" : "raw token size of the folded turns"}>{s.folded_tokens ? fmt(s.folded_tokens) : "?"}</td>
                     <td className="cm-num">{fmt(s.summary_tokens || 0)}</td>
-                    <td className="cm-num" style={{ opacity: 0.5 }}>{openFold === s.event_id ? "\u25BC" : "\u25B6"}</td>
                   </tr>
                   {openFold === s.event_id ? (
-                    <tr><td colSpan={5}>
-                      <div className="cm-detail">{s.preview || "(no summary preview)"}</div>
+                    <tr><td colSpan={4}>
+                      <div className="cm-detail" style={{ width: "100%", boxSizing: "border-box" }}>{s.preview || "(no summary preview)"}</div>
                       <div style={{ marginTop: 6 }}>
                         {foldRaw[s.event_id] === undefined ? <span className="cm-sub">loading original turns\u2026</span>
                           : foldRaw[s.event_id].length === 0 ? <span className="cm-sub">(no raw turns returned)</span>
