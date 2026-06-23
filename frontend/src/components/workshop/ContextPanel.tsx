@@ -1,6 +1,6 @@
 // Context Management - unified headers, per-turn token column (sortable), pinned
 // tokens shown grey (subset of Chat, not summed), compaction folded->summary tokens.
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { usePersistentState } from "../../hooks/usePersistentState";
 
 const AP_BASE = "/api/autopilot";
@@ -105,10 +105,21 @@ export function ContextPanel() {
       const c = typeof av === "string" ? av.localeCompare(bv as string) : (av as number) - (bv as number);
       return c * dir;
     };
-    return { by, arr, cmp };
+    return { by, arr, cmp, key, dir };
   }
   const chatSort = useSort();
   const pinSort = useSort();
+  const compSort = useSort();
+  const [openFold, setOpenFold] = useState<string | null>(null);
+  const [foldRaw, setFoldRaw] = useState<Record<string, any[]>>({});
+  const toggleFold = (s: Summary) => {
+    const id = s.event_id;
+    setOpenFold((cur) => (cur === id ? null : id));
+    if (!foldRaw[id]) {
+      fetch(`${AP_BASE}/folded_range?from_seq=${s.covers_from_seq}&to_seq=${s.covers_to_seq}`)
+        .then((r) => r.json()).then((d) => setFoldRaw((m) => ({ ...m, [id]: Array.isArray(d.items) ? d.items : [] }))).catch(() => {});
+    }
+  };
 
   const instr = useResizable(200, "instr");
   const chat = useResizable(320, "chat");
@@ -153,6 +164,12 @@ export function ContextPanel() {
 
   const sortedItems = [...items].sort(chatSort.cmp);
   const sortedPinned = [...pinnedRows].sort(pinSort.cmp);
+  const sortedFolds = [...summaries].sort((a, b) => {
+    const k = compSort.key as string;
+    const av = k === "tokens" ? (a.summary_tokens || 0) : k === "state" ? a.level : a.covers_from_seq;
+    const bv = k === "tokens" ? (b.summary_tokens || 0) : k === "state" ? b.level : b.covers_from_seq;
+    return ((av as number) - (bv as number)) * compSort.dir;
+  });
 
   return (
     <div className="ctxmgr">
@@ -188,6 +205,9 @@ export function ContextPanel() {
         .cm-table { width: 100%; border-collapse: separate; border-spacing: 0; }
         .cm-table th, .cm-table td { text-align: left; padding: 3px 6px; border-bottom: 1px solid rgba(255,255,255,0.06); white-space: nowrap; font-size: 10px; }
         .cm-table th { color: var(--text3, #888); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; font-size: 9px; position: sticky; top: 0; z-index: 2; background: var(--surface, #0c1018); border-bottom: 1px solid rgba(255,255,255,0.12); }
+        .cm-lvl1 { background: rgba(110,107,138,0.3); color: #b0aede; }
+        .cm-lvl2 { background: rgba(224,161,58,0.25); color: #e0a13a; }
+        .cm-foldturn { margin: 3px 0 3px 8px; padding-left: 8px; border-left: 2px solid rgba(255,255,255,0.12); opacity: 0.8; font-size: 10px; }
         .cm-jump { cursor: pointer; color: #3ba776; text-decoration: underline dotted; }
         .cm-jump:hover { color: #5fd6a0; }
         .cm-th-sort { cursor: pointer; }
@@ -333,12 +353,40 @@ export function ContextPanel() {
         {summaries.length === 0 ? (
           <div className="cm-pending">No compactions yet (session under the fold threshold).</div>
         ) : (
-          summaries.map((s) => (
-            <div key={s.event_id} className="cm-sumrow">
-              <div className="cm-sumhead" title={!s.folded_tokens ? "raw size unknown (fold predates token_count - s9 backfill)" : undefined}>L{s.level} · seq {s.covers_from_seq}&#8594;{s.covers_to_seq} · folded {s.folded_tokens ? fmt(s.folded_tokens) : "?"} &#8594; summary {fmt(s.summary_tokens || 0)} tokens</div>
-              <div className="cm-sumprev">{s.preview}</div>
-            </div>
-          ))
+          <table className="cm-table">
+            <thead><tr>
+              <th className="cm-th-sort" onClick={() => compSort.by("state")}>lvl{compSort.arr("state")}</th>
+              <th className="cm-th-sort" onClick={() => compSort.by("seq")}>range{compSort.arr("seq")}</th>
+              <th className="cm-num">folded</th>
+              <th className="cm-th-sort cm-num" onClick={() => compSort.by("tokens")}>summary{compSort.arr("tokens")}</th>
+              <th></th>
+            </tr></thead>
+            <tbody>
+              {sortedFolds.map((s) => (
+                <Fragment key={s.event_id}>
+                  <tr className="cm-row" onClick={() => toggleFold(s)}>
+                    <td><span className={`cm-badge cm-lvl${s.level}`}>L{s.level}</span></td>
+                    <td><span className="cm-jump" title="jump to first folded turn" onClick={(e) => { e.stopPropagation(); jumpToSeq(s.covers_from_seq); }}>{s.covers_from_seq}</span>&#8594;{s.covers_to_seq}</td>
+                    <td className="cm-num cm-tok-sub" title={!s.folded_tokens ? "raw size unknown (pre-token_count fold - s9)" : undefined}>{s.folded_tokens ? fmt(s.folded_tokens) : "?"}</td>
+                    <td className="cm-num">{fmt(s.summary_tokens || 0)}</td>
+                    <td className="cm-num" style={{ opacity: 0.5 }}>{openFold === s.event_id ? "\u25BC" : "\u25B6"}</td>
+                  </tr>
+                  {openFold === s.event_id ? (
+                    <tr><td colSpan={5}>
+                      <div className="cm-detail">{s.preview || "(no summary preview)"}</div>
+                      <div style={{ marginTop: 6 }}>
+                        {foldRaw[s.event_id] === undefined ? <span className="cm-sub">loading original turns\u2026</span>
+                          : foldRaw[s.event_id].length === 0 ? <span className="cm-sub">(no raw turns returned)</span>
+                          : foldRaw[s.event_id].map((t: any, k: number) => (
+                              <div key={k} className="cm-foldturn"><span style={{ color: "var(--accent)" }}>{t.role}</span>: {String(t.content || "").slice(0, 200)}</div>
+                            ))}
+                      </div>
+                    </td></tr>
+                  ) : null}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
         )}
       </Section>
     </div>
