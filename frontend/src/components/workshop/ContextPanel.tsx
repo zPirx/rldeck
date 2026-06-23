@@ -28,10 +28,10 @@ function apMutate(path: string, id: string, after: () => void) {
 }
 
 // Unified right-aligned header metric: total tokens (green) stacked over % of context.
-function Meta({ tokens, pct, sub }: { tokens: number; pct?: number; sub?: string }) {
+function Meta({ tokens, pct, sub, grey }: { tokens: number; pct?: number; sub?: string; grey?: boolean }) {
   return (
     <span className="cm-meta-stack">
-      <span className="cm-meta-tok">{fmt(tokens)} tokens</span>
+      <span className="cm-meta-tok" style={grey ? { color: "var(--text3, #888)" } : undefined}>{fmt(tokens)} tokens</span>
       {pct != null ? <span className="cm-meta-pct">{pct}% of context</span>
         : sub ? <span className="cm-meta-pct">{sub}</span> : null}
     </span>
@@ -88,7 +88,7 @@ export function ContextPanel() {
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [sortKey, setSortKey] = useState<"seq" | "tokens">("seq");
+  const [sortKey, setSortKey] = useState<"seq" | "tokens" | "state">("seq");
   const [sortDir, setSortDir] = useState(1);
 
   const instr = useResizable(200, "instr");
@@ -132,15 +132,16 @@ export function ContextPanel() {
   const gpct = (n: number) => (nctx ? Math.min(100, (n / nctx) * 100) : 0);
   const pinnedRows = items.filter((it) => it.pinned);
 
-  const sortBy = (k: "seq" | "tokens") => {
+  const sortBy = (k: "seq" | "tokens" | "state") => {
     if (k === sortKey) setSortDir((d) => -d);
     else { setSortKey(k); setSortDir(k === "tokens" ? -1 : 1); }
   };
-  const arrow = (k: "seq" | "tokens") => (sortKey === k ? (sortDir > 0 ? " \u25B2" : " \u25BC") : "");
+  const arrow = (k: "seq" | "tokens" | "state") => (sortKey === k ? (sortDir > 0 ? " \u25B2" : " \u25BC") : "");
   const sortedItems = [...items].sort((a, b) => {
-    const av = sortKey === "tokens" ? (a.token_count || 0) : a.seq;
-    const bv = sortKey === "tokens" ? (b.token_count || 0) : b.seq;
-    return (av - bv) * sortDir;
+    const av = sortKey === "tokens" ? (a.token_count || 0) : sortKey === "state" ? a.state : a.seq;
+    const bv = sortKey === "tokens" ? (b.token_count || 0) : sortKey === "state" ? b.state : b.seq;
+    const c = typeof av === "string" ? av.localeCompare(bv as string) : (av as number) - (bv as number);
+    return c * sortDir;
   });
 
   return (
@@ -176,14 +177,14 @@ export function ContextPanel() {
         .cm-mini-btn:hover { background: rgba(255,255,255,0.15); color: var(--text, #ddd); }
         .cm-table { width: 100%; border-collapse: collapse; }
         .cm-table th, .cm-table td { text-align: left; padding: 3px 6px; border-bottom: 1px solid rgba(255,255,255,0.06); white-space: nowrap; font-size: 10px; }
-        .cm-table th { opacity: 0.5; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; font-size: 9px; }
+        .cm-table th { opacity: 0.5; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; font-size: 9px; position: sticky; top: 0; z-index: 1; background: #1b1b1f; }
         .cm-th-sort { cursor: pointer; }
         .cm-th-sort:hover { opacity: 0.85; }
         .cm-num { text-align: right; font-variant-numeric: tabular-nums; }
         .cm-tok-sub { color: var(--text3, #888); }
         .cm-row { cursor: pointer; }
         .cm-row:hover td { background: rgba(255,255,255,0.04); }
-        .cm-prev { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 420px; opacity: 0.8; }
+        .cm-prev { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 0; width: 100%; opacity: 0.8; }
         .cm-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
         .cm-badge { padding: 0 5px; border-radius: 4px; font-size: 10px; margin-left: 3px; }
         .cm-pin { background: rgba(255,210,90,0.18); }
@@ -230,6 +231,11 @@ export function ContextPanel() {
         )}
       </Section>
 
+      <Section title="Tool schemas" count="every-call overhead" dim
+        meta={tk && tk.tools ? <Meta grey tokens={tk.tools} pct={pct(tk.tools)} /> : undefined}>
+        <div className="cm-pending">The {fmt(tk?.tools || 0)} tokens of tool definitions sent on every request (not a chat turn). Counts toward the header total.</div>
+      </Section>
+
       <Section title="Files" count="empty" dim>
         <div className="cm-pending">Pending the loaded-artifacts index (adapt of loaded_files_in_context).</div>
       </Section>
@@ -238,7 +244,8 @@ export function ContextPanel() {
         <div className="cm-pending">Managed in the separate Skill Store panel; context contribution lands with the skill port.</div>
       </Section>
 
-      <Section title="Pinned" defaultOpen={pinnedRows.length > 0} count={`${pinnedRows.length} pinned`}>
+      <Section title="Pinned" defaultOpen={pinnedRows.length > 0} count={`${pinnedRows.length} pinned`}
+        meta={pinnedRows.length ? <Meta grey tokens={pinnedRows.reduce((a, it) => a + (it.token_count || 0), 0)} sub="counted within Chat" /> : undefined}>
         {pinnedRows.length === 0 ? (
           <div className="cm-pending">No pinned turns. Pin a turn in the Chat list below to keep it through compaction.</div>
         ) : (
@@ -268,7 +275,7 @@ export function ContextPanel() {
           <table className="cm-table">
             <thead><tr>
               <th className="cm-th-sort" onClick={() => sortBy("seq")}>seq{arrow("seq")}</th>
-              <th>role</th><th>state</th><th>flags</th><th>preview</th>
+              <th>role</th><th className="cm-th-sort" onClick={() => sortBy("state")}>state{arrow("state")}</th><th>flags</th><th>preview</th>
               <th className="cm-th-sort cm-num" onClick={() => sortBy("tokens")}>tokens{arrow("tokens")}</th>
               <th></th>
             </tr></thead>
@@ -301,13 +308,14 @@ export function ContextPanel() {
       </Section>
 
       <Section title="Compactions" defaultOpen={summaries.length > 0}
-        count={summaries.length ? `${summaries.length} folds · ${fmt(summaries.reduce((a, s) => a + (s.folded_tokens || 0), 0))} \u2192 ${fmt(summaries.reduce((a, s) => a + (s.summary_tokens || 0), 0))} tokens` : "0 folds"}>
+        count={summaries.length ? `${summaries.length} folds` : "0 folds"}
+        meta={summaries.length ? <Meta grey tokens={summaries.reduce((a, s) => a + (s.summary_tokens || 0), 0)} sub="counted within Chat" /> : undefined}>
         {summaries.length === 0 ? (
           <div className="cm-pending">No compactions yet (session under the fold threshold).</div>
         ) : (
           summaries.map((s) => (
             <div key={s.event_id} className="cm-sumrow">
-              <div className="cm-sumhead">L{s.level} · seq {s.covers_from_seq}&#8594;{s.covers_to_seq} · {fmt(s.folded_tokens || 0)} &#8594; {fmt(s.summary_tokens || 0)} tokens</div>
+              <div className="cm-sumhead" title={!s.folded_tokens ? "raw size unknown (fold predates token_count - s9 backfill)" : undefined}>L{s.level} · seq {s.covers_from_seq}&#8594;{s.covers_to_seq} · folded {s.folded_tokens ? fmt(s.folded_tokens) : "?"} &#8594; summary {fmt(s.summary_tokens || 0)} tokens</div>
               <div className="cm-sumprev">{s.preview}</div>
             </div>
           ))
