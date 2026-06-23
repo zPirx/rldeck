@@ -815,3 +815,41 @@ GOTCHA: tool_calls_json is a LIST for assistant rows, a DICT for tool_result row
 
 ### NOT done (deliberate)
 - frontend reloadHistory rebuild onto /history_ui (the kebab UI itself) -> next session; it's the 083 hooks-before-return risk, deferred to a fresh session w/ devtools open. ROADMAP s8 Phase 2.
+
+## 2026-06-23 - patches 152-174 (kebab UI + evicted design - frontend frontier)
+
+### 152 - reloadHistory single-sources from /history_ui
+ROOT:   chat was built from /history (id-less LLM dicts, synthetic h<i>); kebab needs real event_id keys.
+FIX:    reloadHistory reads /history_ui only (turns+tool frames+compaction); real event_id keys (dedup-suffixed); Message gains eventId/state/pinned.
+SMOKE:  browser - bubbles render identically, tool frames intact, no hook crash.
+LESSON: switch a render source in isolation (no UI change) so a hook-order crash is unambiguous.
+
+### 153 - bubble three-dot kebab (pin/unpin/restore)
+FIX:    MessageBubble gains onAction + a kebab menu; menuOpen useState placed FIRST (before any early return, 083).
+ANCHOR: MessageBubble signature, system early-return, default return, the map call site.
+GOTCHA: a no-ref verify on a same-named file can false-X; abort-guard added when default markup wasn't yet read.
+
+### 154-158 - kebab polish
+FIX:    154 absolute top-right + brighter; 155 opaque dropdown bg (#23272f) + user paddingRight; 156 lift open-state to parent (one-at-a-time) + outside-click close; 157 open bubble zIndex 30 (dropdown above lower bubbles); 158 onMouseDown stopPropagation so re-click toggles closed.
+LESSON: a doc mousedown-close fires BEFORE button onclick - stop propagation on mousedown, not just click, or the toggle reopens.
+
+### 159 - /evict endpoint + Evict menu item
+FIX:    POST /evict mirrors /restore (evict_context); kebab Evict on live unpinned turns. recall deferred (read-peek, no endpoint).
+
+### 160-161 - seq/tokens header + tool-bubble kebab (TDZ fix)
+ROOT:   160 referenced the kebab var before its declaration (it sat after the system return, tool return is earlier) -> 'cannot access lexical declaration kebab before initialization', black screen.
+FIX:    161 relocated the kebab var ABOVE the tool early-return; added history_ui token_count, header 'seq N | X tok', tool-bubble kebab, narrowed frame.
+GOTCHA: a const used across multiple early-return branches must be declared before the FIRST branch that uses it. Dry-run now asserts ki<ti (kebab index before tool index).
+LESSON: JS TDZ - a `const` referenced before its line throws; placement matters across branch returns, not just hook order.
+
+### 162-174 - evicted design + tool container styling (iterated on the user's eye)
+FIX:    evicted tool/chat dimmed + EVICTED tag; stub -> kind only; tag unified into ONE EvictedTag component (162-174); tool container orange < arrow + full width + subtle yellow frame; dots in a fixed right column (rows width:100%); tag centered via symmetric padding.
+ROOT:   tool arrow rendered ABOVE the frame because .ap-msg--tool CSS sets flex-direction:column (l918) - inline display:flex inherited column; fixed with inline flexDirection:row (170).
+LESSON: a frontend symptom that resists 2+ patches means the CSS CLASS is fighting the inline style - grep the class rule BEFORE patching again (the s14 assembled-view-lied scar, frontend CSS edition). Cost ~3 extra rounds on the arrow.
+LESSON: duplicated inline styles drift - extract a shared component (EvictedTag) the moment a style appears in 2+ places.
+
+### NOT done (deliberate)
+- recall_turn kebab action -> deferred (read-peek, not a mutation verb; better as inline 'preview folded') -> ROADMAP s9.
+- evicted/folded labeling for FOLDED (in_context=0) turns -> only evicted handled -> ROADMAP s9.
+- ContextPanel jump-to-message buttons (pinned/compactions) + Files panel -> NEW scope, Files is Phase 5/6 placeholder -> ROADMAP s9.
+- dup-cleanup action -> ROADMAP s8 Phase 2 tail.
