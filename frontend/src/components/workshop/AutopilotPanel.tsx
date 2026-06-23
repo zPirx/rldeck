@@ -884,6 +884,18 @@ function AutopilotPanelBase({ isRunning, width, onCollapse, onExpand }: Props) {
 
   // ── Auto-scroll conversation ───────────────────────────────────────────────
   const convRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onJump = (e: Event) => {
+      const seq = (e as CustomEvent).detail;
+      const node = convRef.current?.querySelector(`[data-seq="${seq}"]`) as HTMLElement | null;
+      if (!node) return;  // folded/absent turn -> no-op
+      node.scrollIntoView({ block: "center", behavior: "smooth" });
+      node.style.transition = "background 0.15s"; node.style.background = "rgba(59,167,118,0.18)";
+      setTimeout(() => { node.style.background = ""; }, 900);
+    };
+    window.addEventListener("ap-jump-to-seq", onJump);
+    return () => window.removeEventListener("ap-jump-to-seq", onJump);
+  }, []);
   const restoredRef = useRef(false);
   const atBottomRef = useRef(sessionStorage.getItem("ap_at_bottom") !== "0");
   const lastMsgLen = messages.length ? (messages[messages.length - 1].content?.length ?? 0) : 0;
@@ -1452,8 +1464,10 @@ const el = convRef.current;
         )}
 
         {messages.map(msg => (
-          <MessageBubble key={msg.id} msg={msg} onToolToggle={handleToolToggle} onAction={handleBubbleAction}
-            menuOpen={openMenuId === msg.id} onMenuToggle={(id) => setOpenMenuId(cur => cur === id ? null : id)} />
+          <div key={msg.id} data-seq={msg.seq ?? undefined}>
+            <MessageBubble msg={msg} onToolToggle={handleToolToggle} onAction={handleBubbleAction}
+              menuOpen={openMenuId === msg.id} onMenuToggle={(id) => setOpenMenuId(cur => cur === id ? null : id)} />
+          </div>
         ))}
 
         {/* Confirmation dialog inline at bottom of conversation */}

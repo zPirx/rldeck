@@ -77,6 +77,7 @@ function Section({ title, count, meta, defaultOpen, dim, children }: {
   );
 }
 
+const jumpToSeq = (seq: number) => window.dispatchEvent(new CustomEvent("ap-jump-to-seq", { detail: seq }));
 export function ContextPanel() {
   const [items, setItems] = useState<ManifestItem[]>([]);
   const [summaries, setSummaries] = useState<Summary[]>([]);
@@ -187,6 +188,8 @@ export function ContextPanel() {
         .cm-table { width: 100%; border-collapse: separate; border-spacing: 0; }
         .cm-table th, .cm-table td { text-align: left; padding: 3px 6px; border-bottom: 1px solid rgba(255,255,255,0.06); white-space: nowrap; font-size: 10px; }
         .cm-table th { color: var(--text3, #888); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; font-size: 9px; position: sticky; top: 0; z-index: 2; background: var(--surface, #0c1018); border-bottom: 1px solid rgba(255,255,255,0.12); }
+        .cm-jump { cursor: pointer; color: #3ba776; text-decoration: underline dotted; }
+        .cm-jump:hover { color: #5fd6a0; }
         .cm-th-sort { cursor: pointer; }
         .cm-th-sort:hover { color: var(--text, #ddd); }
         .cm-num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -270,7 +273,7 @@ export function ContextPanel() {
             <tbody>
               {sortedPinned.map((it) => (
                 <tr key={`pin-${it.event_id}`} className="cm-row" title={`id: ${it.event_id}`}>
-                  <td>{it.seq}</td>
+                  <td onClick={(e) => { e.stopPropagation(); jumpToSeq(it.seq); }} className="cm-jump" title="jump to this turn in chat">{it.seq}</td>
                   <td>{it.role}</td>
                   <td><span className="cm-dot" style={{ background: STATE_COLOR[it.state] || "#888" }} />{it.state}</td>
                   <td className="cm-prev" title={it.preview}>{it.preview}</td>
@@ -300,7 +303,7 @@ export function ContextPanel() {
               {sortedItems.map((it) => (
                 <>
                   <tr key={it.event_id} className="cm-row" title={`id: ${it.event_id}`} onClick={() => setExpandedId((id) => (id === it.event_id ? null : it.event_id))}>
-                    <td>{it.seq}</td>
+                    <td onClick={(e) => { e.stopPropagation(); jumpToSeq(it.seq); }} className="cm-jump" title="jump to this turn in chat">{it.seq}</td>
                     <td>{it.role}</td>
                     <td><span className="cm-dot" style={{ background: STATE_COLOR[it.state] || "#888" }} />{it.state}</td>
                     <td>
