@@ -919,3 +919,44 @@ LESSON: a layout symptom that resists 2+ width tweaks is a shared CSS class figh
 - token_count backfill for "?" folded column (pre-129 NULLs) -> next session, ROADMAP s9 + baton 021.
 - draggable column-width resize -> ROADMAP s9.
 - compute_suspend_floor -> RESOLVED by decision (hard_context_floor is the empirical floor; n_ctx-fraction would never fire) -> ROADMAP s9.
+
+## 2026-06-24 - patches 186-190 (token_count backfill + dup-cleanup tool + Context panel unified sections)
+
+### 186 - token_count backfill (one-off)
+ROOT:   pre-129 folds had NULL chat_turns.token_count -> list_summaries.folded_tokens summed to 0 -> "?" in the Compactions folded column.
+FIX:    standalone maintenance script: SELECT NULL rows, count_text(content), UPDATE; idempotent (AND token_count IS NULL guard); RLDECK_PROJECT_ROOT-aware.
+SMOKE:  152 rows backfilled, NULL remaining=0; /summaries shows real folded_tokens incl. the 18839 whale (seq 1-107).
+GOTCHA: python patches/NN.py puts patches/ on sys.path - needs sys.path.insert(0, ROOT) for apps imports (s14 ghost, missed first run).
+LESSON: a DB-mutating one-off needs no .bak/--revert if it only fills NULLs idempotently - the guard IS the safety.
+
+### 187 - cleanup_duplicates tool + /cleanup_dupes endpoint
+ROOT:   context_manifest.is_duplicate_of flagged dups since 042 but nothing ever evicted them (latent context bloat).
+FIX:    _tool_cleanup_duplicates reads the manifest, filters live + flagged + unpinned, delegates to _tool_evict_context (one algorithm). Schema + dispatch + POST /cleanup_dupes mirroring /evict. Reversible, pinned-safe, folded-safe (state=="live" guard).
+ANCHOR: evict_context wrapper opener; dispatch evict line; _tool_evict_context def; /evict route.
+SMOKE:  /cleanup_dupes -> {evicted:0, note:"no live duplicates"} (context mostly folded; correct no-op); cleanup_duplicates in TOOL_SCHEMAS (29).
+GOTCHA: first cut had \\' inside a single-quoted py string -> unterminated literal; reworded to drop the apostrophe (heredoc-escape hazard, s1).
+LESSON: flagged-but-inert data is a footgun - wire the action when the flag ships, or log it loud as owed.
+
+### 188 - token-relationship badges (superseded by 189)
+FIX:    blue "sums to total" / grey "within chat" badges to distinguish summands (instructions/tools/chat) from chat-subsets (pinned/compactions). Reverted to indentation in 189.
+LESSON: a badge states a relationship; indentation SHOWS it - prefer structure over labels when the hierarchy is spatial.
+
+### 189 - Context panel unified sections + tool_count
+ROOT:   count slot held mixed kinds (description/state/count); tool schemas greyed like a chat-subset though it is a sibling summand; no tool count surfaced.
+FIX:    /context += tool_count (len(TOOL_SCHEMAS)); item-count headers everywhere (1 source / N tools / 0 files / 0 skills / N turns / N pinned / N folds); indent prop on Section; Files/Skills zeroed Metas (0 tokens / 0% of context); uniform 32px header min-height; dropped the 188 tag styles.
+ANCHOR: Section signature/CSS; Meta tag removal; the 7 Section heads.
+SMOKE:  panel shows unified counts; header total reconciles 1002+3144+9776=13922; tool count 29.
+LESSON: the count column must hold ONE kind of thing (item counts) or the panel reads ragged.
+
+### 190 - move Pinned below Chat (block reorder)
+ROOT:   JSX order was Pinned->Chat->Compactions; indented Pinned floated ABOVE its parent.
+FIX:    byte-neutral block move: capture Pinned <Section> (incl. blank-line separator), reinsert before Compactions. Order now Chat->Pinned->Compactions.
+ANCHOR: PINNED_OPEN/CHAT_OPEN/COMP_OPEN single-line finds; length-drift + order asserts guard the move.
+GOTCHA: first cut joined </Section> + next-open as one literal - real bytes have a BLANK LINE between sections (\\n\\n); cat -A found it. Anchor on separate single lines, not the joined boundary.
+LESSON: never hand-write the whitespace BETWEEN two anchor lines - capture span by open-to-open and let the separator ride along.
+
+### NOT done (deliberate)
+- per-tool listing in Tool schemas section (per-tool schema-token table) -> ROADMAP s9 (cheap, buildable now, informs whether a tool store is worth it).
+- tool store (enable/disable/group tools) -> Phase 4+ (needs the ToolRegistry substrate first; building against the hardcoded TOOL_SCHEMAS list = sand).
+- Instructions sub-container for system-prompt + future mode/ruleset prompts -> when /context emits mode_prompt/ruleset_prompt fields (Phase 4/7).
+- Files (loaded_files_in_context port) -> Phase 5/6; Skills (skill port) -> Phase 4.

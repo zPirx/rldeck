@@ -187,6 +187,14 @@ TOOL_SCHEMAS: List[Dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "cleanup_duplicates",
+            "description": "Evict every turn flagged as an exact duplicate of an earlier turn (is_duplicate_of in the context manifest). Reversible, never touches pinned or already-evicted turns; the earlier canonical copy of each duplicate stays in context. Reclaims tokens lost to repeated reads or tool results.",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "evict_context",
             "description": "Evict one or more turns from the active context to reclaim tokens (reversible). The turn's raw content is preserved; a short stub is shown in its place until restored. Pass event_ids from the context manifest.",
             "parameters": {
@@ -1063,6 +1071,7 @@ class AutopilotManager:
         """Dispatch a tool call by name. Returns a structured result dict."""
         dispatch = {
             "context_manifest":            self._tool_context_manifest,
+            "cleanup_duplicates":          self._tool_cleanup_duplicates,
             "evict_context":               self._tool_evict_context,
             "restore_context":             self._tool_restore_context,
             "pin_context":                 self._tool_pin_context,
@@ -1111,6 +1120,15 @@ class AutopilotManager:
         from apps.rldeck.api.services.autopilot.codec import convert_to_llm
         self._session_history = convert_to_llm(load_active_context(self._session_id))
         self._last_prompt_tokens = 0
+
+    async def _tool_cleanup_duplicates(self, args: Dict[str, Any]) -> Dict[str, Any]:
+        from apps.rldeck.api.services.autopilot.store.store_cleanup import context_manifest
+        rows = context_manifest(self._session_id)
+        dups = [r["event_id"] for r in rows
+                if r.get("is_duplicate_of") and r.get("state") == "live" and not r.get("pinned")]
+        if not dups:
+            return {"evicted": 0, "turn_ids": [], "note": "no live duplicates"}
+        return await self._tool_evict_context({"turn_ids": dups, "stub": "[duplicate of an earlier turn]"})
 
     async def _tool_evict_context(self, args: Dict[str, Any]) -> Dict[str, Any]:
         from apps.rldeck.api.services.autopilot.store.store_files import evict_turns

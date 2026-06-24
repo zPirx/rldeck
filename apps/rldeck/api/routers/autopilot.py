@@ -496,6 +496,7 @@ async def get_context():
     return {
         "tokens":         manager.estimate_tokens(),
         "message_count":  len(manager.get_history()),
+        "tool_count":     len(manager.get_tool_schemas()),
         "system_prompt_preview": manager.get_system_prompt()[:200] + "…",
         "sessions":       manager.list_sessions()[:5],
     }
@@ -521,6 +522,12 @@ async def unpin_turns(req: TurnIdsRequest):
 async def restore_turns(req: TurnIdsRequest):
     """Un-evict turns (no pin) through the one gate - panel restore button."""
     return await get_manager().execute_tool("restore_context", {"turn_ids": req.turn_ids})
+
+
+@router.post("/cleanup_dupes")
+async def cleanup_dupes():
+    """Evict flagged duplicate turns (reversible) through the one gate - panel dup-cleanup button."""
+    return await get_manager().execute_tool("cleanup_duplicates", {})
 
 
 @router.post("/evict")

@@ -60,12 +60,12 @@ function useResizable(initial: number, key: string) {
   return { h, onDown };
 }
 
-function Section({ title, count, meta, defaultOpen, dim, children }: {
-  title: string; count?: ReactNode; meta?: ReactNode; defaultOpen?: boolean; dim?: boolean; children: ReactNode;
+function Section({ title, count, meta, defaultOpen, dim, indent, children }: {
+  title: string; count?: ReactNode; meta?: ReactNode; defaultOpen?: boolean; dim?: boolean; indent?: boolean; children: ReactNode;
 }) {
   const [open, setOpen] = usePersistentState(`rldeck_cm_open_${title}`, !!defaultOpen);
   return (
-    <div className={`cm-sec${dim ? " cm-sec--dim" : ""}`}>
+    <div className={`cm-sec${dim ? " cm-sec--dim" : ""}${indent ? " cm-sec--indent" : ""}`}>
       <div className="cm-sec-head" onClick={() => setOpen((o) => !o)}>
         <span className="cm-chev" style={{ transform: open ? "rotate(90deg)" : "none" }}>&#9656;</span>
         <span className="cm-sec-title">{title}</span>
@@ -152,6 +152,8 @@ export function ContextPanel() {
       .then((r) => r.json()).then(() => { setEditing(false); refresh(); }).catch(() => {}).finally(() => setSaving(false));
   };
 
+  const [toolCount, setToolCount] = useState(0);
+  useEffect(() => { fetch(`${AP_BASE}/context`).then(r => r.json()).then(d => setToolCount(Number(d.tool_count) || 0)).catch(() => {}); }, []);
   const counts = items.reduce((a, it) => {
     a[it.state] = (a[it.state] || 0) + 1;
     if (it.is_duplicate_of != null) a.dup += 1;
@@ -184,7 +186,7 @@ export function ContextPanel() {
         .cm-seg { height: 100%; }
         .cm-sec { border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; overflow: hidden; flex-shrink: 0; }
         .cm-sec--dim { opacity: 0.7; }
-        .cm-sec-head { display: flex; align-items: center; gap: 8px; padding: 7px 10px; cursor: pointer; background: rgba(255,255,255,0.03); user-select: none; }
+        .cm-sec-head { display: flex; align-items: center; gap: 8px; padding: 7px 10px; min-height: 32px; box-sizing: border-box; cursor: pointer; background: rgba(255,255,255,0.03); user-select: none; }
         .cm-sec-head:hover { background: rgba(255,255,255,0.06); }
         .cm-chev { display: inline-block; opacity: 0.7; transition: transform .15s; font-size: 11px; }
         .cm-sec-title { font-weight: 600; }
@@ -202,6 +204,9 @@ export function ContextPanel() {
         .cm-btn:hover { background: rgba(255,255,255,0.13); }
         .cm-mini-btn { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1); color: var(--text2, #bbb); font-size: 9px; padding: 1px 6px; border-radius: 4px; cursor: pointer; font-family: var(--font-mono, monospace); }
         .cm-mini-btn:hover { background: rgba(255,255,255,0.15); color: var(--text, #ddd); }
+        .cm-sec--indent { margin-left: 16px; border-left: 2px solid rgba(255,255,255,0.12); }
+
+
         .cm-table { width: 100%; max-width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
         .cm-table th, .cm-table td { text-align: left; padding: 3px 6px; border-bottom: 1px solid rgba(255,255,255,0.06); white-space: nowrap; font-size: 10px; }
         .cm-table th { color: var(--text3, #888); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; font-size: 9px; position: sticky; top: 0; z-index: 2; background: var(--surface, #0c1018); border-bottom: 1px solid rgba(255,255,255,0.12); }
@@ -241,7 +246,7 @@ export function ContextPanel() {
         ) : null}
       </div>
 
-      <Section title="Instructions" defaultOpen count="system prompt"
+      <Section title="Instructions" defaultOpen count="1 source"
         meta={tk ? <Meta tokens={tk.system_prompt} pct={pct(tk.system_prompt)} /> : undefined}>
         {editing ? (
           <>
@@ -264,49 +269,19 @@ export function ContextPanel() {
         )}
       </Section>
 
-      <Section title="Tool schemas" count="every-call overhead" dim
-        meta={tk && tk.tools ? <Meta grey tokens={tk.tools} pct={pct(tk.tools)} /> : undefined}>
-        <div className="cm-pending">The {fmt(tk?.tools || 0)} tokens of tool definitions sent on every request (not a chat turn). Counts toward the header total.</div>
+      <Section title="Tool schemas" count={`${toolCount} tools`}
+        meta={tk ? <Meta tokens={tk.tools || 0} pct={pct(tk.tools || 0)} /> : undefined}>
+        <div className="cm-pending">Fixed per-request cost sent every call, regardless of conversation. Part of the total, separate from chat.</div>
       </Section>
 
-      <Section title="Files" count="empty" dim>
+      <Section title="Files" count="0 files"
+        meta={<Meta tokens={0} pct={0} />}>
         <div className="cm-pending">Pending the loaded-artifacts index (adapt of loaded_files_in_context).</div>
       </Section>
 
-      <Section title="Skills" count="empty" dim>
+      <Section title="Skills" count="0 skills"
+        meta={<Meta tokens={0} pct={0} />}>
         <div className="cm-pending">Managed in the separate Skill Store panel; context contribution lands with the skill port.</div>
-      </Section>
-
-      <Section title="Pinned" defaultOpen={pinnedRows.length > 0} count={`${pinnedRows.length} pinned`}
-        meta={pinnedRows.length ? <Meta grey tokens={pinnedRows.reduce((a, it) => a + (it.token_count || 0), 0)} sub="counted within Chat" /> : undefined}>
-        {pinnedRows.length === 0 ? (
-          <div className="cm-pending">No pinned turns. Pin a turn in the Chat list below to keep it through compaction.</div>
-        ) : (
-          <table className="cm-table">
-            <thead><tr>
-              <th className="cm-th-sort" onClick={() => pinSort.by("seq")}>seq{pinSort.arr("seq")}</th>
-              <th>role</th>
-              <th className="cm-th-sort" onClick={() => pinSort.by("state")}>state{pinSort.arr("state")}</th>
-              <th>preview</th>
-              <th className="cm-th-sort cm-num" onClick={() => pinSort.by("tokens")}>tokens{pinSort.arr("tokens")}</th>
-              <th></th>
-            </tr></thead>
-            <tbody>
-              {sortedPinned.map((it) => (
-                <tr key={`pin-${it.event_id}`} className="cm-row" title={`id: ${it.event_id}`}>
-                  <td onClick={(e) => { e.stopPropagation(); jumpToSeq(it.seq); }} className="cm-jump" title="jump to this turn in chat">{it.seq}</td>
-                  <td>{it.role}</td>
-                  <td><span className="cm-dot" style={{ background: STATE_COLOR[it.state] || "#888" }} />{it.state}</td>
-                  <td className="cm-prev" title={it.preview}>{it.preview}</td>
-                  <td className="cm-num cm-tok-sub" title="counted within Chat - not added to the total">{fmt(it.token_count || 0)}</td>
-                  <td onClick={(e) => e.stopPropagation()} style={{ whiteSpace: "nowrap" }}>
-                    <button className="cm-mini-btn" title="Unpin" onClick={() => apMutate("unpin", it.event_id, refresh)}>unpin</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
       </Section>
 
       <Section title="Chat" defaultOpen
@@ -348,9 +323,41 @@ export function ContextPanel() {
         <div className="drag-handle" onMouseDown={chat.onDown}><div className="drag-handle-bar" /></div>
       </Section>
 
-      <Section title="Compactions" defaultOpen={summaries.length > 0}
+      <Section title="Pinned" indent defaultOpen={pinnedRows.length > 0} count={`${pinnedRows.length} pinned`}
+        meta={pinnedRows.length ? <Meta grey tokens={pinnedRows.reduce((a, it) => a + (it.token_count || 0), 0)} /> : undefined}>
+        {pinnedRows.length === 0 ? (
+          <div className="cm-pending">No pinned turns. Pin a turn in the Chat list below to keep it through compaction.</div>
+        ) : (
+          <table className="cm-table">
+            <thead><tr>
+              <th className="cm-th-sort" onClick={() => pinSort.by("seq")}>seq{pinSort.arr("seq")}</th>
+              <th>role</th>
+              <th className="cm-th-sort" onClick={() => pinSort.by("state")}>state{pinSort.arr("state")}</th>
+              <th>preview</th>
+              <th className="cm-th-sort cm-num" onClick={() => pinSort.by("tokens")}>tokens{pinSort.arr("tokens")}</th>
+              <th></th>
+            </tr></thead>
+            <tbody>
+              {sortedPinned.map((it) => (
+                <tr key={`pin-${it.event_id}`} className="cm-row" title={`id: ${it.event_id}`}>
+                  <td onClick={(e) => { e.stopPropagation(); jumpToSeq(it.seq); }} className="cm-jump" title="jump to this turn in chat">{it.seq}</td>
+                  <td>{it.role}</td>
+                  <td><span className="cm-dot" style={{ background: STATE_COLOR[it.state] || "#888" }} />{it.state}</td>
+                  <td className="cm-prev" title={it.preview}>{it.preview}</td>
+                  <td className="cm-num cm-tok-sub" title="counted within Chat - not added to the total">{fmt(it.token_count || 0)}</td>
+                  <td onClick={(e) => e.stopPropagation()} style={{ whiteSpace: "nowrap" }}>
+                    <button className="cm-mini-btn" title="Unpin" onClick={() => apMutate("unpin", it.event_id, refresh)}>unpin</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Section>
+
+      <Section title="Compactions" indent defaultOpen={summaries.length > 0}
         count={summaries.length ? `${summaries.length} folds` : "0 folds"}
-        meta={summaries.length ? <Meta grey tokens={summaries.reduce((a, s) => a + (s.summary_tokens || 0), 0)} sub="counted within Chat" /> : undefined}>
+        meta={summaries.length ? <Meta grey tokens={summaries.reduce((a, s) => a + (s.summary_tokens || 0), 0)} /> : undefined}>
         {summaries.length === 0 ? (
           <div className="cm-pending">No compactions yet (session under the fold threshold).</div>
         ) : (
