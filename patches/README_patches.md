@@ -960,3 +960,15 @@ LESSON: never hand-write the whitespace BETWEEN two anchor lines - capture span 
 - tool store (enable/disable/group tools) -> Phase 4+ (needs the ToolRegistry substrate first; building against the hardcoded TOOL_SCHEMAS list = sand).
 - Instructions sub-container for system-prompt + future mode/ruleset prompts -> when /context emits mode_prompt/ruleset_prompt fields (Phase 4/7).
 - Files (loaded_files_in_context port) -> Phase 5/6; Skills (skill port) -> Phase 4.
+
+### 191 - ROADMAP s9 debt strikes + Phase 4 tool-store item
+ROOT:   checkout 186-190 resolved 3 s9 items (backfill/dup/folded) + opened the tool-store question; roadmap not yet reconciled.
+FIX:    s9 += resolved-strikes (backfill "?", dup-cleanup, FOLDED-by-design) + per-tool-listing owed (7 tool groups named) + Instructions sub-container note; s8 Phase 4 += tool-store-on-registry bullet (rides ToolRegistry, not before it).
+ANCHOR: "## 9. LOOSE ENDS (live debt)"; the Phase 4 "store (the dev-center analog)" line.
+SMOKE:  +2433 chars, both anchors x1; the 29 tools grouped (context-mgmt 8 / run-inspect 6 / run-lifecycle 4 / live-train 1 / presets 6 / system 3 / status 1), schema cost flat (max 293 = 9%).
+LESSON: a token "problem" settled by MEASUREMENT - schema cost is flat, no whale; a tool store is a FOCUS/security play, not a token win.
+
+### docs (no patch number) - agentcore extraction plan
+- AGENTCORE_EXTRACTION.md: plan-of-record for extracting the agentic core as a shared package both apps depend on (supersedes the copy-port strategy). API surface DISK-VERIFIED against dev_center_ref/code/. Key findings: the event bus already exists (AgentLoop.subscribe/emit); ref copies have a 1-space indent corruption - port from the live tree.
+- RLDECK_LEARNINGS_FOR_DEVCENTER.md += dup-cleanup section (now the upstream half of the bidirectional merge manifest).
+- AUTOPILOT_PORT_PLAN.md resynced (186); FOLLOWUP_022 redirects Phase 4 -> extraction.
