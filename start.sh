@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# start_rldeck.sh - launch rldeck for development.
+# start.sh - launch rldeck for development.
 #   conda env rldeck_gpu -> backend (uvicorn :8000) -> wait-for-ready -> frontend (vite)
 #   Backend + frontend run as a SPLIT VIEW via tmux inside one Konsole window.
 #   Falls back to separate Konsole windows if tmux is absent (or pass --tabs).
