@@ -187,14 +187,6 @@ TOOL_SCHEMAS: List[Dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "cleanup_duplicates",
-            "description": "Evict every turn flagged as an exact duplicate of an earlier turn (is_duplicate_of in the context manifest). Reversible, never touches pinned or already-evicted turns; the earlier canonical copy of each duplicate stays in context. Reclaims tokens lost to repeated reads or tool results.",
-            "parameters": {"type": "object", "properties": {}},
-        },
-    },
-    {
-        "type": "function",
-        "function": {
             "name": "evict_context",
             "description": "Evict one or more turns from the active context to reclaim tokens (reversible). The turn's raw content is preserved; a short stub is shown in its place until restored. Pass event_ids from the context manifest.",
             "parameters": {
@@ -663,90 +655,12 @@ class AutopilotManager:
         return _lfr(self._session_id, from_seq, to_seq)
 
 
-    EPHEMERAL_TOOLS = {"context_manifest", "get_run_summary", "get_run_details", "compare_training_runs"}
-
-    def _ephemeral_call_ids(self) -> List[str]:
-        """tool_call_ids (in order) whose source tool is an EPHEMERAL_TOOL - resolved from
-        in-memory history (the name lives on the assistant tool_call, not the result)."""
-        names: Dict[str, Any] = {}
-        for m in self._session_history:
-            if m.get("role") == "assistant":
-                for tc in (m.get("tool_calls") or []):
-                    names[tc.get("id")] = (tc.get("function") or {}).get("name")
-        out: List[str] = []
-        for m in self._session_history:
-            if m.get("role") == "tool" and names.get(m.get("tool_call_id")) in self.EPHEMERAL_TOOLS:
-                out.append(m.get("tool_call_id"))
-        return out
-
-    def _sweep_ephemeral_results(self, keep_latest: bool = False) -> int:
-        """Evict transient introspection results (0.7). keep_latest leaves the newest live
-        (mid-turn); False collapses all (turn-end). Reversible (in_context=2)."""
-        cids = self._ephemeral_call_ids()
-        if keep_latest and cids:
-            cids = cids[:-1]
-        if not cids:
-            return 0
-        from apps.rldeck.api.services.autopilot.store.store_files import live_tool_result_ids, evict_turns
-        eids = live_tool_result_ids(self._session_id, cids)
-        if not eids:
-            return 0
-        n = evict_turns(eids, self._session_id, stub="[auto-collapsed: transient introspection result]")
-        if n:
-            self._refresh_active_context()
-        return n
-
-    RESULT_SIZE_CAP_TOKENS = 8000  # 136: a single non-ephemeral tool result over this
-    # lingers across turns -> collapse at turn-end (0.7). ~1/3 of the 24000 soft threshold.
-
-    def _sweep_oversized_results(self, cap_tokens: int) -> int:
-        """Collapse non-ephemeral tool results larger than cap_tokens at turn-end (0.7).
-        The agent already consumed the result on its own turn; this stops it LINGERING.
-        Reversible (evict_turns -> in_context=2 + stub); pinned rows are excluded by
-        live_tool_result_ids. Ephemeral tools are owned by _sweep_ephemeral_results."""
-        from apps.rldeck.api.services.autopilot.context.tokenizer import get_counter
-        counter = get_counter("qwen3")
-        names: Dict[str, Any] = {}
-        for m in self._session_history:
-            if m.get("role") == "assistant":
-                for tc in (m.get("tool_calls") or []):
-                    names[tc.get("id")] = (tc.get("function") or {}).get("name")
-        cids: List[str] = []
-        for m in self._session_history:
-            if m.get("role") != "tool":
-                continue
-            cid = m.get("tool_call_id")
-            if names.get(cid) in self.EPHEMERAL_TOOLS:
-                continue
-            if counter.count_text(str(m.get("content", ""))) > cap_tokens:
-                cids.append(cid)
-        if not cids:
-            return 0
-        from apps.rldeck.api.services.autopilot.store.store_files import live_tool_result_ids, evict_turns
-        eids = live_tool_result_ids(self._session_id, cids)
-        if not eids:
-            return 0
-        n = evict_turns(eids, self._session_id,
-                        stub="[auto-collapsed: oversized tool result - recall to view]")
-        if n:
-            self._refresh_active_context()
-        return n
-
     def append_message(self, message: Dict[str, Any]) -> None:
         self._session_history.append(message)
         try:
             save_turns([from_llm_dict(message)], self._session_id)
         except Exception as e:
             logger.warning("[spine] save_turns failed (session=%s): %s", self._session_id, e)
-        try:  # 126: ephemeral context hygiene (0.7)
-            _role = message.get("role")
-            if _role == "assistant" and not message.get("tool_calls"):
-                self._sweep_ephemeral_results(keep_latest=False)
-                self._sweep_oversized_results(self.RESULT_SIZE_CAP_TOKENS)
-            elif _role == "tool":
-                self._sweep_ephemeral_results(keep_latest=True)
-        except Exception as _e:
-            logger.warning("[ephemeral] sweep failed: %s", _e)
 
     def clear_history(self) -> None:
         self._session_history = []
@@ -962,45 +876,9 @@ class AutopilotManager:
                     acc.append(piece)
             return "".join(acc) or "[summary unavailable]"
 
-        async def _choose_keep_from(messages, candidate_cut):
-            # 087: list the about-to-be-folded turns near the cut; the agent
-            # returns the EARLIEST index that must stay live (or NONE).
-            # resolve_effective_cut clamps/snaps - the agent can only PROTECT.
-            import re as _re
-            from apps.rldeck.api.services.autopilot.agent_types import CompactionMessage as _CM
-            lo = max(0, candidate_cut - 20)
-            lines = []
-            for _idx in range(lo, candidate_cut):
-                _m = messages[_idx]
-                if isinstance(_m, _CM):
-                    continue
-                _role = getattr(_m, "role", type(_m).__name__)
-                _body = (getattr(_m, "content", "") or "")[:300].replace("\n", " ")
-                lines.append(f"[{_idx}] {_role}: {_body}")
-            kf_prompt = (
-                "These conversation turns are about to be folded into a summary "
-                "to reclaim context. If any is still load-bearing for the current "
-                "task and must stay verbatim, reply with one line 'KEEP-FROM: "
-                "<index>' giving the EARLIEST such turn's [index] - everything from "
-                "there on stays live. If nothing must be kept, reply 'KEEP-FROM: "
-                "NONE'. Reply with ONLY that one line.\n\n" + "\n".join(lines))
-            kfopts = {"temperature": 0.0, "enable_thinking": False, "max_tokens": 32}
-            _acc = []
-            async for _delta in connector.stream_completion_async(
-                    messages=[{"role": "user", "content": kf_prompt}],
-                    tools=None, options=kfopts):
-                _p = _delta.get("content")
-                if _p:
-                    _acc.append(_p)
-            _mt = _re.search(r"KEEP-FROM:\s*(\d+)", "".join(_acc))
-            _val = int(_mt.group(1)) if _mt else None
-            if _val is not None:
-                logger.info("[autopilot] keep-from: agent protects from index %d", _val)
-            return _val
         new_msgs = await compact_messages(
             msgs, _summarize, self._session_id,
-            keep_recent_tokens=keep_recent, keep_head_turns=keep_head,
-            choose_keep_from=(_choose_keep_from if (opts.get("agent_keep_from", True) and not force) else None))
+            keep_recent_tokens=keep_recent, keep_head_turns=keep_head)
         if len(new_msgs) >= len(msgs):
             return False
         self._session_history = convert_to_llm(load_active_context(self._session_id))
@@ -1071,7 +949,6 @@ class AutopilotManager:
         """Dispatch a tool call by name. Returns a structured result dict."""
         dispatch = {
             "context_manifest":            self._tool_context_manifest,
-            "cleanup_duplicates":          self._tool_cleanup_duplicates,
             "evict_context":               self._tool_evict_context,
             "restore_context":             self._tool_restore_context,
             "pin_context":                 self._tool_pin_context,
@@ -1121,14 +998,6 @@ class AutopilotManager:
         self._session_history = convert_to_llm(load_active_context(self._session_id))
         self._last_prompt_tokens = 0
 
-    async def _tool_cleanup_duplicates(self, args: Dict[str, Any]) -> Dict[str, Any]:
-        from apps.rldeck.api.services.autopilot.store.store_cleanup import context_manifest
-        rows = context_manifest(self._session_id)
-        dups = [r["event_id"] for r in rows
-                if r.get("is_duplicate_of") and r.get("state") == "live" and not r.get("pinned")]
-        if not dups:
-            return {"evicted": 0, "turn_ids": [], "note": "no live duplicates"}
-        return await self._tool_evict_context({"turn_ids": dups, "stub": "[duplicate of an earlier turn]"})
 
     async def _tool_evict_context(self, args: Dict[str, Any]) -> Dict[str, Any]:
         from apps.rldeck.api.services.autopilot.store.store_files import evict_turns
