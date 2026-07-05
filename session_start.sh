@@ -70,7 +70,7 @@ for d in docs/legacy/followups docs/legacy/roadmaps docs/concepts; do
 echo
 
 echo "=== KEY FILES (exists? lines) ==="
-for f in docs/ROADMAP_V2.md docs/READ_FIRST.md docs/USER_TODO.md \
+for f in docs/ROADMAP_V3.md docs/READ_FIRST.md docs/USER_TODO.md \
   docs/concepts/experiment-intelligence.md \
   patches/README_patches.md \
   src/config/schema.py src/utils/metadata_manager.py src/utils/conflict_evaluator.py \
