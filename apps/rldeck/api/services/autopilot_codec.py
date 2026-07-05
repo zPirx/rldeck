@@ -2,7 +2,7 @@
 from_llm_dict is the rldeck inverse (OpenAI dict -> AgentMessage) used at the
 persistence boundary while the live loop stays dict-native (2b)."""
 import json
-from .agent_types import (UserMessage, AssistantMessage, ToolResultMessage,
+from agentkern.agent_types import (UserMessage, AssistantMessage, ToolResultMessage,
                           CompactionMessage, ToolCall)
 
 

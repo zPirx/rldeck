@@ -8,6 +8,11 @@ import asyncio
 import os
 from contextlib import asynccontextmanager
 
+# 193b: point agentkern at rldeck's store (H4 db seam)
+from pathlib import Path as _P
+os.environ.setdefault("AGENTKERN_DB_PATH",
+    str(_P(__file__).resolve().parents[3] / "data/db/autopilot_store.db"))
+
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware

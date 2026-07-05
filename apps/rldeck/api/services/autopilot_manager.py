@@ -22,8 +22,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
-from apps.rldeck.api.services.autopilot.codec import convert_to_llm, from_llm_dict
-from apps.rldeck.api.services.autopilot.store.history import (
+from apps.rldeck.api.services.autopilot_codec import convert_to_llm, from_llm_dict
+from agentkern.session_store import (
     save_turns, load_turns, rename_session, list_sessions as _store_list_sessions,
 )
 
@@ -645,12 +645,12 @@ class AutopilotManager:
 
     def get_history_ui(self) -> List[Dict[str, Any]]:
         """Tagged UI timeline (turns + compaction containers w/ seq ranges)."""
-        from apps.rldeck.api.services.autopilot.store.store_compaction import history_ui
+        from agentkern.store_compaction import history_ui
         return history_ui(self._session_id)
 
     def load_folded_range(self, from_seq, to_seq) -> List[Dict[str, Any]]:
         """Raw turns a compaction folded (on-demand 'show original')."""
-        from apps.rldeck.api.services.autopilot.store.store_compaction import (
+        from agentkern.store_compaction import (
             load_folded_range as _lfr)
         return _lfr(self._session_id, from_seq, to_seq)
 
@@ -675,7 +675,7 @@ class AutopilotManager:
             sessions = _store_list_sessions()
             self._session_id = sessions[0] if sessions else "default"
             if sessions:
-                from apps.rldeck.api.services.autopilot.store.store_compaction import load_active_context as _lac
+                from agentkern.store_compaction import load_active_context as _lac
                 self._session_history = convert_to_llm(_lac(self._session_id))
                 self._last_prompt_tokens = 0
                 logger.info("[spine] resumed session=%s (%d turns)",
@@ -798,7 +798,7 @@ class AutopilotManager:
         # len/k otherwise) replacing chars//4. Counts tool_call name+args too
         # (the old estimate ignored them). Never raises -> chars//4 fallback.
         try:
-            from apps.rldeck.api.services.autopilot.context.tokenizer import get_counter
+            from agentkern.tokenizer import get_counter
             counter   = get_counter("qwen3")
             sys_toks  = counter.count_text(self._system_prompt)
             chat_toks = sum(counter.count_message(m) for m in self._session_history)
@@ -808,7 +808,7 @@ class AutopilotManager:
         _exact = getattr(self, "_last_prompt_tokens", 0) or 0
         try:
             import json as _json
-            from apps.rldeck.api.services.autopilot.context.tokenizer import get_counter
+            from agentkern.tokenizer import get_counter
             tool_toks = get_counter("qwen3").count_text(_json.dumps(TOOL_SCHEMAS))
         except Exception:
             tool_toks = 2576  # patch061: qwen3 schema-floor fallback (24 schemas)
@@ -829,11 +829,10 @@ class AutopilotManager:
         surfaced in the autopilot layer yet, so the hard-aware suspend floor
         (compute_suspend_floor) is deferred (ROADMAP s9). Best-effort: a
         summarizer/LLM failure raises out and the caller proceeds unfolded."""
-        from apps.rldeck.api.services.autopilot.store.store_compaction import (
-            load_active_context, compact_messages,
-        )
-        from apps.rldeck.api.services.autopilot.context.compaction import estimate_tokens
-        from apps.rldeck.api.services.autopilot.codec import convert_to_llm
+        from agentkern.store_compaction import load_active_context
+        from agentkern.ai_client import compact_messages
+        from agentkern.compaction import estimate_tokens
+        from apps.rldeck.api.services.autopilot_codec import convert_to_llm
 
         opts = options or {}
         threshold = int(opts.get("compact_threshold", 24000))
@@ -859,26 +858,19 @@ class AutopilotManager:
         if not force and current <= threshold:
             return False
 
-        async def _summarize(text):
-            prompt = ("Summarize the following conversation history. Begin "
-                      "your response with a single line 'TITLE: ' followed by a "
-                      "3-5 word title, then a blank line, then the summary. Focus "
-                      "strictly on: 1) the user's original goal 2) decisions "
-                      "made 3) current progress 4) important context "
-                      "discovered.\n\nCONVERSATION:\n" + text)
-            sopts = {"temperature": 0.3, "enable_thinking": False, "max_tokens": 2048}
-            acc = []
-            async for delta in connector.stream_completion_async(
-                    messages=[{"role": "user", "content": prompt}],
-                    tools=None, options=sopts):
-                piece = delta.get("content")
-                if piece:
-                    acc.append(piece)
-            return "".join(acc) or "[summary unavailable]"
-
-        new_msgs = await compact_messages(
-            msgs, _summarize, self._session_id,
-            keep_recent_tokens=keep_recent, keep_head_turns=keep_head)
+        # 193: agentkern sync compact (asyncio.to_thread); summarizer + keep-from
+        # live inside the package. TITLE prompt (081) lost - s9 upstream item.
+        import asyncio as _aio
+        from urllib.parse import urlparse as _up
+        _u = _up(getattr(getattr(connector, "adapter", None), "server_url", "http://127.0.0.1:8080"))
+        model_config = {"host": _u.hostname or "127.0.0.1", "port": _u.port or 8080}
+        _copts = dict(opts)
+        _copts["keep_head_turns"] = keep_head
+        if force:
+            _copts["force_compact_now"] = True
+        new_msgs = await _aio.to_thread(
+            compact_messages, msgs, model_config, _copts, self._session_id,
+            keep_recent_tokens=keep_recent)
         if len(new_msgs) >= len(msgs):
             return False
         self._session_history = convert_to_llm(load_active_context(self._session_id))
@@ -993,35 +985,35 @@ class AutopilotManager:
         context-mutating tool (evict/restore) so the change applies on the NEXT
         LLM round, not next turn, and estimate_tokens/get_context reflect it at
         once. Mirrors maybe_compact_history's post-fold refresh."""
-        from apps.rldeck.api.services.autopilot.store.store_compaction import load_active_context
-        from apps.rldeck.api.services.autopilot.codec import convert_to_llm
+        from agentkern.store_compaction import load_active_context
+        from apps.rldeck.api.services.autopilot_codec import convert_to_llm
         self._session_history = convert_to_llm(load_active_context(self._session_id))
         self._last_prompt_tokens = 0
 
 
     async def _tool_evict_context(self, args: Dict[str, Any]) -> Dict[str, Any]:
-        from apps.rldeck.api.services.autopilot.store.store_files import evict_turns
+        from agentkern.store_files import evict_turns
         turn_ids = args.get("turn_ids") or []
         n = evict_turns(turn_ids, self._session_id, stub=args.get("stub"))
         self._refresh_active_context()
         return {"evicted": n, "turn_ids": turn_ids}
 
     async def _tool_restore_context(self, args: Dict[str, Any]) -> Dict[str, Any]:
-        from apps.rldeck.api.services.autopilot.store.store_files import restore_evicted
+        from agentkern.store_files import restore_evicted
         turn_ids = args.get("turn_ids") or []
         n = restore_evicted(turn_ids, self._session_id)
         self._refresh_active_context()
         return {"restored": n, "turn_ids": turn_ids}
 
     async def _tool_pin_context(self, args: Dict[str, Any]) -> Dict[str, Any]:
-        from apps.rldeck.api.services.autopilot.store.store_files import set_pinned
+        from agentkern.store_files import set_pinned
         turn_ids = args.get("turn_ids") or []
         n = set_pinned(turn_ids, self._session_id, pinned=True)
         self._refresh_active_context()
         return {"pinned": n, "turn_ids": turn_ids}
 
     async def _tool_unpin_context(self, args: Dict[str, Any]) -> Dict[str, Any]:
-        from apps.rldeck.api.services.autopilot.store.store_files import set_pinned
+        from agentkern.store_files import set_pinned
         turn_ids = args.get("turn_ids") or []
         n = set_pinned(turn_ids, self._session_id, pinned=False)
         self._refresh_active_context()
@@ -1030,19 +1022,19 @@ class AutopilotManager:
     async def _tool_recall_turn(self, args: Dict[str, Any]) -> Dict[str, Any]:
         # 089: transient peek - read content by id, NO state change (not restored,
         # not pinned). Enters context only as this tool_result; folds away normally.
-        from apps.rldeck.api.services.autopilot.store.store_files import read_turns
+        from agentkern.store_files import read_turns
         turn_ids = args.get("turn_ids") or []
         rows = read_turns(turn_ids, self._session_id)
         return {"recalled": len(rows), "turns": rows}
 
     def get_context_manifest(self) -> List[Dict[str, Any]]:
         """Public read for GET /api/autopilot/manifest (panel data path)."""
-        from apps.rldeck.api.services.autopilot.store.store_cleanup import context_manifest
+        from agentkern.store_cleanup import context_manifest
         return context_manifest(self._session_id)
 
     def get_summaries(self) -> List[Dict[str, Any]]:
         """Public read for GET /api/autopilot/summaries (Compactions section)."""
-        from apps.rldeck.api.services.autopilot.store.store_cleanup import list_summaries
+        from agentkern.store_cleanup import list_summaries
         return list_summaries(self._session_id)
 
     async def _tool_get_context_status(self, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -1094,7 +1086,7 @@ class AutopilotManager:
         return out
 
     async def _tool_context_manifest(self, args: Dict[str, Any]) -> Dict[str, Any]:
-        from apps.rldeck.api.services.autopilot.store.store_cleanup import context_manifest
+        from agentkern.store_cleanup import context_manifest
         # 124: agent acts only on in-context turns (active/evicted); folded
         # turns are already summarized away. Returning the full folded history
         # dumped ~15k tokens into context on every call (ROADMAP 0.7).
