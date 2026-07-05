@@ -972,3 +972,26 @@ LESSON: a token "problem" settled by MEASUREMENT - schema cost is flat, no whale
 - AGENTCORE_EXTRACTION.md: plan-of-record for extracting the agentic core as a shared package both apps depend on (supersedes the copy-port strategy). API surface DISK-VERIFIED against dev_center_ref/code/. Key findings: the event bus already exists (AgentLoop.subscribe/emit); ref copies have a 1-space indent corruption - port from the live tree.
 - RLDECK_LEARNINGS_FOR_DEVCENTER.md += dup-cleanup section (now the upstream half of the bidirectional merge manifest).
 - AUTOPILOT_PORT_PLAN.md resynced (186); FOLLOWUP_022 redirects Phase 4 -> extraction.
+
+## 2026-07-05 - patches 192-193 (H4: agentkern adoption - purge + swap)
+
+### 192 - H4 double-port purge
+ROOT:   host originals of ephemeral-sweep/size-cap/keep-from/dup-cleanup (126/136/086/087/187) already merged into agentkern H3; both firing = double eviction
+FIX:    deleted from autopilot_manager.py (schema entry, sweeps, append_message hook, keep-from closure+kwarg, dispatch+tool); router /cleanup_dupes kept (thin gate delegate)
+ANCHOR: exact-text blocks + span(start,end); back-to-front deletion
+SMOKE:  4 asserts (schema/EPHEMERAL/size-cap/tool absent), grep count 0
+
+### 193 - fork core -> agentkern swap
+ROOT:   fork (1605L) diverging from agentkern; extraction s6 step 4
+FIX:    import rewrite (store_*->agentkern.*, history->session_store, tokenizer/compaction/agent_types), maybe_compact_history -> sync agentkern compact_messages via asyncio.to_thread (model_config from connector.server_url), codec.py -> services/autopilot_codec.py, fork package deleted
+ANCHOR: module-path MAP longest-first; compact block start/end
+SMOKE:  manager constructs TF-free; live server 200s on manifest/summaries/history_ui/compact; Testsession loads (93 msgs)
+GOTCHA: codec had a RELATIVE import the MAP missed; compact_messages lives in agentkern.ai_client NOT store_compaction; upstream list_sessions returns dicts (fork: strings) -> host unwraps; agentkern db_path needed AGENTKERN_DB_PATH override (main.py sets it - pre-restart server wrote a stray 'default' session + .craftwerk/session_store.db)
+LESSON: an API-shape change upstream (str->dict) crashes the FRONTEND, not the backend - re-verify every consumer of an upstreamed symbol, not just the import
+
+### NOT done (deliberate)
+- 194 hygiene service (sweeps/size-cap via AgentLoop instance, EPHEMERAL set extension) -> ROADMAP s8 Phase 4; SWEEPS CURRENTLY OFF
+- 195 registry adoption + TOOL_SCHEMAS delete + propose-staging verify -> Phase 4
+- harness inherit (H4 step 5) -> s8
+- TITLE-prompt (081) + async summarizer lost in sync compact -> s9 upstream items
+- live agent-turn end-to-end verify -> next session first task

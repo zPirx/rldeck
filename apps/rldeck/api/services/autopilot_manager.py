@@ -672,7 +672,7 @@ class AutopilotManager:
     def _restore_from_store(self) -> None:
         """On boot, resume the most-recent stored session (or 'default')."""
         try:
-            sessions = _store_list_sessions()
+            sessions = [s["session_id"] for s in _store_list_sessions()]
             self._session_id = sessions[0] if sessions else "default"
             if sessions:
                 from agentkern.store_compaction import load_active_context as _lac
@@ -693,7 +693,7 @@ class AutopilotManager:
 
     def list_store_sessions(self) -> List[str]:
         try:
-            return _store_list_sessions()
+            return [s["session_id"] for s in _store_list_sessions()]
         except Exception:
             return []
 
