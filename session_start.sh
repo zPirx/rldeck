@@ -55,6 +55,8 @@ fi
 echo
 
 echo "############ PHASE 3 - VERIFY ############"
+S11LOG="$(mktemp /tmp/s11_rldeck_XXXX.log)"
+exec > >(tee "$S11LOG") 2>&1
 echo "=== GIT ==="; git log --oneline -3; echo
 
 echo "=== BATON (expect exactly ONE docs/FOLLOWUP_*.md) ==="
@@ -93,12 +95,7 @@ for f in docs/ROADMAP_V2.md docs/READ_FIRST_CLAUDE.md docs/USER_TODO.md \
 done
 echo
 
-echo "=== LINT BASELINE (report only, NOT gated) ==="
-if command -v ruff >/dev/null 2>&1; then echo "  ruff:  $(ruff check src apps 2>/dev/null | grep -m1 Found || echo clean)"
-else echo "  ruff:  not installed in this env (pip install ruff)"; fi
-if command -v black >/dev/null 2>&1; then echo "  black: $(black --check . 2>&1 | tail -1)"
-else echo "  black: not installed"; fi
-echo
+# LINT moved to ./lint.sh (198) - full-tree black/ruff made every checkout slow.
 
 echo "=== TF-FREE IMPORT ASSERTS (cheap verify) ==="
 "$PY" - <<'PYEOF'
@@ -180,3 +177,18 @@ else echo "  -- no cargo on PATH; skipping rust --"; fi
 echo
 
 echo ">> Step-zero complete. Read the docs/FOLLOWUP_*.md baton for frontier + greps."
+
+echo ""
+echo "############ SUMMARY ############"
+sleep 0.3
+NOK=$(grep -c "^  OK " "$S11LOG" || true)
+NBAD=$(grep -c "^  !! " "$S11LOG" || true)
+NMISS=$(grep -c "^  ?? " "$S11LOG" || true)
+echo "  OK: $NOK   !!: $NBAD   ??: $NMISS"
+if [ "$NBAD" -eq 0 ] && [ "$NMISS" -eq 0 ]; then
+  echo "✅ ALL GREEN - proceed with the baton frontier."
+else
+  echo "❌ ATTENTION - copy from here down and paste to the assistant:"
+  grep -E "^  (!!|\?\?) " "$S11LOG"
+fi
+rm -f "$S11LOG"
