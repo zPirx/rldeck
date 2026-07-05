@@ -73,10 +73,10 @@ for f in docs/ROADMAP_V2.md docs/READ_FIRST_CLAUDE.md docs/USER_TODO.md \
   patches/README_patches.md \
   src/config/schema.py src/utils/metadata_manager.py src/utils/conflict_evaluator.py \
   src/services/llm/llm_connector.py apps/rldeck/api/services/autopilot_manager.py \
-  apps/rldeck/api/services/autopilot/agent_types.py \
-  apps/rldeck/api/services/autopilot/codec.py \
-  apps/rldeck/api/services/autopilot/store/store_db.py \
-  apps/rldeck/api/services/autopilot/store/history.py \
+  apps/rldeck/api/services/autopilot_codec.py \
+  "$HOME/Progs/craftwerk/agentkern/store_db.py" \
+  "$HOME/Progs/craftwerk/agentkern/session_store.py" \
+  "$HOME/Progs/craftwerk/agentkern/ai_client.py" \
   apps/rldeck/api/routers/autopilot.py \
   pyproject.toml \
   src/core/component_registry.py src/core/preset_manager.py \
@@ -121,14 +121,16 @@ if apm:
     (ok if AM and hasattr(AM, "execute_tool") else bad)("AutopilotManager.execute_tool present (the ONE gate)")
     (ok if getattr(apm, "TOOL_SCHEMAS", None) else bad)("TOOL_SCHEMAS present")
 # --- autopilot spine (patches 020-024) ---
-at  = imp("apps.rldeck.api.services.autopilot.agent_types")
-(ok if at and all(hasattr(at,n) for n in ("UserMessage","AssistantMessage","ToolResultMessage","ToolCall")) else bad)("autopilot.agent_types dataclasses present")
-cdc = imp("apps.rldeck.api.services.autopilot.codec")
-(ok if cdc and hasattr(cdc,"convert_to_llm") and hasattr(cdc,"from_llm_dict") else bad)("autopilot.codec convert_to_llm/from_llm_dict present")
-sdb = imp("apps.rldeck.api.services.autopilot.store.store_db")
-(ok if sdb and hasattr(sdb,"connect") and hasattr(sdb,"db_path") else bad)("autopilot.store.store_db connect/db_path present")
-hst = imp("apps.rldeck.api.services.autopilot.store.history")
-(ok if hst and all(hasattr(hst,n) for n in ("save_turns","load_turns","rename_session","list_sessions")) else bad)("autopilot.store.history save/load/rename/list present")
+at  = imp("agentkern.agent_types")
+(ok if at and all(hasattr(at,n) for n in ("UserMessage","AssistantMessage","ToolResultMessage","ToolCall")) else bad)("agentkern.agent_types dataclasses present")
+cdc = imp("apps.rldeck.api.services.autopilot_codec")
+(ok if cdc and hasattr(cdc,"convert_to_llm") and hasattr(cdc,"from_llm_dict") else bad)("autopilot_codec convert_to_llm/from_llm_dict present (H4 relocation)")
+sdb = imp("agentkern.store_db")
+(ok if sdb and hasattr(sdb,"connect") and hasattr(sdb,"db_path") else bad)("agentkern.store_db connect/db_path present")
+sst = imp("agentkern.session_store")
+(ok if sst and all(hasattr(sst,n) for n in ("save_turns","load_turns","rename_session","list_sessions")) else bad)("agentkern.session_store save/load/rename/list present")
+cmp_ = imp("agentkern.store_compaction")
+(ok if cmp_ and hasattr(cmp_,"load_active_context") and hasattr(cmp_,"history_ui") else bad)("agentkern.store_compaction load_active_context/history_ui present")
 if AM:
     (ok if all(hasattr(AM,n) for n in ("save_current_session_as","load_store_session","list_store_sessions")) else bad)("AutopilotManager spine session methods present")
 (bad if "tensorflow" in sys.modules else ok)("no TensorFlow imported (cheap verify held)")
