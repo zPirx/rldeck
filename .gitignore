@@ -132,3 +132,6 @@ legacy/
 
 # export tool state
 .exporter_id
+
+# working state - never tracked
+/docs/
