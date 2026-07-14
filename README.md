@@ -18,63 +18,73 @@ The thesis in one line: a training run is raw material and the product is
 knowledge. Hours of compute produce gigabytes of episodes, and the value is
 the small set of facts a human or an agent can act on afterwards.
 
-## Algorithms and training
+## Algorithms
 
-Five algorithms ship today: DDQN with prioritized replay, Rainbow, PPO,
-MADDPG and QMIX. They cover off-policy, on-policy and multi-agent training.
-The training stack adds curriculum learning with promotion and demotion
-between stages, adaptive reward shaping, parallel environment collection,
-checkpointing with resume-or-finetune and video capture of episodes.
+| Algorithm  | Type                            | Agents | Highlights                              |
+|------------|---------------------------------|--------|-----------------------------------------|
+| DDQN + PER | off-policy, value-based         | single | double Q-targets, prioritized replay    |
+| Rainbow    | off-policy, value-based         | single | dueling, noisy nets, C51 distributional |
+| PPO        | on-policy, policy-gradient      | single | clipped policy optimization             |
+| MADDPG     | off-policy, actor-critic        | multi  | centralized critic, decentralized actors|
+| QMIX       | off-policy, value factorization | multi  | monotonic mixing network                |
 
-Runs are configured through presets. A resolved run configuration exposes 49
-parameters, from grid size and perception type down to replay buffer,
-curriculum stages, parallelism and mixed precision. Parameters can be tuned
-live: the trainer listens on an IPC channel while training, and both the UI
-and the autopilot change hyperparameters mid-run without stopping it.
+## Training features
+
+- Curriculum learning with promotion and demotion between stages
+- Adaptive reward shaping during training
+- Parallel environment collection (vectorized Rust envs)
+- Live hyperparameter tuning over IPC while a run is active, by UI or agent
+- Checkpointing with resume-or-finetune, lineage tracked per run
+- Video capture of episodes, interim and final summaries
+- Deterministic runs: one seed spans Python, Rust and TensorFlow
+- 49 resolved parameters per run - full list in
+  [reference/settings.md](reference/settings.md)
 
 ## Modularity
 
-Every building block registers by string id in one of seven registries:
-environments, agents, algorithms, rules, rulesets, feature extractors and
-models. A new algorithm is a class with a `get_name()` that registers
-itself, and the dynamic loader picks it up. Six perception extractors (body,
-food, danger and opponent sensors, grid-as-image, attention input) and five
-network builders (feedforward, attention, MARL actor and critic, QMIX) plug
-together through the preset, so new combinations need configuration, not
-code. The rule and ruleset registries exist for composable game mechanics;
-today snake_v1 is the one registered ruleset and the rule catalogue is a
-roadmap item.
+Every building block registers by string id and is selected by the preset,
+so new combinations need configuration, not code. A new algorithm is a class
+with a `get_name()` that registers itself; the dynamic loader picks it up.
+
+| Registry          | Registered today                                        |
+|-------------------|---------------------------------------------------------|
+| ALGORITHM         | ddqn_per, rainbow, ppo, maddpg, qmix                    |
+| MODEL             | feedforward, attention, marl_actor, marl_critic, qmix   |
+| FEATURE_EXTRACTOR | body, food, danger, opponent sensors; grid-as-image; attention input |
+| ENVIRONMENT       | grid_world_v1, rust_snake_v1                            |
+| RULESET           | snake_v1                                                |
+| RULE              | food_spawner (full catalogue: roadmap phase 7)          |
+| AGENT             | one wrapper per algorithm family                        |
 
 ## The autopilot
 
-The agent operates the deck through 28 tools behind one gate: run control
-(start, stop, resume-or-finetune), preset editing, run queries and
-comparison, live hyperparameter tuning and interim summaries. It manages its
-own context with evict, restore, pin and manifest tools, backed by the
-agentkern engine with compaction and a token budget gauge. Consequential
-actions pass confirmation gates, and its sessions survive restarts.
+28 tools behind one gate, with confirmation gates on consequential actions
+and sessions that survive restarts. Context management is served by the
+agentkern engine (compaction, eviction, token budget).
 
-## Upcoming
+| Group        | Tools                                                              |
+|--------------|--------------------------------------------------------------------|
+| Run control  | start_run, stop_run, resume_or_finetune_run, delete_run            |
+| Live tuning  | update_live_hyperparameter, request_interim_summary                |
+| Run queries  | find_training_runs, get_run_details, get_run_summary, compare_training_runs, get_status, get_training_log, get_event_log |
+| Presets      | list_presets, get_preset, create_preset, delete_preset, list_parameters, update_parameter |
+| Context      | evict, restore, pin, unpin, recall_turn, get_context_status, context_manifest |
+| Self         | get_system_prompt, update_system_prompt                            |
 
-The near-term work finishes the agentkern adoption: a context hygiene
-service, a tool registry that generates the tool schemas from one source and
-a contract seam that pins the engine's shapes across its two host apps.
+## Roadmap
 
-After that comes the Experiment Intelligence layer, the defined heart of the
-product. Every finished run gets a versioned analysis pipeline whose results
-land in a run-features table, so "what did raising the learning rate do
-across everything I tried" becomes a query. An analysis service serves a
-human panel and the agent through identical calls. Findings live in a
-knowledge base with provenance and confidence, failures cluster into
-signatures and watchdogs monitor running trainings with change-point
-detection, waking the agent only when something happens. The ceiling is the
-active experimentation loop: the agent forms a hypothesis, proposes the next
-run, analyzes the result and updates its knowledge, with a human approving
-every structural step.
+Extracted from the working roadmap and synced by hand.
 
-Further out: a rule catalogue for composable game mechanics (obstacles,
-portals, fog of war, energy budgets), hyperparameter search with ASHA, PBT
-and Bayesian optimization, and new gamemodes beyond the grid.
+| Phase | Delivers | Status |
+|-------|----------|--------|
+| Engine adoption | context hygiene service, tool registry with one schema source, cross-host contract seam | in progress |
+| Analysis | run-features table, versioned run-end analysis pipeline, one analysis service serving panel and agent, gated cross-run battery with variance guard | planned |
+| Security | path-jail sandbox, secret redaction, append-only action log, governed skills | planned |
+| Knowledge and reaction | findings KB with provenance and confidence, failure clustering, text retrieval, change-point watchdogs, gated early-stop and live retune | planned |
+| Human loop and experimentation | approvals queue, deferred notes, run-bound sessions, hypothesis register, agent-proposed runs | planned |
+| Rulesets | composable rule catalogue: obstacles, portals, fog of war, energy | planned |
+| Hyperparameter search | ASHA/Hyperband early-kill, PBT over live IPC, Bayesian optimization warm-started by a tabular ranker | planned |
+| Gamemodes | non-grid games with new observation and action spaces | planned |
 
 ## Install
 
@@ -94,6 +104,11 @@ cd frontend && npm install && cd ..
 `start.sh` launches the backend on :8000 and the frontend on :5173. The
 autopilot expects a llama.cpp server, which the backend manages as a
 subprocess.
+
+## Documentation
+
+- [reference/settings.md](reference/settings.md) - all run parameters,
+  generated from the config schema
 
 ## Workflow
 
