@@ -42,9 +42,10 @@ the small set of facts a human or an agent can act on afterwards.
 
 ## Modularity
 
-Every building block registers by string id and is selected by the preset,
-so new combinations need configuration, not code. A new algorithm is a class
-with a `get_name()` that registers itself; the dynamic loader picks it up.
+Every building block registers by string id and the preset selects which
+ones a run uses, so a new combination is a preset edit. A new algorithm is a
+class with a `get_name()` that registers itself; the dynamic loader picks it
+up.
 
 | Registry          | Registered today                                        |
 |-------------------|---------------------------------------------------------|
@@ -58,9 +59,9 @@ with a `get_name()` that registers itself; the dynamic loader picks it up.
 
 ## The autopilot
 
-28 tools behind one gate, with confirmation gates on consequential actions
-and sessions that survive restarts. Context management is served by the
-agentkern engine (compaction, eviction, token budget).
+28 tools behind one gate. Consequential actions pass a confirmation gate.
+Context management is served by the agentkern engine (compaction, eviction,
+token budget).
 
 | Group        | Tools                                                              |
 |--------------|--------------------------------------------------------------------|
@@ -75,16 +76,43 @@ agentkern engine (compaction, eviction, token budget).
 
 Extracted from the working roadmap and synced by hand.
 
-| Phase | Delivers | Status |
-|-------|----------|--------|
-| Engine adoption | context hygiene service, tool registry with one schema source, cross-host contract seam | in progress |
-| Analysis | run-features table, versioned run-end analysis pipeline, one analysis service serving panel and agent, gated cross-run battery with variance guard | planned |
-| Security | path-jail sandbox, secret redaction, append-only action log, governed skills | planned |
-| Knowledge and reaction | findings KB with provenance and confidence, failure clustering, text retrieval, change-point watchdogs, gated early-stop and live retune | planned |
-| Human loop and experimentation | approvals queue, deferred notes, run-bound sessions, hypothesis register, agent-proposed runs | planned |
-| Rulesets | composable rule catalogue: obstacles, portals, fog of war, energy | planned |
-| Hyperparameter search | ASHA/Hyperband early-kill, PBT over live IPC, Bayesian optimization warm-started by a tabular ranker | planned |
-| Gamemodes | non-grid games with new observation and action spaces | planned |
+**Now: engine adoption**
+- Context hygiene service - the agent sweeps its own context
+- Tool registry - one source generates every tool schema
+- Contract seam - pins the engine's shapes across both host apps
+
+**Next: analysis**
+- run-features table - every run becomes one queryable row
+- Versioned analysis pipeline at run-end, re-runnable over old runs
+- One analysis service, two clients - panel and agent get the same calls
+- Cross-run battery - ablation, correlation, parameter impact, variance guard
+
+**Security**
+- Path jail for write tools
+- Secret redaction at the boundary
+- Append-only action log
+- Governed skills
+
+**Knowledge and reaction**
+- Findings KB - facts about runs, with provenance and confidence
+- Failure clustering - the Nth crash gets matched against the previous ones
+- Watchdogs - change-point detection in the metrics path wakes the agent
+- Early stop - kill a diverging run before it burns the GPU hours
+
+**Human loop and experimentation**
+- Approvals queue - the agent proposes, the human enacts
+- Deferred notes - leave an instruction for the next run
+- Run-bound chat sessions
+- Hypothesis register - the agent designs the next run, launch stays gated
+
+**Rulesets**
+- Composable game mechanics - obstacles, portals, fog of war, energy
+
+**Hyperparameter search**
+- ASHA early-kill, PBT mid-run evolution, BO warm-started by a tabular ranker
+
+**Gamemodes**
+- Non-grid games with new observation and action spaces
 
 ## Install
 
