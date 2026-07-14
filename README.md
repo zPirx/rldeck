@@ -74,45 +74,24 @@ token budget).
 
 ## Roadmap
 
-Extracted from the working roadmap and synced by hand.
+Extracted from the working roadmap, synced by hand.
 
-**Now: engine adoption**
-- Context hygiene service - the agent sweeps its own context
-- Tool registry - one source generates every tool schema
-- Contract seam - pins the engine's shapes across both host apps
-
-**Next: analysis**
-- run-features table - every run becomes one queryable row
-- Versioned analysis pipeline at run-end, re-runnable over old runs
-- One analysis service, two clients - panel and agent get the same calls
-- Cross-run battery - ablation, correlation, parameter impact, variance guard
-
-**Security**
-- Path jail for write tools
-- Secret redaction at the boundary
-- Append-only action log
-- Governed skills
-
-**Knowledge and reaction**
-- Findings KB - facts about runs, with provenance and confidence
-- Failure clustering - the Nth crash gets matched against the previous ones
-- Watchdogs - change-point detection in the metrics path wakes the agent
-- Early stop - kill a diverging run before it burns the GPU hours
-
-**Human loop and experimentation**
-- Approvals queue - the agent proposes, the human enacts
-- Deferred notes - leave an instruction for the next run
-- Run-bound chat sessions
-- Hypothesis register - the agent designs the next run, launch stays gated
-
-**Rulesets**
-- Composable game mechanics - obstacles, portals, fog of war, energy
-
-**Hyperparameter search**
-- ASHA early-kill, PBT mid-run evolution, BO warm-started by a tabular ranker
-
-**Gamemodes**
-- Non-grid games with new observation and action spaces
+- Full [agentkern](https://github.com/zPirx/craftwerk) adoption: context
+  hygiene service, tool registry, contract seam
+- run-features table + versioned run-end analysis pipeline
+- Analysis panel + analysis tools for the agent
+- Cross-run analysis: ablation, correlation, parameter impact
+- Sandbox: path jail, secret redaction, action log
+- Findings knowledge base + failure clustering
+- Watchdogs: change-point detection, early kill (watchdog-actuated)
+- Approvals queue + deferred notes for the next run
+- Hypothesis register + LLMPresetGenerator wiring
+- Hyperparameter search: ASHA, PBT, BO
+- TabFM ranker integration
+- New rulesets: obstacles, portals, fog of war, energy
+- New gamemodes: Tron, Pacman
+- Non-grid games (CartPole)
+- Skill store for the agent
 
 ## Install
 
