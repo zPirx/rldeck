@@ -179,6 +179,20 @@ echo
 echo ">> Step-zero complete. Read the docs/FOLLOWUP_*.md baton for frontier + greps."
 
 echo ""
+echo "=== WERKGUIDE MERGE STAMP ==="
+WERKGUIDE="$HOME/Progs/werkguide"
+RF="docs/READ_FIRST.md"
+STAMP=$(grep -om1 "MERGED by werkguide [0-9a-f]*" "$RF" 2>/dev/null | awk '{ print $NF }')
+CUR=$(git -C "$WERKGUIDE" rev-parse --short HEAD 2>/dev/null)
+if [ -z "$STAMP" ]; then
+  echo "  !!  READ_FIRST.md not merge-stamped - pre-werkguide file; re-merge owed"
+elif [ "$STAMP" = "$CUR" ]; then
+  echo "  OK  merge current ($CUR)"
+else
+  echo "  !!  stale merge ($STAMP vs $CUR) - python $WERKGUIDE/werkguide.py merge ~/Progs/rldeck"
+fi
+echo
+
 echo "############ SUMMARY ############"
 sleep 0.3
 NOK=$(grep -c "^  OK " "$S11LOG" || true)
