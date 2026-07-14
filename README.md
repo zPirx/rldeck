@@ -60,7 +60,7 @@ up.
 ## The autopilot
 
 28 tools behind one gate. Consequential actions pass a confirmation gate.
-Context management is served by the agentkern engine (compaction, eviction,
+Context management is served by the [agentkern](https://github.com/zPirx/craftwerk) engine (compaction, eviction,
 token budget).
 
 | Group        | Tools                                                              |
