@@ -129,3 +129,6 @@ apps/rldeck/ui/assets/
 workspace/
 legacy/
 .craftwerk/
+
+# export tool state
+.exporter_id
