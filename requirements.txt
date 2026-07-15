@@ -32,6 +32,4 @@ textual[dev]
 textual-plotext>=0.4.1
 textual-image
 textual-spinbox
-pyqtgraph~=0.13.3
-PyQt6>=6.7.0
 setuptools

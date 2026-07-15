@@ -135,3 +135,5 @@ legacy/
 
 # working state - never tracked
 /docs/
+/tools/
+/patches/
