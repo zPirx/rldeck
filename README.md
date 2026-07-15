@@ -134,3 +134,16 @@ tested. The workflow I follow is documented in full at
 https://github.com/zPirx/werkguide so the reader has a transparent view of
 the process. Full policy:
 https://github.com/zPirx/werkguide/blob/main/AI_POLICY.md
+
+## License
+
+AGPL-3.0-only, see [LICENSE](LICENSE).
+
+Copyright (C) 2026 zPirx.
+
+Section 13 is the operative clause. rldeck is a network service. If you run a
+modified version and let other people reach it over a network, you must offer
+them the source of your modifications.
+
+Commercial licensing: a license without the AGPL terms is available. Write to
+zpirx.dev@proton.me.

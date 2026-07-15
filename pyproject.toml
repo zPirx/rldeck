@@ -3,6 +3,9 @@
 [project]
 name = "grid_world_v1"
 version = "1.0.0"
+license = "AGPL-3.0-only"
+license-files = ["LICENSE"]
+authors = [{name = "zPirx", email = "zpirx.dev@proton.me"}]
 # Core dependencies required for the application to run (CPU by default).
 dependencies = [
     "tensorflow",
