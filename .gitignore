@@ -134,6 +134,6 @@ legacy/
 .exporter_id
 
 # working state - never tracked
-/docs/
+/werk/
 /tools/
 /patches/
