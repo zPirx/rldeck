@@ -23,7 +23,7 @@ ini_spacing = normal
 werk = werk
 # ---- layers : which rule files merge into READ_FIRST ----------
 #   plus-joined list, e.g. core+findings-core+commands
-layers = core+findings-core+python+react
+layers = frame+formats+walks+findings-delivery+findings-anchoring+findings-probes+findings-git+findings-state+findings-workflow+python+react
 # ---- model : per-LLM entry filter (empty = all entries) -------
 model = claude
 # ---- notes_file : the model notebook filename -----------------
