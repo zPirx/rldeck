@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # start.sh - launch rldeck for development.
-#   conda env rldeck_gpu -> backend (uvicorn :8000) -> wait-for-ready -> frontend (vite)
+#   uv env .venv -> backend (uvicorn :8000) -> wait-for-ready -> frontend (vite)
 #   Backend + frontend run as a SPLIT VIEW via tmux inside one Konsole window.
 #   Falls back to separate Konsole windows if tmux is absent (or pass --tabs).
 #   Paths are relative to this script, so the folder can be moved.
@@ -15,7 +15,7 @@
 #   --skip-frontend  backend only.
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ENV_NAME="rldeck_gpu"
+VENV="$ROOT/.venv"
 BACKEND_PORT=8000
 HEALTH_URL="http://localhost:${BACKEND_PORT}/api/train/status"
 SESSION="rldeck"
@@ -80,9 +80,9 @@ elif $GPU_TUNE; then
 else
   echo ">> GPU tune skipped (--no-gpu-tune)."
 fi
-# Commands each pane runs. The conda hook is made explicit (\$ stays literal here,
-# expands inside the pane shell); $ROOT/$RELOAD expand NOW in the launcher.
-ACT="eval \"\$(conda shell.bash hook)\" && conda activate $ENV_NAME"
+# Commands each pane runs; $ROOT, $VENV and $RELOAD expand now in the launcher.
+# cuda_env.sh puts the CUDA libraries from .venv on LD_LIBRARY_PATH for TensorFlow.
+ACT="source \"$VENV/bin/activate\" && source \"$ROOT/tools/cuda_env.sh\""
 BACKEND_CMD="$ACT && export TF_CPP_MIN_LOG_LEVEL=2 && cd \"$ROOT\" && { echo '--- GPU Check ---'; python -c 'import tensorflow as tf; print(\"Devices found:\", tf.config.list_physical_devices(\"GPU\"))' || echo '(GPU check failed - continuing)'; echo '-----------------'; } && echo '[backend] uvicorn :$BACKEND_PORT reload=${RELOAD:-off}' && python -m uvicorn apps.rldeck.api.main:app --port $BACKEND_PORT $RELOAD"
 FRONTEND_CMD="cd \"$ROOT/frontend\" && echo '[frontend] waiting for backend health...' && until curl -s \"$HEALTH_URL\" >/dev/null 2>&1; do sleep 0.5; done && echo '[frontend] backend up - starting vite' && npm run dev"
 if [ "$LAYOUT" = "tmux" ] && command -v tmux >/dev/null 2>&1; then

@@ -2,31 +2,24 @@
 # session_start.sh - rldeck checkout hygiene. Three gated phases:
 #   1) GIT   2) CLEAN docs/.bak   3) VERIFY (paths + ROADMAP s11 reconcile)
 # Cheap-verify (ROADMAP 0.6): NO TensorFlow, NO GPU, NO training, NO full pytest.
-# Resolves root via git toplevel. ACTIVATES conda env rldeck_gpu (ruff/black/python
-# live there) and LEAVES IT ACTIVE; never deactivates.
+# Resolves root via git toplevel. Runs python, ruff and black from the uv env .venv.
 set -u
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$ROOT" || { echo "not a git repo"; exit 1; }
 
-# Activate the dev env so ruff/black/python resolve; leave it on (do not deactivate).
-set +u
-if command -v conda >/dev/null 2>&1; then
-  CB="$(conda info --base 2>/dev/null)"
-  [ -n "$CB" ] && [ -f "$CB/etc/profile.d/conda.sh" ] && . "$CB/etc/profile.d/conda.sh"
-  if conda activate rldeck_gpu 2>/dev/null; then echo ">> activated conda env: rldeck_gpu"
-  else echo "   !! could not activate rldeck_gpu (continuing with: ${CONDA_DEFAULT_ENV:-none})"; fi
+# The dev env is the uv env .venv; python, ruff and black live there.
+if [ -x "$ROOT/.venv/bin/python" ]; then
+  export PATH="$ROOT/.venv/bin:$PATH"; echo ">> using uv env: .venv"
 else
-  echo "   !! conda not on PATH - using current python/ruff"
+  echo "   !! no .venv - run: uv sync"
 fi
-set -u
 
 PY="$(command -v python || command -v python3)"
 ARG_MSG="${1:-}"
 pause() { read -rp "$1 [y/N] " a; [ "$a" = "y" ] || [ "$a" = "Y" ]; }
 
 echo "############ PHASE 1 - GIT ############"
-echo ">> conda env: ${CONDA_DEFAULT_ENV:-<none>} (expected: rldeck_gpu)"
-[ "${CONDA_DEFAULT_ENV:-}" = "rldeck_gpu" ] || echo "   !! rldeck_gpu not active - activate before building"
+echo ">> python: $PY"
 git status -sb; echo
 DIRTY=$(git status --porcelain | wc -l)
 if [ "$DIRTY" -eq 0 ]; then
@@ -76,9 +69,6 @@ for f in docs/ROADMAP_V3.md docs/READ_FIRST.md docs/USER_TODO.md \
   src/config/schema.py src/utils/metadata_manager.py src/utils/conflict_evaluator.py \
   src/services/llm/llm_connector.py apps/rldeck/api/services/autopilot_manager.py \
   apps/rldeck/api/services/autopilot_codec.py \
-  "$HOME/Progs/craftwerk/agentkern/store_db.py" \
-  "$HOME/Progs/craftwerk/agentkern/session_store.py" \
-  "$HOME/Progs/craftwerk/agentkern/ai_client.py" \
   apps/rldeck/api/routers/autopilot.py \
   pyproject.toml \
   src/core/component_registry.py src/core/preset_manager.py \

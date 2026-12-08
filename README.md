@@ -90,18 +90,31 @@ Extracted from the working roadmap, synced by hand.
 
 ## Install
 
-Requires Python 3.11+, Rust (for the engine), node and a CUDA-capable GPU
-for TensorFlow training.
+Requires Python 3.12, Rust (cargo) and node. Training runs on the CPU; an
+NVIDIA GPU with its driver makes it much faster.
+
+With [uv](https://docs.astral.sh/uv/):
 
 ```
 git clone https://github.com/zPirx/rldeck.git
 cd rldeck
-python -m venv venv && source venv/bin/activate
-pip install -r requirements.txt -r requirements-dev.txt
-maturin develop --release
+uv sync                  # CPU
+uv sync --extra gpu      # NVIDIA GPU, pulls CUDA from PyPI
 cd frontend && npm install && cd ..
 ./start.sh
 ```
+
+`uv sync` also compiles the Rust engine. With pip instead:
+
+```
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt     # the exact versions of uv.lock
+pip install -e ".[gpu]"             # or: pip install -e .
+```
+
+TensorFlow 2.16.1 does not find the CUDA libraries pip installs by itself.
+`start.sh` sources `tools/cuda_env.sh`, which puts them on
+`LD_LIBRARY_PATH`; source it yourself when you train outside `start.sh`.
 
 `start.sh` launches the backend on :8000 and the frontend on :5173. The
 autopilot expects a llama.cpp server, which the backend manages as a

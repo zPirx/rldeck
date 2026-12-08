@@ -6,24 +6,43 @@ version = "1.0.0"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{name = "zPirx", email = "zpirx.dev@proton.me"}]
-# Core dependencies required for the application to run (CPU by default).
+requires-python = ">=3.11,<3.13"
 dependencies = [
-    "tensorflow",
-    "tensorflow-probability",
-    "pydantic",
-    "textual",
-    "textual-plotext",
-    # Use the correct, modern library for image display.
-    "textual-image",
-    "textual-spinbox",
-    "pyyaml",
-    "numpy",
-    "pygame",
-    "absl-py",
-    "imageio[ffmpeg]",
-    "tqdm",
-    "httpx"
+    "tensorflow==2.16.1",
+    "tensorflow-probability[tf]==0.24.0",
+    "tf-keras>=2.16,<2.17",
+    "keras==3.14.1",
+    "numpy==1.26.4",
+    "tensorboard>=2.16,<2.17",
+    "pydantic>=2.7.1",
+    "pyyaml>=6.0.1",
+    "pygame-ce>=2.5.0",
+    "gymnasium>=0.29.1",
+    "absl-py>=2.1.0",
+    "imageio[ffmpeg]~=2.34.0",
+    "tqdm>=4.66.4",
+    "httpx>=0.28.1",
+    "fastapi>=0.111.0",
+    "uvicorn[standard]",
+    "websockets",
+    "python-multipart",
+    "psutil",
+    "markdown-it-py",
+    "pygments",
+    "agentkern>=0.1.0",
 ]
+
+[project.optional-dependencies]
+# NVIDIA GPU: pulls CUDA and cuDNN from PyPI, so only the driver is needed.
+gpu = ["tensorflow[and-cuda]==2.16.1"]
+
+[dependency-groups]
+dev = ["pytest>=8.2.0", "pytest-asyncio>=0.23.6", "black>=24.4.2", "ruff>=0.4.4", "pre-commit>=3.7.0"]
+tui = ["textual[dev]", "textual-plotext>=0.4.1", "textual-image", "textual-spinbox", "setuptools"]
+
+[tool.uv]
+# uv sync builds the Rust engine through maturin; rebuild it when its sources change.
+cache-keys = [{file = "pyproject.toml"}, {file = "rldeck_engine/Cargo.toml"}, {file = "rldeck_engine/src/**/*.rs"}]
 
 # Configuration for Black (code formatter)
 [tool.black]
