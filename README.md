@@ -124,16 +124,6 @@ workflow: every change ships as a dry-run-gated patch, every session starts
 with a reconcile script that asserts the project's claimed state against
 disk and every session ends with a handoff note.
 
-## AI use
-
-This code is AI-drafted but human-directed and human-verified from the
-concept phase through every single step, including testing and checking the
-code comments. No agent tools like Claude Code or Codex are involved. Every
-step is executed manually by me and every result is checked and thoroughly
-tested. The workflow I follow is documented in full at
-https://github.com/zPirx/werkguide so the reader has a transparent view of
-the process. Full policy:
-https://github.com/zPirx/werkguide/blob/main/AI_POLICY.md
 
 ## License
 
