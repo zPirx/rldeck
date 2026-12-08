@@ -7,16 +7,11 @@ learning agents, streams them live and turns finished runs into knowledge.
 
 ## What it is
 
-rldeck trains RL agents on grid games, renders training live in a browser UI
-and keeps every run queryable. A Python backend (FastAPI) owns the training
-stack, a React frontend projects it and a Rust engine (PyO3) runs the
-environments at speed. One seed reproduces a run deterministically across
-Python, Rust and TensorFlow. A local llama.cpp model drives an autopilot
-agent that operates the deck through the same tools a human clicks.
+rldeck is a workbench for training reinforcement learning agents on grid games, starting with Snake. You start a training run in the browser, watch the agent learn live and later compare it with earlier runs, since rldeck stores the results of each run and lets you search them.
 
-The thesis in one line: a training run is raw material and the product is
-knowledge. Hours of compute produce gigabytes of episodes, and the value is
-the small set of facts a human or an agent can act on afterwards.
+An integrated agent on a local llama.cpp model works alongside you. It reviews the results while training is still running and adjusts the hyperparameters live, using the same tools as the browser interface.
+
+The training runs in a Python backend built on FastAPI and TensorFlow, with DDQN, Rainbow and PPO. The Snake environment is written in Rust (`rldeck_engine/`) and connected through PyO3, so many games can run in parallel. One seed reproduces a run exactly across Python, Rust and TensorFlow. A two-player Snake with MADDPG and QMIX is built and still being tested.
 
 ## Algorithms
 
@@ -25,8 +20,8 @@ the small set of facts a human or an agent can act on afterwards.
 | DDQN + PER | off-policy, value-based         | single | double Q-targets, prioritized replay    |
 | Rainbow    | off-policy, value-based         | single | dueling, noisy nets, C51 distributional |
 | PPO        | on-policy, policy-gradient      | single | clipped policy optimization             |
-| MADDPG     | off-policy, actor-critic        | multi  | centralized critic, decentralized actors|
-| QMIX       | off-policy, value factorization | multi  | monotonic mixing network                |
+| MADDPG     | off-policy, actor-critic        | multi, experimental  | centralized critic, decentralized actors|
+| QMIX       | off-policy, value factorization | multi, experimental  | monotonic mixing network                |
 
 ## Training features
 
@@ -127,16 +122,7 @@ disk and every session ends with a handoff note.
 
 ## License
 
-AGPL-3.0-only, see [LICENSE](LICENSE).
-
-Copyright (C) 2026 zPirx.
-
-Section 13 is the operative clause. rldeck is a network service. If you run a
-modified version and let other people reach it over a network, you must offer
-them the source of your modifications.
-
-Commercial licensing: a license without the AGPL terms is available. Write to
-zpirx.dev@proton.me.
+MIT, see [LICENSE](LICENSE).
 
 ## AI policy
 
