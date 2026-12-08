@@ -5,13 +5,13 @@
 #   Falls back to separate Konsole windows if tmux is absent (or pass --tabs).
 #   Paths are relative to this script, so the folder can be moved.
 #   Backend pane quiets TF noise and logs visible GPU devices before uvicorn.
-#   GPU power/fan tune runs AUTOMATICALLY (auto-detects GPU + fans, clamps power).
+#   Runs tools/gpu_tune.sh first when it exists, a local power/fan tune kept out of the repo.
 #
 # Flags:
 #   --no-reload      disable uvicorn --reload. Default: reload ON.
 #   --tabs           force separate Konsole windows instead of a tmux split.
-#   --no-gpu-tune    skip the automatic GPU power/fan tune (default: tune ON).
-#   --pl-NNN|--pl=NNN  override GPU power limit in watts; clamped to card min/max.
+#   --no-gpu-tune    skip tools/gpu_tune.sh.
+#   --pl-NNN|--pl=NNN  power limit in watts, passed on to tools/gpu_tune.sh.
 #   --skip-frontend  backend only.
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -39,50 +39,13 @@ done
 pkill -f "uvicorn apps.rldeck.api.main" 2>/dev/null
 pkill -f "vite" 2>/dev/null
 sleep 0.5
-# Auto GPU power/fan tune (default ON; --no-gpu-tune to skip). Auto-detects the GPU,
-# clamps the power limit to the card's max, applies fan control to each detected fan.
-# nvidia-settings needs an X session ($DISPLAY); skipped cleanly if absent.
-if $GPU_TUNE && command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L 2>/dev/null | grep -q '^GPU'; then
-  echo "--- GPU tune (auto; sudo) ---"
-  DESIRED_PL=350
-  if [ -n "$PL_OVERRIDE" ]; then
-    case "$PL_OVERRIDE" in
-      ''|*[!0-9]*) echo "  !! ignoring non-numeric --pl value '$PL_OVERRIDE'" ;;
-      *) DESIRED_PL="$PL_OVERRIDE"; echo "  power limit requested via flag: ${DESIRED_PL}W" ;;
-    esac
-  fi
-  MAXPL="$(nvidia-smi -q -d POWER 2>/dev/null | grep -i 'Max Power Limit' | head -1 | grep -oE '[0-9]+' | head -1)"
-  MINPL="$(nvidia-smi -q -d POWER 2>/dev/null | grep -i 'Min Power Limit' | head -1 | grep -oE '[0-9]+' | head -1)"
-  PL="$DESIRED_PL"
-  if [ -n "${MAXPL:-}" ] && [ "$PL" -gt "$MAXPL" ]; then PL="$MAXPL"; echo "  ${DESIRED_PL}W > card max ${MAXPL}W -> clamping to ${MAXPL}W"; fi
-  if [ -n "${MINPL:-}" ] && [ "$PL" -lt "$MINPL" ]; then PL="$MINPL"; echo "  ${DESIRED_PL}W < card min ${MINPL}W -> clamping to ${MINPL}W"; fi
-  if sudo -v; then
-    if sudo nvidia-smi -pl "$PL"; then echo "  power limit -> ${PL}W"; else echo "  !! nvidia-smi -pl FAILED"; fi
-    if [ -n "${DISPLAY:-}" ] && command -v nvidia-settings >/dev/null 2>&1; then
-      mapfile -t FANS < <(nvidia-settings -q fans 2>/dev/null | grep -oE '\[fan:[0-9]+\]' | sort -u)
-      if [ "${#FANS[@]}" -gt 0 ]; then
-        FAN_ARGS=(-a "[gpu:0]/GPUFanControlState=1")
-        for f in "${FANS[@]}"; do FAN_ARGS+=(-a "${f}/GPUTargetFanSpeed=33"); done
-        if sudo nvidia-settings "${FAN_ARGS[@]}"; then echo "  fan control: ${#FANS[@]} fan(s) -> 33%"; else echo "  !! nvidia-settings FAILED (paste 'nvidia-settings -q fans' and I'll fix the target syntax)"; fi
-      else
-        echo "  !! no fans detected via 'nvidia-settings -q fans' - skipping fan control"
-      fi
-    else
-      echo "  !! no \$DISPLAY or nvidia-settings on PATH - skipping fan control"
-    fi
-    nvidia-smi -q -d POWER 2>/dev/null | grep -i -m1 'Power Limit' || true
-  else
-    echo "  !! sudo unavailable - skipping GPU tune"
-  fi
-  echo "-----------------"
-elif $GPU_TUNE; then
-  echo ">> GPU tune ON but no NVIDIA GPU detected - skipping."
-else
-  echo ">> GPU tune skipped (--no-gpu-tune)."
+# A local GPU tune: tools/gpu_tune.sh runs when it exists (tools/ is not in the repo); --no-gpu-tune skips it.
+if $GPU_TUNE && [ -x "$ROOT/tools/gpu_tune.sh" ]; then
+  "$ROOT/tools/gpu_tune.sh" ${PL_OVERRIDE:+--pl=$PL_OVERRIDE}
 fi
 # Commands each pane runs; $ROOT, $VENV and $RELOAD expand now in the launcher.
 # cuda_env.sh puts the CUDA libraries from .venv on LD_LIBRARY_PATH for TensorFlow.
-ACT="source \"$VENV/bin/activate\" && source \"$ROOT/tools/cuda_env.sh\""
+ACT="source \"$VENV/bin/activate\" && source \"$ROOT/cuda_env.sh\""
 BACKEND_CMD="$ACT && export TF_CPP_MIN_LOG_LEVEL=2 && cd \"$ROOT\" && { echo '--- GPU Check ---'; python -c 'import tensorflow as tf; print(\"Devices found:\", tf.config.list_physical_devices(\"GPU\"))' || echo '(GPU check failed - continuing)'; echo '-----------------'; } && echo '[backend] uvicorn :$BACKEND_PORT reload=${RELOAD:-off}' && python -m uvicorn apps.rldeck.api.main:app --port $BACKEND_PORT $RELOAD"
 FRONTEND_CMD="cd \"$ROOT/frontend\" && echo '[frontend] waiting for backend health...' && until curl -s \"$HEALTH_URL\" >/dev/null 2>&1; do sleep 0.5; done && echo '[frontend] backend up - starting vite' && npm run dev"
 if [ "$LAYOUT" = "tmux" ] && command -v tmux >/dev/null 2>&1; then

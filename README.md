@@ -113,7 +113,7 @@ pip install -e ".[gpu]"             # or: pip install -e .
 ```
 
 TensorFlow 2.16.1 does not find the CUDA libraries pip installs by itself.
-`start.sh` sources `tools/cuda_env.sh`, which puts them on
+`start.sh` sources `cuda_env.sh`, which puts them on
 `LD_LIBRARY_PATH`; source it yourself when you train outside `start.sh`.
 
 `start.sh` launches the backend on :8000 and the frontend on :5173. The
