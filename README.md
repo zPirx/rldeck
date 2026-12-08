@@ -15,13 +15,13 @@ The training runs in a Python backend built on FastAPI and TensorFlow, with DDQN
 
 ## Screenshots
 
-![rldeck](media/rldeck_2.png)
+**Preset Studio** - game, rewards and perception settings beside the preset's YAML.
 
-<p>
-  <img src="media/rldeck_3.png" alt="rldeck" width="34%">
-  <img src="media/rldeck_4.png" alt="rldeck" width="31%">
-  <img src="media/rldeck_5.png" alt="rldeck" width="19%">
-</p>
+![Preset Studio](media/rldeck_2.png)
+
+| Context budget | Settings | Autopilot |
+|:-:|:-:|:-:|
+| <img src="media/rldeck_3.png" alt="Context budget of the autopilot" height="320"> | <img src="media/rldeck_4.png" alt="Settings" height="320"> | <img src="media/rldeck_5.png" alt="Autopilot chat and training controls" height="320"> |
 
 ## Algorithms
 
