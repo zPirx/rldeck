@@ -3,7 +3,7 @@
 RL training and experiment deck. A desktop lab that trains reinforcement
 learning agents, streams them live and turns finished runs into knowledge.
 
-![rldeck](media/rldeck2.jpeg)
+![rldeck](media/rldeck.png)
 
 ## What it is
 
@@ -12,6 +12,16 @@ rldeck is a workbench for training reinforcement learning agents on grid games, 
 An integrated agent on a local llama.cpp model works alongside you. It reviews the results while training is still running and adjusts the hyperparameters live, using the same tools as the browser interface.
 
 The training runs in a Python backend built on FastAPI and TensorFlow, with DDQN, Rainbow and PPO. The Snake environment is written in Rust (`rldeck_engine/`) and connected through PyO3, so many games can run in parallel. One seed reproduces a run exactly across Python, Rust and TensorFlow. A two-player Snake with MADDPG and QMIX is built and still being tested.
+
+## Screenshots
+
+![rldeck](media/rldeck_2.png)
+
+<p>
+  <img src="media/rldeck_3.png" alt="rldeck" width="34%">
+  <img src="media/rldeck_4.png" alt="rldeck" width="31%">
+  <img src="media/rldeck_5.png" alt="rldeck" width="19%">
+</p>
 
 ## Algorithms
 
