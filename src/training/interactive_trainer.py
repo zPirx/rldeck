@@ -87,5 +87,3 @@ class InteractiveTrainer:
 
 
 
-54.2s
-Use Arrow Up and Arrow Down to select a turn, Enter to jump to it, and Escape to return to the chat.
