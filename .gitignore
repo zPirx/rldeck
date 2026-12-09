@@ -137,3 +137,7 @@ legacy/
 /werk/
 /tools/
 /patches/
+
+# werkguide dev scripts - generated or personal, never tracked
+/session_start.sh
+/preflight.sh
