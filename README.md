@@ -111,7 +111,7 @@ cd rldeck
 uv sync                  # CPU
 uv sync --extra gpu      # NVIDIA GPU, pulls CUDA from PyPI
 cd frontend && npm install && cd ..
-./start.sh
+./run_deck.sh             # --gpu for the NVIDIA GPU; run_deck.bat on Windows (CPU)
 ```
 
 `uv sync` also compiles the Rust engine. With pip instead:
@@ -123,10 +123,10 @@ pip install -e ".[gpu]"             # or: pip install -e .
 ```
 
 TensorFlow 2.16.1 does not find the CUDA libraries pip installs by itself.
-`start.sh` sources `cuda_env.sh`, which puts them on
-`LD_LIBRARY_PATH`; source it yourself when you train outside `start.sh`.
+`run_deck.sh --gpu` sources `cuda_env.sh`, which puts them on
+`LD_LIBRARY_PATH`; source it yourself when you train outside `run_deck.sh`.
 
-`start.sh` launches the backend on :8000 and the frontend on :5173. The
+`run_deck.sh` launches the backend on :8000 and the frontend on :5173. The
 autopilot expects a llama.cpp server, which the backend manages as a
 subprocess.
 

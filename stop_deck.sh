@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# stop.sh - stop (and optionally restart) the rldeck dev servers.
+# stop_deck.sh - stop (and optionally restart) the rldeck dev servers.
 #   Default: stop backend (uvicorn :8000) + frontend (vite :5173) + the tmux
-#   split session, mirroring start.sh's own kill logic. Path-relative
-#   (the folder can be moved). Run: bash stop.sh [flags]
+#   split session, mirroring run_deck.sh's own kill logic. Path-relative
+#   (the folder can be moved). Run: bash stop_deck.sh [flags]
 #
 # Flags:
-#   --restart        stop, then exec ./start.sh (other flags pass through).
+#   --restart        stop, then exec ./run_deck.sh (other flags pass through).
 #   --with-trainer   ALSO kill a running trainer holding the IPC port (61115).
 #                    DESTRUCTIVE to an active run - opt-in (servers != trainer).
-#   (any other flag is forwarded to start.sh when --restart is set.)
+#   (any other flag is forwarded to run_deck.sh when --restart is set.)
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SESSION="rldeck"
@@ -64,10 +64,10 @@ sleep 0.5
 echo "[stop] done."
 
 if $RESTART; then
-  echo "[stop] --restart -> launching start.sh ${PASS[*]:-}"
+  echo "[stop] --restart -> launching run_deck.sh ${PASS[*]:-}"
   if [ "${#PASS[@]}" -gt 0 ]; then
-    exec bash "$ROOT/start.sh" "${PASS[@]}"
+    exec bash "$ROOT/run_deck.sh" "${PASS[@]}"
   else
-    exec bash "$ROOT/start.sh"
+    exec bash "$ROOT/run_deck.sh"
   fi
 fi
