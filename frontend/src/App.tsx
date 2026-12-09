@@ -85,6 +85,10 @@ export default function App() {
   } = useMetricsSocket();
 
   const isRunning = status?.status === "running";
+  const [gpu, setGpu] = useState<{ on: boolean; hint: string } | null>(null);
+  useEffect(() => {
+    fetch("/api/train/status").then(r => r.json()).then(d => setGpu(d.gpu ?? null)).catch(() => {});
+  }, []);
 
   return (
     <div className="app-shell">
@@ -127,6 +131,11 @@ export default function App() {
               {isRunning ? "Training" : "Idle"}
             </span>
           </div>
+          {gpu && (
+            <div className="nav-status" title={gpu.on ? "GPU on" : gpu.hint}>
+              <span className="nav-status-label">{gpu.on ? "GPU" : "CPU"}</span>
+            </div>
+          )}
         </div>
       </nav>
 

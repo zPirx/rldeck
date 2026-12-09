@@ -478,6 +478,10 @@ export function SettingsTab() {
   const [search, setSearch] = useState("");
   const [saved, setSaved] = useState(false);
   const [layouts, setLayouts] = useState<string[]>([]);
+  const [gpu, setGpu] = useState<{ on: boolean; hint: string } | null>(null);
+  useEffect(() => {
+    fetch("/api/train/status").then(r => r.json()).then(d => setGpu(d.gpu ?? null)).catch(() => {});
+  }, []);
   const contentRef = useRef<HTMLDivElement>(null);
 
   // Fetch settings from Python backend (ui_config.json)
@@ -647,8 +651,8 @@ export function SettingsTab() {
 
 
           <Sep id="app" title="Hardware" />
-          <Row label="Enable GPU Training" hint="Attempt to bind TensorFlow to CUDA devices if available" search={q}>
-            <Toggle value={s.enable_gpu_training} onChange={v => set({ enable_gpu_training: v })} />
+          <Row label="GPU Training" hint={gpu && !gpu.on ? gpu.hint : "Set at start with ./run_deck.sh --gpu; each preset picks cpu, gpu or auto in its device field"} search={q}>
+            <span className="st-input" title={gpu?.hint || ""}>{gpu ? (gpu.on ? "on" : "off - start with ./run_deck.sh --gpu") : "..."}</span>
           </Row>
 
           <Row label="Mixed Precision (FP16)" hint="Reduces VRAM usage and speeds up training on modern GPUs" search={q}>

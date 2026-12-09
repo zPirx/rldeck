@@ -34,6 +34,8 @@ async def lifespan(app: FastAPI):
     init_autopilot_manager(training_manager)
 
     tb_manager.start()
+    if training.GPU_HINT:
+        print("[rldeck] " + training.GPU_HINT, flush=True)
 
     # Start BOTH bridge tasks — metrics_bridge_task handles metrics + logs,
     # frame_bridge_task handles live video frames. Both are required.

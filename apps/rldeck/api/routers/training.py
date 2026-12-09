@@ -193,6 +193,11 @@ async def stop_training():
     return {"message": "Stop signal sent to trainer process."}
 
 
+# run_deck.sh without --gpu exports CUDA_VISIBLE_DEVICES=-1; read once at import, before a CPU run sets it as well.
+GPU_ON = os.environ.get("CUDA_VISIBLE_DEVICES", "").strip() != "-1"
+GPU_HINT = "" if GPU_ON else "GPU off - start rldeck with ./run_deck.sh --gpu"
+
+
 @router.get("/status")
 async def get_status():
     status = training_manager.get_status()
@@ -200,6 +205,7 @@ async def get_status():
     if trainer is not None:
         status["buffer_size"] = getattr(trainer, "current_buffer_size", 0)
         status["min_buffer"]  = getattr(trainer, "min_buffer_size", 0)
+    status["gpu"] = {"on": GPU_ON, "hint": GPU_HINT}
     return status
 
 
