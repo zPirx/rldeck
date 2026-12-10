@@ -142,3 +142,9 @@ legacy/
 /session_start.sh
 /preflight.sh
 /update.sh
+.agentkern/
+/werk-legacy/
+werkguide.local.ini
+/panel.sh
+/bin/update.sh
+/bin/panel.sh
