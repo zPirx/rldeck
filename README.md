@@ -65,7 +65,7 @@ up.
 ## The autopilot
 
 28 tools behind one gate. Consequential actions pass a confirmation gate.
-Context management is served by the [agentkern](https://github.com/zPirx/craftwerk) engine (compaction, eviction,
+Context management is served by the [agentkern](https://github.com/zPirx/agentkern) engine (compaction, eviction,
 token budget).
 
 | Group        | Tools                                                              |
@@ -81,7 +81,7 @@ token budget).
 
 Extracted from the working roadmap, synced by hand.
 
-- Full [agentkern](https://github.com/zPirx/craftwerk) adoption: context
+- Full [agentkern](https://github.com/zPirx/agentkern) adoption: context
   hygiene service, tool registry, contract seam
 - run-features table + versioned run-end analysis pipeline
 - Analysis panel + analysis tools for the agent
