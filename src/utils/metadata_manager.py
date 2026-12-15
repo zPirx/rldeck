@@ -42,8 +42,13 @@ class MetadataManager:
         except Exception:
             pass
         cursor.execute("""
-            CREATE TABLE IF NOT EXISTS training_runs (run_id TEXT PRIMARY KEY, output_path TEXT NOT NULL, preset_name TEXT, timestamp_start REAL, timestamp_end REAL, max_score REAL, avg_score_final REAL, termination_reason TEXT, date_completed TEXT, total_env_steps INTEGER, termination_counts_json TEXT, parent_run_id TEXT)
+            CREATE TABLE IF NOT EXISTS training_runs (run_id TEXT PRIMARY KEY, output_path TEXT NOT NULL, preset_name TEXT, timestamp_start REAL, timestamp_end REAL, max_score REAL, avg_score_final REAL, termination_reason TEXT, date_completed TEXT, total_env_steps INTEGER, termination_counts_json TEXT, parent_run_id TEXT, conflicts_json TEXT)
         """)
+        # Migration: a store created before conflicts_json joined the table gains the column log_training_run writes.
+        try:
+            cursor.execute("ALTER TABLE training_runs ADD COLUMN conflicts_json TEXT")
+        except sqlite3.OperationalError:
+            pass
         conn.commit()
         conn.close()
 
