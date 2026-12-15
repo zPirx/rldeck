@@ -11,11 +11,13 @@ if str(ROOT) not in sys.path:
 
 @pytest.fixture
 def store(tmp_path, monkeypatch):
-    """Throwaway autopilot store. store_db.db_path() reads RLDECK_PROJECT_ROOT
-    at call time, so pointing it here gives each test a fresh schema; connect()
-    runs _migrate on first open."""
+    """Throwaway autopilot store. agentkern.store_db.db_path() reads AGENTKERN_DB_PATH, then
+    AGENTKERN_PROJECT_ROOT, at call time, so pointing both here gives each test a fresh schema;
+    connect() runs _migrate on first open. RLDECK_PROJECT_ROOT stays for the host readers."""
     monkeypatch.setenv("RLDECK_PROJECT_ROOT", str(tmp_path))
+    monkeypatch.setenv("AGENTKERN_PROJECT_ROOT", str(tmp_path))
     (tmp_path / "data" / "db").mkdir(parents=True, exist_ok=True)
-    from apps.rldeck.api.services.autopilot.store import store_db
+    monkeypatch.setenv("AGENTKERN_DB_PATH", str(tmp_path / "data" / "db" / "autopilot_store.db"))
+    from agentkern import store_db
     store_db.connect().close()  # force schema build against the isolated path
     return tmp_path
